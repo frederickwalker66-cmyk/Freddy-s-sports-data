@@ -53,6 +53,6 @@ class SportsDataIOHistoryBridgeTests(unittest.TestCase):
             grade_from_authenticated_history(data,**kwargs())
     def test_untrusted_source_rejected(self):
         with self.assertRaisesRegex(ValueError,"untrusted_provider_source"):
-            grade_from_authenticated_history(envelope(),**dict(kwargs(),trusted_source_ids={"different-source"}))
+            grade_from_authenticated_history(envelope(),**{**kwargs(),"trusted_source_ids":{"different-source"}})
 
 if __name__=="__main__": unittest.main()
