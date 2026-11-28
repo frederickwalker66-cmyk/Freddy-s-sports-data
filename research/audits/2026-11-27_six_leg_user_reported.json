@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "report_type": "USER_REPORTED_SIX_LEG_SETTLEMENT_AUDIT",
+  "event_date_et": "2026-11-27",
+  "source": "conversation_prior_audit_unverified",
+  "verification_status": "UNVERIFIED",
+  "training_eligible": false,
+  "certification_eligible": false,
+  "champion_001_modified": false,
+  "decision": "HOLD",
+  "original_draftkings_receipt": "MISSING",
+  "original_american_odds": "MISSING",
+  "original_quote_timestamps": "MISSING",
+  "native_champion_001_probabilities": "MISSING",
+  "legs": [
+    {
+      "market": "TOTAL",
+      "event": "Denver vs Utah",
+      "selection": "OVER",
+      "line": 229.5,
+      "reported_total": 227,
+      "result": "LOSS"
+    },
+    {
+      "market": "SPREAD",
+      "team": "Minnesota",
+      "selection": "Minnesota -4.5",
+      "line": -4.5,
+      "reported_score": "109-114",
+      "result": "LOSS"
+    },
+    {
+      "market": "SPREAD",
+      "team": "Indiana",
+      "selection": "Indiana +3.5",
+      "line": 3.5,
+      "reported_score": "87-111",
+      "result": "LOSS"
+    },
+    {
+      "market": "PLAYER_PR",
+      "player": "Davion Mitchell",
+      "selection": "OVER",
+      "line": 17.5,
+      "reported_points_plus_rebounds": 13,
+      "result": "LOSS"
+    },
+    {
+      "market": "SPREAD",
+      "team": "Portland",
+      "selection": "Portland -9.5",
+      "line": -9.5,
+      "reported_score": "116-94",
+      "result": "WIN"
+    },
+    {
+      "market": "TOTAL",
+      "event": "Lakers vs Spurs",
+      "selection": "OVER",
+      "line": 226.5,
+      "reported_total": 195,
+      "result": "LOSS"
+    }
+  ],
+  "reported_summary": {
+    "wins": 1,
+    "losses": 5,
+    "hit_rate": 0.16666666666666666
+  },
+  "notes": "Research-only transcription of prior conversation audit. Independently verify event IDs, exact market settlement, receipt odds and pregame timestamps before promotion to training or calibration. Never infer native model probabilities from outcome."
+}
