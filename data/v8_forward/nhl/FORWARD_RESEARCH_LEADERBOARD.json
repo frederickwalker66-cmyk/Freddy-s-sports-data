@@ -6,21 +6,21 @@
   "certified_champion_001_shadows": 0,
   "certified_positive_ev_bets": 0,
   "champion_001_modified": false,
-  "generated_at_utc": "2026-11-28T21:50:58.643410+00:00",
+  "generated_at_utc": "2026-11-29T01:41:12.757893+00:00",
   "graded_research_games": 117,
   "last_synchronization": {
-    "due_forecast_rows_checked": 1,
+    "due_forecast_rows_checked": 0,
     "later_repeated_forecasts_ignored": 145,
-    "new_ESPN_binary_research_outcomes": 1,
+    "new_ESPN_binary_research_outcomes": 0,
     "new_NFL_ties_excluded_from_binary_grading": 0,
     "new_conflicting_event_ids_quarantined": 0,
-    "new_original_forecasts": 0,
-    "original_source_receipt_files_saved": 0
+    "new_original_forecasts": 2,
+    "original_source_receipt_files_saved": 6
   },
   "matured_date_queries_deferred_due_to_budget": 0,
   "original_game_identity_conflicts_quarantined": 0,
-  "original_saved_forecasts": 145,
-  "pending_48h": 28,
+  "original_saved_forecasts": 147,
+  "pending_48h": 30,
   "published_NFL_ties_excluded": 0,
   "research_model_scorecards_including_insufficient_samples": [
     {
@@ -49,7 +49,7 @@
     }
   ],
   "source_research_receipts": {
-    "first_unique_event_forecasts_accepted": 145,
+    "first_unique_event_forecasts_accepted": 147,
     "independently_certified_predictions": 0,
     "league": "nhl",
     "original_completed_github_run_ids": [
@@ -74,12 +74,13 @@
       45542023426,
       45746726522,
       45933173591,
-      46100527201
+      46100527201,
+      46212163531
     ],
     "source_exclusions": {
-      "later_forecast_ignored": 63
+      "later_forecast_ignored": 66
     },
-    "source_forward_rows_loaded": 208
+    "source_forward_rows_loaded": 213
   },
   "sport": "nhl",
   "status": "PROVISIONAL_FORWARD_RESEARCH_RANKING_NOT_BETTING_CERTIFIED",
