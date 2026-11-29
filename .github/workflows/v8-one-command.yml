@@ -1227,7 +1227,27 @@ jobs:
         shell: bash
         run: |
           mkdir -p v8_results/one_command
-          python -m research.nba_all_markets_best_bet > v8_results/one_command/NBA_BEST_BET_STATUS.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from research.nba_all_markets_best_bet import evaluate
+          root = Path("v8_results/one_command")
+          source = root / "ONE_DISPLAY_SHARP_EDGE.json"
+          candidates = []
+          if source.is_file():
+              board = json.loads(source.read_text())
+              for row in board["rows"]:
+                  if row.get("league") != "nba" or row.get("category") in ("SCHEDULE", "COVERAGE", "RESEARCH FORECAST"):
+                      continue
+                  candidates.append({"market": str(row.get("market") or ""),
+                                     "selection": " / ".join(str(row.get(k) or "") for k in ("game", "player", "selection", "line"))})
+          result = evaluate(candidates)
+          result["input_source"] = str(source) if source.is_file() else None
+          result["input_class"] = "research_only_unverified"
+          assert result["take_count"] == result["pass_count"] == 0
+          assert result["hold_count"] == len(candidates)
+          (root / "NBA_BEST_BET_STATUS.json").write_text(json.dumps(result, indent=2))
+          PY
           python - <<'PY'
           import json, os
           from pathlib import Path
@@ -1239,7 +1259,8 @@ jobs:
           if best is None:
               lines.append("**HOLD — no certified best bet.**")
           if not r["markets"]:
-              lines.append("**NO_INPUT: No authenticated prediction records supplied to evaluator.**")
+              lines.append("**NO_INPUT: No eligible market records supplied to evaluator.**")
+          lines.append("Research inputs only; no authenticated native predictions or checkout quotes supplied. All candidates HOLD.")
           lines.append("All 20 categories supported; coverage depends on actual input records.")
           text="\n".join(lines)+"\n"
           Path("v8_results/one_command/NBA_BEST_BET_STATUS.md").write_text(text)
