@@ -128,7 +128,7 @@ def parse_original_finals(raw, required_day):
 
 
 def review(candidates, primary, now, fetcher=None,
-           max_days=MAX_DAYS):
+           max_days=MAX_DAYS, archive_dir=None, attempted_days=None):
     if (not isinstance(now, datetime) or now.tzinfo is None
             or not isinstance(candidates, list) or not isinstance(primary, list)
             or type(max_days) is not int or not 1 <= max_days <= 6):
@@ -180,14 +180,28 @@ def review(candidates, primary, now, fetcher=None,
         groups[day].append(c)
     if seen != set(primary_ids):
         raise ValueError("primary_nba_result_candidate_count_mismatch")
-    days = sorted(groups, reverse=True)[:max_days]
+    cached = {}
+    for day in groups:
+        p = Path(archive_dir) / (day + ".json") if archive_dir else None
+        if p is not None and p.is_file() and not p.is_symlink():
+            try:
+                raw = p.read_bytes()
+                games = parse_original_finals(raw, day)
+                if games and all(g["status"] == "official_final" for g in games):
+                    cached[day] = raw
+            except (OSError, ValueError, TypeError, KeyError, OverflowError):
+                pass
+    attempted_days = set(attempted_days or [])
+    days = sorted((d for d in groups if d not in cached),
+                  key=lambda d: (d in attempted_days, d))[:max_days]
+    review_days = sorted(set(days) | set(cached))
     originals = {}
     errors = {}
     games_by_day = {}
-    for day in days:
+    for day in review_days:
         url = stats_scoreboard_url(day)
         try:
-            raw = fetcher(url)
+            raw = cached[day] if day in cached else fetcher(url)
             games = parse_original_finals(raw, day)
             originals[day] = {
                 "raw": raw,
@@ -271,9 +285,13 @@ def review(candidates, primary, now, fetcher=None,
         "stage":"challenger_97_nba_date_scoped_original_finals_research_only",
         "review_candidates":len(candidates),
         "nba_daily_source_days_attempted":len(days),
-        "nba_daily_source_days_succeeded":len(originals),
+        "nba_daily_source_days_succeeded":len(set(originals) & set(days)),
+        "reused_archive_days":sorted(cached),
+        "attempted_dates":sorted(attempted_days | set(days)),
+        "candidate_dates":sorted(groups),
+        "newly_requested_dates":days,
         "source_failure_types_by_day":dict(sorted(errors.items())),
-        "candidate_days_not_requested_due_bounded_budget":max(0,len(groups)-len(days)),
+        "candidate_days_not_requested_due_bounded_budget":max(0,len(groups)-len(review_days)),
         "original_source_sha256_by_day":{
             d:x["sha256"] for d,x in sorted(originals.items())},
         "combined_second_source_score_agreements_research_only":
@@ -305,6 +323,8 @@ def main(argv=None):
     p.add_argument("--primary-comparisons",required=True)
     p.add_argument("--output-dir",default="prospective_validation")
     p.add_argument("--max-days",type=int,default=MAX_DAYS)
+    p.add_argument("--archive-dir")
+    p.add_argument("--coverage-file")
     args=p.parse_args(argv)
     def lines(filename):
         file=Path(filename)
@@ -312,9 +332,12 @@ def main(argv=None):
             raise FileNotFoundError(file)
         return [json.loads(line) for line in file.read_text(encoding="utf8").splitlines()
                 if line.strip()]
+    prior = []
+    if args.coverage_file and Path(args.coverage_file).is_file():
+        prior = json.loads(Path(args.coverage_file).read_text()).get('attempted_dates', [])
     rows,report,originals=review(lines(args.candidates),
         lines(args.primary_comparisons),datetime.now(timezone.utc),
-        max_days=args.max_days)
+        max_days=args.max_days, archive_dir=args.archive_dir, attempted_days=prior)
     root=Path(args.output_dir)
     original_dir=root/"nba_date_scoped_original_final_scoreboards"
     original_dir.mkdir(parents=True,exist_ok=True)
