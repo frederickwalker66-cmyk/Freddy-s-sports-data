@@ -695,6 +695,33 @@ jobs:
                   assert q["player_available_verified"] is False
           print("Prospective snapshot restricted to research-only:",p["scheduled_pregame_events"],"scheduled games")
           PY
+      - name: Archive same-run evidence into unified research inventory
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p unified_inventory
+          python - <<'PY'
+          from pathlib import Path
+          import zipfile
+          roots = [Path("prospective_pregame"), Path("source_sharp"), Path("source_official")]
+          with zipfile.ZipFile("unified_inventory/capture.zip", "w", zipfile.ZIP_DEFLATED) as z:
+              for root in roots:
+                  for p in sorted(root.rglob("*")):
+                      if p.is_file() and not p.is_symlink():
+                          z.write(p, p.as_posix())
+              for p in map(Path, ["prospective_pregame_source_receipts.json", "challenger_results/prospective_source_inventory.json", "challenger_results/prospective_source_integrity.json"]):
+                  if p.is_file() and not p.is_symlink():
+                      z.write(p, p.as_posix())
+          PY
+          python research/unified_evidence_inventory.py --database unified_inventory/evidence.sqlite unified_inventory/capture.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unified-research-inventory-${{ github.run_id }}
+          path: unified_inventory/evidence.sqlite
+          retention-days: 90
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
