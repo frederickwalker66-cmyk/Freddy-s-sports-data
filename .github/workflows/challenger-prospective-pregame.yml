@@ -559,7 +559,24 @@ jobs:
             [[ ! -s challenger_results/nba_probability/research_model.json ]] || break
           done < <(gh run list --repo "$GITHUB_REPOSITORY" --workflow v8-one-command.yml --branch main --status success --limit 75 --json databaseId --jq '.[].databaseId' || true)
           if [[ ! -s challenger_results/nba_probability/research_model.json ]]; then
-            echo "HOLD: no valid fitted NBA research model recovered."
+            while IFS= read -r rid; do
+              [[ "$rid" =~ ^[0-9]+$ ]] || continue
+              tmp="$(mktemp -d)"
+              if gh run download "$rid" --repo "$GITHUB_REPOSITORY" --name option-b-nba-training-report --dir "$tmp" 2>/dev/null; then
+                while IFS= read -r model; do
+                  if python -c 'import json,sys; from challenger_native_pregame_capture import _approved_model; assert _approved_model(json.load(open(sys.argv[1])))' "$model"; then
+                    cp "$model" challenger_results/nba_probability/research_model.json
+                    echo "Recovered format-valid Option B model from run $rid; independent provenance remains unverified."
+                    break
+                  fi
+                done < <(find "$tmp" -type f -name research_model.json)
+              fi
+              rm -rf "$tmp"
+              [[ ! -s challenger_results/nba_probability/research_model.json ]] || break
+            done < <(gh run list --repo "$GITHUB_REPOSITORY" --workflow option-b-nba-training.yml --branch main --status success --limit 30 --json databaseId --jq '.[].databaseId' || true)
+          fi
+          if [[ ! -s challenger_results/nba_probability/research_model.json ]]; then
+            echo "HOLD: no valid fitted NBA research model recovered from either trainer."
           fi
       - name: Capture only genuine native Challenger NBA forecasts; fail closed without model and features
         shell: bash
