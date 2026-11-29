@@ -1232,12 +1232,16 @@ jobs:
           import json, os
           from pathlib import Path
           r=json.loads(Path("v8_results/one_command/NBA_BEST_BET_STATUS.json").read_text())
+          best=r.get("best_bet")
           lines=["## NBA BEST BET — All 20 Markets",
-                 "**Best Bet: HOLD — no independently verified positive-EV selection.**",
-                 "**TAKE: 0 | PASS: 0 | Markets awaiting evidence: HOLD.**",
-                 "Game moneylines, spreads, totals O/U, player PTS/REB/AST/3PM O/U and PR/PA/RA/PRA O/U are covered.",
-                 "No fabricated Champion-001 probabilities, DraftKings prices, or certified bets."]
-          text="\\n".join(lines)+"\\n"
+                 f"**TAKE: {r['take_count']} | PASS: {r['pass_count']} | HOLD: {r['hold_count']}**",
+                 f"Evaluated records: {len(r['markets'])}"]
+          if best is None:
+              lines.append("**HOLD — no certified best bet.**")
+          if not r["markets"]:
+              lines.append("**NO_INPUT: No authenticated prediction records supplied to evaluator.**")
+          lines.append("All 20 categories supported; coverage depends on actual input records.")
+          text="\n".join(lines)+"\n"
           Path("v8_results/one_command/NBA_BEST_BET_STATUS.md").write_text(text)
           print(text)
           if os.environ.get("GITHUB_STEP_SUMMARY"):
