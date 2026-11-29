@@ -476,7 +476,7 @@ jobs:
               assert item['certified_prediction'] is False
               assert item['bet_ready'] is False
           PY
-      - name: "#97–99 bounded alternate NBA-operated original date-scoped published final crosscheck (max 4 dates)"
+      - name: "#97–99 bounded alternate NBA-operated original date-scoped published final crosscheck (max 6 dates)"
         shell: bash
         run: |
           set -euo pipefail
@@ -484,13 +484,13 @@ jobs:
             --candidates prospective_validation/nba_history_review_candidates.jsonl \
             --primary-comparisons prospective_validation/nba_official_final_crosscheck.jsonl \
             --output-dir prospective_validation \
-            --max-days 4
+            --max-days 6
           python - <<'PY'
           import json,hashlib
           from pathlib import Path
           root=Path('prospective_validation')
           r=json.loads((root/'nba_original_daily_score_fallback_report.json').read_text())
-          assert r['nba_daily_source_days_attempted']<=4
+          assert r['nba_daily_source_days_attempted']<=6
           assert r['nba_daily_source_days_succeeded']<=r['nba_daily_source_days_attempted']
           for day,digest in r['original_source_sha256_by_day'].items():
             raw=(root/'nba_date_scoped_original_final_scoreboards'/(day+'.json')).read_bytes()
