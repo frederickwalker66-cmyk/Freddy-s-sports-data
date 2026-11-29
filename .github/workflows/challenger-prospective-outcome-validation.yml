@@ -476,15 +476,34 @@ jobs:
               assert item['certified_prediction'] is False
               assert item['bet_ready'] is False
           PY
+      - name: Recover previous NBA historical coverage from completed artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p prior_nba_history
+          for rid in $(gh run list --repo "$GITHUB_REPOSITORY" --workflow challenger-prospective-outcome-validation.yml --branch main --status success --limit 5 --json databaseId --jq '.[].databaseId'); do
+            if gh run download "$rid" --repo "$GITHUB_REPOSITORY" --name "challenger-prospective-outcome-validation-$rid" --dir "prior_nba_history/$rid"; then
+              if find "prior_nba_history/$rid" -name nba_original_daily_score_fallback_report.json -print -quit | grep -q .; then
+                break
+              fi
+            fi
+          done
       - name: "#97–99 bounded alternate NBA-operated original date-scoped published final crosscheck (max 6 dates)"
         shell: bash
         run: |
           set -euo pipefail
+          prior="$(find prior_nba_history -name nba_original_daily_score_fallback_report.json | sort | tail -n 1)"
+          extra=()
+          if [[ -n "$prior" ]]; then
+            extra+=(--coverage-file "$prior" --archive-dir "$(dirname "$prior")/nba_date_scoped_original_final_scoreboards")
+          fi
           python challenger_nba_published_daily_score_fallback.py \
             --candidates prospective_validation/nba_history_review_candidates.jsonl \
             --primary-comparisons prospective_validation/nba_official_final_crosscheck.jsonl \
             --output-dir prospective_validation \
-            --max-days 6
+            --max-days 6 "${extra[@]}"
           python - <<'PY'
           import json,hashlib
           from pathlib import Path
