@@ -39,7 +39,19 @@ def valid_digest(value):
 def qualified_history(row):
     """A recorded review is required, but cannot authenticate itself."""
     validate_record(row)
-    if row["league"] != "nba" or row["selection_type"] != "home":
+    # Free-trial SportsDataIO numerical inputs are never eligible for this
+    # hybrid research lane, even if a review flag was set elsewhere.
+    # Source URLs and provider labels are only screening metadata, not proof.
+    from urllib.parse import urlparse
+    for key in ("event_source_url", "outcome_source_url", "feature_source_url"):
+        host = (urlparse(row[key]).hostname or "").lower().rstrip(".")
+        if host == "sportsdata.io" or host.endswith(".sportsdata.io") or host == "sportsdataio.com" or host.endswith(".sportsdataio.com"):
+            raise ValueError("SportsDataIO historical evidence quarantined")
+    for key in ("source", "provider", "feature_provider", "outcome_provider", "odds_provider", "data_provider"):
+        label = re.sub(r"[^a-z0-9]", "", str(row.get(key, "")).lower())
+        if "sportsdataio" in label:
+            raise ValueError("SportsDataIO provider evidence quarantined")
+    if row.get("league") != "nba" or row["selection_type"] != "home":
         raise ValueError("NBA HOME moneyline perspective only")
     if (row.get("qualified_for_challenger_backtest") is not True
             or row.get("independent_asof_review") is not True
