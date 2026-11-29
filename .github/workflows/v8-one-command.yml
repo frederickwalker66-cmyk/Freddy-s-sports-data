@@ -1234,9 +1234,21 @@ jobs:
           root = Path("v8_results/one_command")
           source = root / "ONE_DISPLAY_SHARP_EDGE.json"
           candidates = []
+          input_status = "missing"
+          rows = []
           if source.is_file():
-              board = json.loads(source.read_text())
-              for row in board["rows"]:
+              try:
+                  board = json.loads(source.read_text())
+                  if not isinstance(board, dict) or not isinstance(board.get("rows"), list):
+                      raise ValueError("invalid board schema")
+                  rows = board["rows"]
+                  input_status = "available"
+              except (OSError, ValueError):
+                  input_status = "invalid"
+          if input_status == "available":
+              for row in rows:
+                  if not isinstance(row, dict):
+                      continue
                   if row.get("league") != "nba" or row.get("category") in ("SCHEDULE", "COVERAGE", "RESEARCH FORECAST"):
                       continue
                   candidates.append({"market": str(row.get("market") or ""),
@@ -1244,6 +1256,12 @@ jobs:
           result = evaluate(candidates)
           result["input_source"] = str(source) if source.is_file() else None
           result["input_class"] = "research_only_unverified"
+          result["input_status"] = input_status
+          result["production_blockers"] = ["native_probability_not_authenticated", "draftkings_checkout_not_verified", "independent_release_not_verified"]
+          if input_status != "available":
+              result["production_blockers"].append("unified_board_" + input_status)
+          elif not candidates:
+              result["production_blockers"].append("no_eligible_nba_market_rows")
           assert result["take_count"] == result["pass_count"] == 0
           assert result["hold_count"] == len(candidates)
           (root / "NBA_BEST_BET_STATUS.json").write_text(json.dumps(result, indent=2))
@@ -1260,6 +1278,8 @@ jobs:
               lines.append("**HOLD — no certified best bet.**")
           if not r["markets"]:
               lines.append("**NO_INPUT: No eligible market records supplied to evaluator.**")
+          lines.append("Input status: " + r["input_status"])
+          lines.extend("- Blocker: " + b for b in r["production_blockers"])
           lines.append("Research inputs only; no authenticated native predictions or checkout quotes supplied. All candidates HOLD.")
           lines.append("All 20 categories supported; coverage depends on actual input records.")
           text="\n".join(lines)+"\n"
