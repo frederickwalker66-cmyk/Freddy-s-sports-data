@@ -193,7 +193,7 @@ def review(candidates, primary, now, fetcher=None,
                 pass
     attempted_days = set(attempted_days or [])
     days = sorted((d for d in groups if d not in cached),
-                  key=lambda d: (d in attempted_days, d))[:max_days]
+                  key=lambda d: (d in attempted_days, -datetime.fromisoformat(d).toordinal()))[:max_days]
     review_days = sorted(set(days) | set(cached))
     originals = {}
     errors = {}
