@@ -48,7 +48,16 @@ def audit(candidates, comparisons):
         )
         evidence = {key: False for key in REQUIRED}
         evidence["published_score_second_source_agreement"] = bool(score_matches)
+        # Published agreement is not independent authentication. Missing evidence
+        # stays HOLD; explicit source conflicts or ambiguous identities fail.
+        conflict = event in ambiguous or (isinstance(c, dict) and (
+            "disagree" in str(c.get("crosscheck_status", ""))
+            or "conflict" in str(c.get("crosscheck_status", ""))
+            or "duplicate" in str(c.get("crosscheck_status", ""))))
+        status = "FAIL" if conflict else "HOLD"
         rows.append({
+            "qualification_status": status,
+            "qualification_reason": "conflicting_or_ambiguous_source" if conflict else "independent_evidence_missing",
             "event_id": event, "evidence": evidence,
             "independent_qualification": False,
             "outcome_label_from_published_scores_only": r.get("outcome"),
@@ -60,6 +69,7 @@ def audit(candidates, comparisons):
     return rows, {
         "stage": "nba_historical_training_independent_qualification",
         "candidate_games": n, "second_source_result_agreements": agreement,
+        "qualification_status_counts": {status: sum(x["qualification_status"] == status for x in rows) for status in ("PASS", "FAIL", "HOLD")},
         "independently_authenticated_pregame_features": 0,
         "independently_adjudicated_game_outcomes": 0,
         "qualified_training_games": 0, "qualified_holdout_games": 0,
