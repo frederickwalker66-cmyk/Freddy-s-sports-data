@@ -156,29 +156,6 @@ jobs:
               echo "$source archive unavailable; downstream reports missing evidence and stays research-only"
             fi
           done
-      - name: Recover existing SportsGameOdds archive for isolated hybrid review
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p prospective_pregame/hybrid_sgo_review
-          rid="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow sportsgameodds-research.yml --branch main --event workflow_dispatch --status success --limit 1 --json databaseId --jq '.[0].databaseId' || true)"
-          if [[ "$rid" =~ ^[0-9]+$ ]] && gh run download "$rid" --repo "$GITHUB_REPOSITORY" --name "sgo-draftkings-research-$rid" --dir source_sgo; then
-            python - <<'PY'
-          import json
-          from pathlib import Path
-          from v8_sgo_research import audit_source_archive
-          r = audit_source_archive("source_sgo/snapshots")
-          assert r["champion_001_modified"] is False
-          assert r["certified_positive_ev_bets"] == 0
-          assert r["bet_ready"] is False
-          Path("prospective_pregame/hybrid_sgo_review/report.json").write_text(json.dumps(r, indent=2, sort_keys=True)+"\\n")
-          print("SportsGameOdds archived reference rows:", r["rows_examined"])
-          PY
-          else
-            echo '{"status":"archive_unavailable","bet_ready":false,"champion_001_modified":false}' > prospective_pregame/hybrid_sgo_review/report.json
-          fi
       - name: Capture new timestamped ESPN schedule and prospective prior team form
         shell: bash
         run: |
