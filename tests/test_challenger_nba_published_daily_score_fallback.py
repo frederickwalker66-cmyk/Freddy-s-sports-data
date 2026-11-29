@@ -132,6 +132,25 @@ class OriginalDailyScoreFallbackTests(unittest.TestCase):
         self.assertEqual(r["candidate_days_not_requested_due_bounded_budget"],1)
         self.assertEqual(len(rows),2)
 
+    def test_unattempted_date_precedes_attempted_latest_with_bounded_budget(self):
+        c,p=self.sources()
+        older=case(event_id="401701002",
+                   start_utc="2026-10-29T23:00:00Z",
+                   snapshot_utc="2026-10-29T21:00:00Z",
+                   outcome_verified_at_utc="2026-10-30T13:00:00Z")
+        primary_older,_=review_candidates([older],None,NOW)
+        seen=[]
+        def fetch(url):
+            seen.append(url)
+            return encoded(payload(day="2026-10-29",start="2026-10-29T23:00:00Z"))
+        rows,r,_=review(c+[older],p+primary_older,NOW,fetcher=fetch,
+                        max_days=1,attempted_days=["2026-10-30"])
+        self.assertEqual(len(seen),1)
+        self.assertIn("GameDate=2026-10-29",seen[0])
+        self.assertEqual(r["newly_requested_dates"],["2026-10-29"])
+        self.assertEqual(r["qualified_training_games"],0)
+        self.assertFalse(r["champion_001_modified"])
+
     def test_invalid_future_outcome_rejected(self):
         c,p=self.sources()
         c[0]["outcome_verified_at_utc"]="2026-11-02T00:00:00Z"
