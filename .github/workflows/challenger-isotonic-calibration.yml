@@ -186,6 +186,21 @@ jobs:
           print('Research-only calibration:', r['status'],
                 'artifacts:', r['research_artifacts_written'])
           PY
+      - name: Recover existing V8 research scorecard separately from Challenger evidence
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p challenger_results/calibration_evidence
+          target=challenger_results/calibration_evidence/V8_RESEARCH_REFERENCE.json
+          if gh api "repos/$GITHUB_REPOSITORY/contents/data/v8_forward/CALIBRATION.json?ref=research%2Fforward-ledger" --jq '.content' | base64 --decode > "$target.tmp"; then
+            if python -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["champion_001_modified"] is False and r["bet_ready"] is False and r["independently_certified_models"] == 0 and r["stage"] == "genuinely_forward_recorded_NBA_research_calibration_only"' "$target.tmp"; then
+              mv "$target.tmp" "$target"
+              echo "V8 research scorecard recovered separately; not Challenger training evidence."
+            fi
+          fi
+          rm -f "$target.tmp"
       - name: Display actual calibration readiness (not CI job status)
         if: always()
         run: |
