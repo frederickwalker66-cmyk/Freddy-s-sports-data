@@ -5,6 +5,7 @@ on:
     - cron: '25 12 * * *'
 permissions:
   contents: read
+  actions: read
 jobs:
   nba-training:
     runs-on: ubuntu-latest
@@ -15,7 +16,25 @@ jobs:
         with:
           python-version: '3.12'
       - name: Stage archived historical NBA evidence when provided
-        run: python -m research.nba_historical_ingestion
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NBA_HISTORY_RUN_ID: ${{ vars.NBA_HISTORY_RUN_ID }}
+          NBA_HISTORY_SHA256: ${{ vars.NBA_HISTORY_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$NBA_HISTORY_RUN_ID" || -n "$NBA_HISTORY_SHA256" ]]; then
+            [[ "$NBA_HISTORY_RUN_ID" =~ ^[0-9]+$ && "$NBA_HISTORY_SHA256" =~ ^[a-f0-9]{64}$ ]] || exit 1
+            tmp="$(mktemp -d)"
+            trap 'rm -rf "$tmp"' EXIT
+            gh run download "$NBA_HISTORY_RUN_ID" --repo "$GITHUB_REPOSITORY" --name nba-reviewed-history --dir "$tmp"
+            history="$tmp/nba_qualified_history.jsonl"
+            [[ -f "$history" && ! -L "$history" ]] || exit 1
+            printf '%s  %s\n' "$NBA_HISTORY_SHA256" "$history" | sha256sum --check --status
+            python -m research.nba_historical_ingestion --source "$history"
+          else
+            python -m research.nba_historical_ingestion
+          fi
       - name: Probe existing NBA provider access without exposing credentials
         continue-on-error: true
         env:
