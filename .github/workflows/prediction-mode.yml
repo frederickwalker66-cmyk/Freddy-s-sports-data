@@ -13,12 +13,67 @@ on:
     - cron: '10 13,21 * * *'
 permissions:
   contents: read
+  actions: read
 jobs:
   prediction-mode:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - name: Reuse existing qualified NBA training artifact when available
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p prediction_output prediction_input
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          Path("prediction_output/input_readiness.json").write_text(json.dumps({
+              "model_source": "not_verified", "model_present": Path("prediction_input/challenger_nba_model.json").is_file(),
+              "future_candidate_present": Path("prediction_input/nba_future_candidate.json").is_file(),
+              "certified": False, "champion_001_modified": False}, indent=2)+"\\n")
+          PY
+          if [[ -s prediction_input/challenger_nba_model.json ]]; then
+            echo 'Existing committed NBA research model retained.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            ids="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow option-b-nba-training.yml --branch main --status success --limit 10 --json databaseId --jq '.[].databaseId' || true)"
+            for id in $ids; do
+              tmp="$(mktemp -d)"
+              if gh run download "$id" --repo "$GITHUB_REPOSITORY" --name option-b-nba-training-report --dir "$tmp" >/dev/null 2>&1; then
+                model="$(find "$tmp" -type f -name research_model.json -print -quit)"
+                report="$(find "$tmp" -type f -name report.json -print -quit)"
+                if [[ -n "$model" && -n "$report" ]] && python - "$model" "$report" <<'PY'
+          import json,sys
+          m=json.load(open(sys.argv[1])); r=json.load(open(sys.argv[2]))
+          assert m.get("lane") == "Challenger-001"
+          assert m.get("champion_001_modified") is False
+          assert m.get("qualified_for_real_money_wagers") is False
+          assert m.get("holdout_excluded_from_coefficients") is True
+          assert m.get("holdout_metrics_apply_to_saved_model") is True
+          assert r.get("result") == "fitted_unverified_research_model"
+          PY
+                then
+                  cp "$model" prediction_input/challenger_nba_model.json
+                  echo "Reused existing research model from Option B run $id; NOT certified." >> "$GITHUB_STEP_SUMMARY"
+                  rm -rf "$tmp"
+                  break
+                fi
+              fi
+              rm -rf "$tmp"
+            done
+          fi
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("prediction_output/input_readiness.json")
+          d=json.loads(p.read_text())
+          d["model_present"]=Path("prediction_input/challenger_nba_model.json").is_file()
+          d["future_candidate_present"]=Path("prediction_input/nba_future_candidate.json").is_file()
+          d["status"]="READY_FOR_NATIVE_RESEARCH_SCORING" if d["model_present"] and d["future_candidate_present"] else "HOLD_MISSING_VERIFIED_MODEL_OR_PREGAME_CANDIDATE"
+          p.write_text(json.dumps(d,indent=2,sort_keys=True)+"\\n")
+          PY
       - name: Score real Challenger NBA model when verified input artifacts exist
         shell: bash
         run: |
