@@ -29,6 +29,18 @@ class DriftTests(unittest.TestCase):
         self.assertFalse(report["statistical_drift_certified"])
         self.assertFalse(report["champion_001_modified"])
 
+    def test_statistical_deterioration(self):
+        model=self.analyze(rows(600))["models"][0]
+        self.assertEqual(model["statistical_assessment"]["status"],"EXPLORATORY_DETERIORATION")
+        self.assertGreater(model["statistical_assessment"]["brier_delta_approximate_95pct_ci"][0],0)
+
+    def test_no_deterioration(self):
+        data=rows(600)
+        for row in data:
+            row["p"]=.9
+        model=self.analyze(data)["models"][0]
+        self.assertEqual(model["statistical_assessment"]["status"],"DETERIORATION_NOT_ESTABLISHED")
+
     def test_isolation(self):
         report=self.analyze(rows(300)+rows(300,"research-b"))
         self.assertEqual(len(report["models"]),2)
