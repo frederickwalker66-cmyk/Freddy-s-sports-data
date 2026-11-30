@@ -1,6 +1,14 @@
 name: Freddy's Picks AI — Prediction Mode (native evidence only)
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/prediction-mode.yml'
+      - 'prediction_mode.py'
+      - 'research/challenger_prediction_bridge.py'
+      - 'challenger_nba_probability.py'
+      - 'prediction_input/**'
   schedule:
     - cron: '10 13,21 * * *'
 permissions:
