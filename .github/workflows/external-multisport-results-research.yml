@@ -1,0 +1,67 @@
+name: External multisport ESPN results collection (research only)
+on:
+  push:
+    paths:
+      - '.github/workflows/external-multisport-results-research.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  collect-multisport:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Collect bounded independently published completed results
+        run: |
+          python - <<'PY'
+          import json, urllib.request, time
+          from pathlib import Path
+          from datetime import datetime, timezone, timedelta
+          sports = {"nba": "basketball/nba", "nfl": "football/nfl", "mlb": "baseball/mlb",
+                    "nhl": "hockey/nhl", "wnba": "basketball/wnba", "ncaab": "basketball/mens-college-basketball",
+                    "ncaaf": "football/college-football", "mls": "soccer/usa.1"}
+          now = datetime.now(timezone.utc)
+          root = Path("external_multisport_research"); root.mkdir(exist_ok=True)
+          summary = {"retrieved_at_utc": now.isoformat(), "research_only": True,
+                     "champion_001_modified": False, "qualified_training_records": 0,
+                     "bet_ready_selections": 0, "sports": {}}
+          for league, path in sports.items():
+              records, failures = [], []
+              for delta in range(1, 8):
+                  date = (now - timedelta(days=delta)).strftime("%Y%m%d")
+                  url = f"https://site.api.espn.com/apis/site/v2/sports/{path}/scoreboard?dates={date}"
+                  try:
+                      req = urllib.request.Request(url, headers={"User-Agent":"FreddysPicksResearch/1.0","Accept":"application/json"})
+                      with urllib.request.urlopen(req, timeout=9) as resp: raw = resp.read(3_000_001)
+                      if len(raw) > 3_000_000: raise ValueError("oversized payload")
+                      events = json.loads(raw).get("events")
+                      if not isinstance(events, list): raise ValueError("missing events")
+                      for event in events:
+                          if not (event.get("status",{}).get("type",{}).get("completed")): continue
+                          comp = (event.get("competitions") or [{}])[0]
+                          sides = {}
+                          for c in comp.get("competitors",[]):
+                              if c.get("homeAway") in ("home","away"):
+                                  sides[c["homeAway"]] = {"team":(c.get("team") or {}).get("displayName"),"score":c.get("score")}
+                          if set(sides) != {"home","away"}: continue
+                          records.append({"source":"ESPN","sport":league,"event_id":str(event.get("id","")),
+                                          "start_utc":event.get("date"),"home":sides["home"],"away":sides["away"],
+                                          "retrieved_at_utc":now.isoformat(),"research_only":True,
+                                          "independent_pregame_timestamp_verified":False,"training_qualified":False})
+                  except (OSError,ValueError,TypeError,KeyError) as exc:
+                      failures.append({"date":date,"error_type":type(exc).__name__})
+                  time.sleep(0.15)
+              (root/f"{league}_finals.jsonl").write_text("".join(json.dumps(x,sort_keys=True)+"\n" for x in records))
+              summary["sports"][league]={"completed_events":len(records),"dates_requested":7,"failures":failures}
+          (root/"summary.json").write_text(json.dumps(summary,indent=2))
+          print(json.dumps(summary,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: external-multisport-results-research
+          path: external_multisport_research/
+          retention-days: 14
