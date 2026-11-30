@@ -682,3 +682,29 @@ async function refreshDraftKingsWatch(){
 }
 refreshDraftKingsWatch();
 setInterval(refreshDraftKingsWatch,60000);
+
+
+async function refreshSgoUsageWatch(){
+  const target=document.getElementById("sgo-usage-watch");
+  if(!target)return;
+  try{
+    const response=await fetch("data/sgo-usage.json?at="+Date.now(),{cache:"no-store"});
+    if(!response.ok)throw new Error("usage feed unavailable");
+    const data=await response.json();
+    const observed=data.status==="OBSERVED_ARCHIVE_ONLY" && data.quota_certified===false &&
+      data.provider_billed_objects===null && data.provider_remaining_quota===null;
+    if(!observed){
+      target.textContent="No verified archived usage report available yet. Provider quota and billed objects: unknown. Manual-only collection remains in effect.";
+      return;
+    }
+    const safeCount=value=>Number.isSafeInteger(value)&&value>=0?String(value):"N/A";
+    target.innerHTML="<p>Saved manual capture archive · "+escapeHtml(safeCount(data.capture_count))+
+      " capture(s) · "+escapeHtml(safeCount(data.total_pages_requested))+
+      " API page(s) · "+escapeHtml(safeCount(data.total_events_returned))+
+      " events returned</p><p>Provider billed objects: <strong>UNKNOWN</strong> · Remaining quota: <strong>UNKNOWN</strong> · Automatic collection: OFF</p>";
+  }catch(error){
+    target.textContent="Usage report unavailable. No provider quota claim is made.";
+  }
+}
+refreshSgoUsageWatch();
+setInterval(refreshSgoUsageWatch,60000);
