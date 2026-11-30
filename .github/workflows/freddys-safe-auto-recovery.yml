@@ -1,11 +1,22 @@
 name: Freddy's Picks AI — Safe Auto-Recovery
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/freddys-safe-auto-recovery.yml'
+      - 'research/safe_auto_recovery.py'
+      - 'tests/test_safe_auto_recovery.py'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/freddys-safe-auto-recovery.yml'
+      - 'research/safe_auto_recovery.py'
+      - 'tests/test_safe_auto_recovery.py'
   schedule:
     - cron: '*/30 * * * *'
 permissions:
   contents: read
-  actions: write
+  actions: read
 concurrency:
   group: freddys-safe-auto-recovery
   cancel-in-progress: false
@@ -18,9 +29,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Test bounded recovery safety
+        run: python -m unittest discover -s tests -p 'test_safe_auto_recovery.py' -v
       - name: Inspect recent workflows and retry failed jobs at most once
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.FREDDY_AUTO_RECOVERY_TOKEN }}
+          AUTO_RECOVERY_DRY_RUN: ${{ github.event_name != 'schedule' && github.event_name != 'workflow_dispatch' }}
         run: python -m research.safe_auto_recovery
       - name: Upload audit trail even when inspection fails
         if: always()
