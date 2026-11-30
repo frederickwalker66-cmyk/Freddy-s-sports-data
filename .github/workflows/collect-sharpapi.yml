@@ -281,6 +281,15 @@ jobs:
               --schedule-manifest validation_output/schedule_manifest.json \
               --output validation_output/forecast_odds_identity_evidence.json
           fi
+      - name: Independently corroborate archived NBA games against historical ESPN records
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f validation_output/forecast_odds_candidates.json ]; then
+            python research/sharpapi_historical_espn_gate.py \
+              --candidates validation_output/forecast_odds_candidates.json \
+              --output validation_output/forecast_odds_historical_espn.json
+          fi
       - name: Diagnose NBA forecast and odds date coverage before certification
         shell: bash
         run: |
