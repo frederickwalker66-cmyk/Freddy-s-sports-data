@@ -46,6 +46,9 @@ jobs:
       - name: Verify SharpAPI collector and integration safety without external API calls
         run: python -m unittest discover -s tests -v
   collect:
+    permissions:
+      actions: read
+      contents: read
     # Never expose provider secrets or invoke live SharpAPI on pull requests.
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -222,6 +225,35 @@ jobs:
           else
             echo "Read-only durable V8 forecast history retrieved."
           fi
+      - name: Retrieve recent archived SharpAPI research odds without provider calls
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p historical_sharpapi
+          count=0
+          mapfile -t run_ids < <(gh run list --repo "$GITHUB_REPOSITORY" --workflow collect-sharpapi.yml --branch main --status success --limit 30 --json databaseId --jq '.[].databaseId')
+          for rid in "${run_ids[@]}"; do
+            [[ "$rid" =~ ^[0-9]+$ ]] || continue
+            [[ "$rid" == "$GITHUB_RUN_ID" ]] && continue
+            artifact="sharpapi-pregame-$rid"
+            folder="historical_sharpapi/$rid"
+            mkdir -p "$folder"
+            if gh run download "$rid" --repo "$GITHUB_REPOSITORY" --name "$artifact" --dir "$folder" >/dev/null 2>&1; then
+              count=$((count+1))
+            else
+              rm -rf "$folder"
+            fi
+            [[ "$count" -ge 10 ]] && break
+          done
+          echo "Retrieved $count prior research archives; absent archives are never fabricated."
+      - name: Assemble authentic archived odds paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          find historical_sharpapi -type f -name 'sharpapi_dk_*.jsonl' | sort > validation_output/historical_odds_paths.txt
+          echo "Historical JSONL files found: $(wc -l < validation_output/historical_odds_paths.txt)"
       - name: Produce linked NBA forecast and odds evidence (research only)
         shell: bash
         run: |
@@ -240,8 +272,9 @@ jobs:
           PY
           if [ -f FORECAST_HISTORY.jsonl ]; then
             snapshot="$(find snapshots -maxdepth 1 -name 'sharpapi_dk_*.jsonl' | sort | tail -n 1)"
+            mapfile -t archived < validation_output/historical_odds_paths.txt
             python research/sharpapi_forward_odds_crosswalk.py \
-              --forecasts FORECAST_HISTORY.jsonl --odds "$snapshot" \
+              --forecasts FORECAST_HISTORY.jsonl --odds "$snapshot" "${archived[@]}" \
               --output validation_output/forecast_odds_candidates.json
             python research/sharpapi_espn_identity_gate.py \
               --candidates validation_output/forecast_odds_candidates.json \
@@ -254,8 +287,9 @@ jobs:
           set -euo pipefail
           if [ -s FORECAST_HISTORY.jsonl ]; then
             snapshot="$(find snapshots -maxdepth 1 -name 'sharpapi_dk_*.jsonl' | sort | tail -n 1)"
+            mapfile -t archived < validation_output/historical_odds_paths.txt
             python research/sharpapi_date_coverage_diagnostic.py \
-              --forecasts FORECAST_HISTORY.jsonl --odds "$snapshot" \
+              --forecasts FORECAST_HISTORY.jsonl --odds "$snapshot" "${archived[@]}" \
               --output validation_output/forecast_odds_date_coverage.json
           else
             echo "::warning::Coverage diagnostic blocked: original V8 forecast ledger missing."
