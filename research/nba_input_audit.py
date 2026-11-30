@@ -1,5 +1,6 @@
 """Fail-closed audit of NBA scoring inputs; no synthetic evidence or model changes."""
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 REQUIRED = {
@@ -14,12 +15,24 @@ def audit(root=Path(".")):
     for key, relative in REQUIRED.items():
         p = root / relative
         entry = {"path": relative, "present": p.is_file() and p.stat().st_size > 0}
+        if entry["present"] and key == "qualified_history":
+            try:
+                lines = [line for line in p.read_text().splitlines() if line.strip()]
+                entry["nonempty_valid_jsonl"] = bool(lines) and all(isinstance(json.loads(line), dict) for line in lines)
+                entry["record_count"] = len(lines)
+            except (OSError, ValueError, TypeError):
+                entry["nonempty_valid_jsonl"] = False
         if entry["present"] and key != "qualified_history":
             try:
                 obj = json.loads(p.read_text())
                 entry["valid_json_object"] = isinstance(obj, dict)
                 if key == "future_candidate" and isinstance(obj, dict):
                     entry["required_fields_present"] = all(obj.get(k) for k in ("event_id", "start_utc"))
+                    try:
+                        start = datetime.fromisoformat(obj["start_utc"].replace("Z", "+00:00"))
+                        entry["future_event_utc"] = start.tzinfo is not None and start.astimezone(timezone.utc) > datetime.now(timezone.utc)
+                    except (KeyError, AttributeError, ValueError, TypeError):
+                        entry["future_event_utc"] = False
                 if key == "challenger_model" and isinstance(obj, dict):
                     entry["challenger_only"] = obj.get("lane") == "Challenger-001" and obj.get("champion_001_modified") is False
             except (OSError, ValueError):
