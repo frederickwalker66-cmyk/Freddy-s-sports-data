@@ -141,6 +141,16 @@ def read_calibration(path):
         "minimum_Brier_games":MIN_PUBLIC_SCORE_BRIER_GAMES,
         "minimum_exploratory_calibration_games":MIN_RESEARCH_ECE_GAMES,
         "models":models,
+        "adaptive_drift_readiness": [
+            {"model_version": m["model_version"],
+             "graded": m["original_forward_pregame_games_graded"],
+             "minimum_graded": 600,
+             "remaining": max(0, 600-m["original_forward_pregame_games_graded"]),
+             "status": "HOLD_INSUFFICIENT_EVIDENCE" if m["original_forward_pregame_games_graded"] < 600 else "SAMPLE_THRESHOLD_MET_DRIFT_NOT_VERIFIED",
+             "statistical_drift_certified": False,
+             "bet_ready": False}
+            for m in models
+        ],
         "certified_positive_ev_bets":0,
         "original_Champion_001_certified_shadows":0,
         "bet_ready":False,
