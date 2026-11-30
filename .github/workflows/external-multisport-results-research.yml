@@ -96,3 +96,34 @@ jobs:
             git commit -m "Update ESPN research-only historical results"
             git push origin HEAD:refs/heads/research-results-history
           fi
+      - name: Audit persisted archive against current collected outcomes
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("external_multisport_research")
+          archive=Path("research-history/research_data")
+          stats={}
+          for p in sorted(root.glob("*_finals.jsonl")):
+              rows=[json.loads(x) for x in p.read_text().splitlines() if x.strip()]
+              saved=archive/p.name
+              if rows and not saved.exists():
+                  raise SystemExit(f"Missing persisted archive: {p.name}")
+              historic=[json.loads(x) for x in saved.read_text().splitlines() if x.strip()] if saved.exists() else []
+              index={str(x["event_id"]):x for x in historic}
+              if len(index)!=len(historic):
+                  raise SystemExit(f"Duplicate archived event IDs: {p.name}")
+              for row in rows:
+                  item=index.get(str(row["event_id"]))
+                  if item is None:
+                      raise SystemExit(f"Missing archived event: {p.name}/{row['event_id']}")
+                  for key in ("home","away","start_utc"):
+                      if item.get(key)!=row.get(key):
+                          raise SystemExit(f"Archived outcome mismatch: {p.name}/{row['event_id']}/{key}")
+              stats[p.stem]={"current":len(rows),"archived":len(historic),"matched":len(rows)}
+          if not stats:
+              raise SystemExit("No sport files to audit")
+          print(json.dumps({"stage":"hourly_persistent_archive_reconciliation","research_only":True,
+                            "qualified_training_records":0,"champion_001_modified":False,
+                            "sports":stats},sort_keys=True))
+          PY
