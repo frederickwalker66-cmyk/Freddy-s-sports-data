@@ -124,6 +124,34 @@ jobs:
           p.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
           print("Unified native research forecasts:",report["native_challenger_forecasts"])
           PY
+      - name: Verify externally signed independent certification receipts
+        shell: bash
+        env:
+          FREDDY_CERTIFICATION_VERIFIER_KEY: ${{ secrets.FREDDY_CERTIFICATION_VERIFIER_KEY }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from research.sharp_edge_certification_gap import verify_independent_receipt
+          source=Path("prediction_input/independent_certification_receipts.json")
+          receipts=[]
+          if source.is_file():
+              try:
+                  data=json.loads(source.read_text())
+                  if isinstance(data,list):
+                      receipts=data
+              except (ValueError,OSError):
+                  pass
+          key=os.environ.get("FREDDY_CERTIFICATION_VERIFIER_KEY")
+          results=[verify_independent_receipt(item,verification_key=key) for item in receipts]
+          certified=[r for r in results if r["certified"]]
+          output={"status":"VERIFIED_RECEIPTS_PRESENT" if certified else "HOLD",
+                  "receipt_count":len(receipts),"certified_take_count":len(certified),
+                  "results":results,"champion_001_modified":False}
+          Path("prediction_output/independent_certification.json").write_text(
+              json.dumps(output,indent=2,sort_keys=True)+"\\n")
+          print("Independent certified receipts:",len(certified))
+          PY
       - name: Show prediction readiness
         shell: bash
         run: |
