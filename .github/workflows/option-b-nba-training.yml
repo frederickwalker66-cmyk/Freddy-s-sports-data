@@ -2,7 +2,8 @@ name: Freddy's Picks AI — Option B NBA Prediction Training
 on:
   workflow_dispatch:
   schedule:
-    - cron: '25 12 * * *'
+    # Weekly Sunday research recalibration, 12:25 UTC (7:25 AM EST / 8:25 AM EDT).
+    - cron: '25 12 * * 0'
 permissions:
   contents: read
   actions: read

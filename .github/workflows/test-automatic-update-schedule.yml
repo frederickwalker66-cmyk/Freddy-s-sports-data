@@ -1,0 +1,27 @@
+name: Validate automatic update schedules
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/option-b-nba-training.yml'
+      - '.github/workflows/refresh-nba-mlb-evidence.yml'
+      - '.github/workflows/test-automatic-update-schedule.yml'
+      - 'tests/test_automatic_update_schedule.py'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/option-b-nba-training.yml'
+      - '.github/workflows/refresh-nba-mlb-evidence.yml'
+      - '.github/workflows/test-automatic-update-schedule.yml'
+      - 'tests/test_automatic_update_schedule.py'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p 'test_automatic_update_schedule.py' -v
