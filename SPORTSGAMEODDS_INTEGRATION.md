@@ -1,6 +1,6 @@
 # Freddy's Picks AI — SportsGameOdds source integration
 
-**Status: manual-only research integration, designed to keep Champion-001 frozen.**
+**Status: manual collection active; optional daily NBA collection is disabled by default, designed to keep Champion-001 frozen.**
 
 The separate `sportsgameodds_collector.py` source collector obtains **SportsGameOdds v2** (`GET /events`) DraftKings-labeled pregame source quotes using a secret sent as the `x-api-key` header. The token is never in a URL, output artifact, or git commit. Odds observations are **not** direct DraftKings checkout receipts or native model forecasts.
 
@@ -8,7 +8,7 @@ The separate `sportsgameodds_collector.py` source collector obtains **SportsGame
 
 Open GitHub Actions → **SportsGameOdds NBA NFL MLB research — manual capped intake** → Run workflow. The defaults are `NBA`, `5` maximum returned events, **1 page**, **1 league**, **1 API request**. Optional single-league settings: NBA, NFL, or MLB; request limit 2, 5, or 8 objects. The actual SportsGameOdds account may have response minimums, restrictions or quotas; inspect usage.
 
-This integration deliberately has **no scheduled or push-triggered paid collection**. Pull requests run **offline tests only**, and even a successful test job makes zero API requests. Manual collection will fail before any network access if the repository secret is absent.
+The workflow has a daily 21:15 UTC schedule, but **makes zero scheduled provider requests by default**. To opt in after verifying your paid-plan quota, set repository Actions variable `SGO_DAILY_CAPTURE_ENABLED` to exactly `true`. Scheduled capture is then one NBA page with `--limit 5` and `--max-pages 1` per day. Set it to `false` or delete it to disable scheduled paid requests. GitHub schedule delays are possible. This is NOT continuous 120-second live coverage. Pull requests run **offline tests only**, and even a successful test job makes zero API requests. Manual collection will fail before any network access if the repository secret is absent.
 
 The collector accepts the original October 2026 GitHub Actions secret aliases: `SPORTSGAMEODDS_API_KEY`, `SPORTSGAMEODDS_KEY`, `SPORTS_GAME_ODDS_API_KEY`, `SPORTSGAMEODDS`, `SPORTS_GAME_ODDS`, `SPORTSGAMESODD`, `SPORTSGAMESODDS`, `SPORTS_GAMES_ODD`, `SPORTS_GAMES_ODDS`, `SPORTSGAMEODD`, and `SPORTS_GAME_ODD`. **If the secret already exists, do not create a duplicate or change the key.** The earlier collector accepted all these names. A manual run with an empty secret across all aliases still indicates a scope/name/accessibility problem, not necessarily that no credential was ever saved. If a manual run moves past the secret check but fails with HTTP 401, the provider rejected the stored credential. Never paste the token into a GitHub issue or chat.
 
@@ -23,7 +23,7 @@ Each artifact is kept for 30 days. Source data is not a replacement for independ
 
 Open GitHub Actions → **Freddy's Picks AI V8 — One Command (phone + laptop)** → Run workflow, leave the command at `run_mixed_market`. It will download the **latest existing successful** manual SGO archive, if present, with no additional SGO API request.
 
-After every successful **manual** SportsGameOdds collection, GitHub automatically refreshes the existing **no-cost** `run_mixed_market` phone report from saved artifacts. This does not make any additional SportsGameOdds API requests or enable scheduled provider collection. An unsuccessful provider run produces no automatic report.
+After every successful **manual** SportsGameOdds collection, GitHub automatically refreshes the existing **no-cost** `run_mixed_market` phone report from saved artifacts. This does not make any additional SportsGameOdds API requests or enable scheduled provider collection unless explicitly opted in. An unsuccessful provider run produces no automatic report.
 
 The regular mixed-market report remains a separate **SharpAPI-only** research board for moneylines, spreads, totals and props. `SGO_SEPARATE_SOURCE_RESEARCH.json` shows SportsGameOdds observations and an age-limited watchlist **separately** with source label, event, quote time and line. The GitHub Actions summary also shows the latest SGO archive coverage. No automatic cross-provider event/player join is performed, and SGO quotes are never used as Champion-001 probabilities or certified sharp edges.
 

@@ -20,6 +20,9 @@ on:
           - '2'
           - '5'
           - '8'
+  # Opt-in only: schedule makes ZERO provider calls unless SGO_DAILY_CAPTURE_ENABLED=true.
+  schedule:
+    - cron: '15 21 * * *'
   pull_request:
     paths:
       - 'sportsgameodds_collector.py'
@@ -51,14 +54,14 @@ jobs:
           python -m unittest discover -s tests -p 'test_v8_sgo_research.py' -v
           python -m unittest discover -s tests -p 'test_draftkings_live_reference_board.py' -v
   collection:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.SGO_DAILY_CAPTURE_ENABLED == 'true')
     needs: read-only-validation
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
       SPORTSGAMEODDS_API_KEY: ${{ secrets.SPORTSGAMEODDS_API_KEY || secrets.SPORTSGAMEODDS_KEY || secrets.SPORTS_GAME_ODDS_API_KEY || secrets.SPORTSGAMEODDS || secrets.SPORTS_GAME_ODDS || secrets.SPORTSGAMESODD || secrets.SPORTSGAMESODDS || secrets.SPORTS_GAMES_ODD || secrets.SPORTS_GAMES_ODDS || secrets.SPORTSGAMEODD || secrets.SPORTS_GAME_ODD }}
-      SGO_LEAGUE: ${{ inputs.league }}
-      SGO_EVENT_LIMIT: ${{ inputs.events_limit }}
+      SGO_LEAGUE: ${{ github.event_name == 'schedule' && 'NBA' || inputs.league }}
+      SGO_EVENT_LIMIT: ${{ github.event_name == 'schedule' && '5' || inputs.events_limit }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
