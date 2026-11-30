@@ -1,0 +1,28 @@
+name: Freddy's Picks AI B+ Five Improvement Readiness
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '40 13 * * *'
+permissions:
+  contents: read
+jobs:
+  bplus-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify consolidated audit tests
+        run: python -m unittest discover -s tests -p 'test_bplus_readiness.py' -v
+      - name: Audit all five existing improvement paths
+        run: python -m research.bplus_readiness
+      - name: Publish evidence status
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bplus-five-improvement-readiness
+          path: prediction_output/bplus_readiness.json
+          if-no-files-found: warn
+          retention-days: 30
