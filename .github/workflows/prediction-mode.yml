@@ -8,7 +8,7 @@ on:
       - 'prediction_mode.py'
       - 'research/challenger_prediction_bridge.py'
       - 'challenger_nba_probability.py'
-      - 'prediction_input/**'
+      - 'prediction_input/**'\n      - 'research/nba_input_audit.py'\n      - 'tests/test_nba_input_audit.py'
   schedule:
     - cron: '10 13,21 * * *'
 permissions:
@@ -74,7 +74,7 @@ jobs:
           d["status"]="READY_FOR_NATIVE_RESEARCH_SCORING" if d["model_present"] and d["future_candidate_present"] else "HOLD_MISSING_VERIFIED_MODEL_OR_PREGAME_CANDIDATE"
           p.write_text(json.dumps(d,indent=2,sort_keys=True)+"\n")
           PY
-      - name: Score real Challenger NBA model when verified input artifacts exist
+      - name: Audit NBA inputs and expose missing evidence\n        run: |\n          python -m unittest discover -s tests -p 'test_nba_input_audit.py' -v\n          python -m research.nba_input_audit\n      - name: Score real Challenger NBA model when verified input artifacts exist
         shell: bash
         run: |
           set -euo pipefail
