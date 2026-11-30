@@ -26,6 +26,8 @@ on:
       - 'v8_sgo_research.py'
       - 'tests/test_v8_sgo_research.py'
       - 'tests/test_sportsgameodds_collector.py'
+      - 'tests/test_draftkings_live_reference_board.py'
+      - 'research/draftkings_live_reference_board.py'
       - '.github/workflows/sportsgameodds-research.yml'
 permissions:
   contents: read
@@ -47,6 +49,7 @@ jobs:
         run: |
           python -m unittest discover -s tests -p 'test_sportsgameodds_collector.py' -v
           python -m unittest discover -s tests -p 'test_v8_sgo_research.py' -v
+          python -m unittest discover -s tests -p 'test_draftkings_live_reference_board.py' -v
   collection:
     if: github.event_name == 'workflow_dispatch'
     needs: read-only-validation
@@ -98,6 +101,9 @@ jobs:
               "recent_quote_references":r["recent_upcoming_quote_reference_count"],
               "certified_positive_ev_bets":0,"bet_ready":False},sort_keys=True))
           PY
+      - name: Export DraftKings live reference board without additional API calls
+        if: success()
+        run: python -m research.draftkings_live_reference_board --snapshots snapshots --output validation_sgo/draftkings_live_reference_board.json
       - name: Publish read-only source quality summary
         if: always()
         shell: bash
