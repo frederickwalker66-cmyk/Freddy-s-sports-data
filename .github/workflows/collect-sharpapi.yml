@@ -248,6 +248,18 @@ jobs:
               --schedule-manifest validation_output/schedule_manifest.json \
               --output validation_output/forecast_odds_identity_evidence.json
           fi
+      - name: Diagnose NBA forecast and odds date coverage before certification
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -s FORECAST_HISTORY.jsonl ]; then
+            snapshot="$(find snapshots -maxdepth 1 -name 'sharpapi_dk_*.jsonl' | sort | tail -n 1)"
+            python research/sharpapi_date_coverage_diagnostic.py \
+              --forecasts FORECAST_HISTORY.jsonl --odds "$snapshot" \
+              --output validation_output/forecast_odds_date_coverage.json
+          else
+            echo "::warning::Coverage diagnostic blocked: original V8 forecast ledger missing."
+          fi
       - name: Explain remaining league-level quote rejection causes
         run: |
           snapshot=$(find snapshots -maxdepth 1 -name 'sharpapi_dk_*.jsonl' | sort | tail -n 1)
