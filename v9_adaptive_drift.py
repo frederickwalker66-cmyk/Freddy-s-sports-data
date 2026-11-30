@@ -1,6 +1,7 @@
 """Research-only chronological drift diagnostics; never certifies wagers."""
 from collections import defaultdict
 from math import log
+from v9_drift_statistics import assess
 from v8_forward_calibration import load_original_pairs
 
 def metrics(rows):
@@ -29,7 +30,8 @@ def analyze_database(path):
                 result.update(baseline=a,recent=b,early_warning=metrics(recent[-50:]),
                               brier_delta=b["brier"]-a["brier"],
                               log_loss_delta=b["log_loss"]-a["log_loss"],
-                              status="DESCRIPTIVE_REVIEW_ONLY")
+                              status="DESCRIPTIVE_REVIEW_ONLY",
+                              statistical_assessment=assess(baseline,recent))
         models.append(result)
     return {"scope":"NBA home-win forward research only","counts":counts,"models":models,
             "champion_001_modified":False,"bet_ready":False,
