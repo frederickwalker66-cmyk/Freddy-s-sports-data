@@ -18,3 +18,29 @@ class CertificationGapTests(unittest.TestCase):
     def test_reject_non_list_rows(self):
         with self.assertRaises(TypeError):
             assess({"universal_sharp_edge_board": {"rows": "invalid"}})
+
+    def test_unsigned_receipt_never_certifies(self):
+        from research.sharp_edge_certification_gap import verify_independent_receipt
+        result = verify_independent_receipt({"evidence": {"model_probability": 0.65, "odds_american": -110}})
+        self.assertEqual(result["decision"], "HOLD")
+        self.assertFalse(result["certified"])
+        self.assertIn("INDEPENDENT_VERIFIER_NOT_CONFIGURED", result["blockers"])
+
+    def test_forged_signature_fails_closed(self):
+        from research.sharp_edge_certification_gap import verify_independent_receipt
+        result = verify_independent_receipt({"evidence": {"sportsbook": "DraftKings"},
+                                             "signature_sha256": "0" * 64},
+                                            verification_key="independent-test-key")
+        self.assertEqual(result["decision"], "HOLD")
+        self.assertIn("INDEPENDENT_SIGNATURE_INVALID", result["blockers"])
+
+    def test_valid_signature_does_not_bypass_missing_evidence(self):
+        from research.sharp_edge_certification_gap import verify_independent_receipt
+        import hashlib, hmac, json
+        evidence = {"sportsbook": "DraftKings", "model_probability": 0.6, "odds_american": 110}
+        sig = hmac.new(b"test-only", json.dumps(evidence, sort_keys=True,
+                        separators=(",", ":"), allow_nan=False).encode(), hashlib.sha256).hexdigest()
+        result = verify_independent_receipt({"evidence": evidence, "signature_sha256": sig},
+                                            verification_key="test-only")
+        self.assertEqual(result["decision"], "HOLD")
+        self.assertIn("MISSING_EVENT_ID", result["blockers"])

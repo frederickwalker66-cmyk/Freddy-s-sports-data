@@ -36,3 +36,92 @@ def assess(report):
         "next_action": "Connect trusted, independently authenticated market and native-model receipts before TAKE can be issued",
         "no_self_attested_take": True,
     }
+
+
+# Independent attestation adapter. The verifier secret must belong to a
+# separate certification service; never generate or embed it in this repo.
+import hashlib
+import hmac
+import json
+import math
+from datetime import datetime, timezone
+
+
+def _timestamp(value):
+    dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if dt.tzinfo is None:
+        raise ValueError("timezone required")
+    return dt.astimezone(timezone.utc)
+
+
+def verify_independent_receipt(receipt, *, verification_key=None, now=None):
+    """Fail-closed verification of externally signed, market-bound evidence.
+
+    This verifies the envelope and required evidence. It does not itself
+    establish the independence of the signing service or data provenance.
+    """
+    now = now or datetime.now(timezone.utc)
+    failures = []
+    if not isinstance(receipt, dict):
+        return {"decision": "HOLD", "certified": False, "blockers": ["INVALID_RECEIPT"]}
+    evidence = receipt.get("evidence")
+    signature = receipt.get("signature_sha256")
+    if not isinstance(evidence, dict):
+        return {"decision": "HOLD", "certified": False, "blockers": ["MISSING_EVIDENCE"]}
+    if not isinstance(verification_key, (bytes, str)) or not verification_key:
+        failures.append("INDEPENDENT_VERIFIER_NOT_CONFIGURED")
+    elif not isinstance(signature, str) or len(signature) != 64:
+        failures.append("MISSING_INDEPENDENT_SIGNATURE")
+    else:
+        key = verification_key.encode() if isinstance(verification_key, str) else verification_key
+        payload = json.dumps(evidence, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+        expected = hmac.new(key, payload, hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(expected, signature.lower()):
+            failures.append("INDEPENDENT_SIGNATURE_INVALID")
+    required = ("event_id", "market_id", "selection_id", "sportsbook",
+                "model_id", "model_artifact_sha256", "forecast_run_id",
+                "quote_id", "quote_utc", "forecast_utc", "event_start_utc",
+                "attested_at_utc", "independent_verifier_id")
+    failures.extend("MISSING_" + k.upper() for k in required if not evidence.get(k))
+    if evidence.get("sportsbook") != "DraftKings":
+        failures.append("SPORTSBOOK_NOT_DRAFTKINGS")
+    if evidence.get("independent_verifier_id") in (None, "", "prediction-mode", "self"):
+        failures.append("INDEPENDENT_VERIFIER_ID_MISSING")
+    for gate in ("quote_authenticated", "market_mapping_verified", "roster_injury_verified",
+                 "native_model_execution_verified", "calibration_verified",
+                 "shadow_validation_verified", "settlement_evidence_verified",
+                 "independent_source_verified"):
+        if evidence.get(gate) is not True:
+            failures.append("UNVERIFIED_" + gate.upper())
+    try:
+        quote = _timestamp(evidence["quote_utc"])
+        forecast = _timestamp(evidence["forecast_utc"])
+        event = _timestamp(evidence["event_start_utc"])
+        attested = _timestamp(evidence["attested_at_utc"])
+        if not (quote <= attested <= now < event and forecast <= attested):
+            failures.append("INVALID_PREGAME_ORDER")
+        if (now - quote).total_seconds() > 120 or (now - attested).total_seconds() > 120:
+            failures.append("STALE_EVIDENCE")
+        if (event - now).total_seconds() < 600:
+            failures.append("INSUFFICIENT_PREGAME_BUFFER")
+    except (KeyError, ValueError, TypeError, OverflowError):
+        failures.append("INVALID_TIMESTAMPS")
+    probability = evidence.get("model_probability")
+    odds = evidence.get("odds_american")
+    if (type(probability) not in (int, float) or not math.isfinite(probability)
+            or not 0 < probability < 1):
+        failures.append("INVALID_NATIVE_PROBABILITY")
+    if (type(odds) not in (int, float) or not math.isfinite(odds)
+            or abs(odds) < 100):
+        failures.append("INVALID_MARKET_ODDS")
+    ev = None
+    if "INVALID_NATIVE_PROBABILITY" not in failures and "INVALID_MARKET_ODDS" not in failures:
+        decimal = 1 + (odds / 100 if odds > 0 else 100 / abs(odds))
+        ev = probability * decimal - 1
+        if ev <= 0:
+            failures.append("NON_POSITIVE_EXPECTED_VALUE")
+    return {"decision": "TAKE" if not failures else "HOLD",
+            "certified": not failures, "blockers": failures,
+            "verified_ev_percent": round(ev * 100, 3) if ev is not None and not failures else None,
+            "event_id": evidence.get("event_id"), "market_id": evidence.get("market_id"),
+            "selection_id": evidence.get("selection_id")}
