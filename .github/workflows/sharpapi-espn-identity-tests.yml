@@ -1,0 +1,23 @@
+name: SharpAPI ESPN identity gate offline tests
+
+on:
+  pull_request:
+    paths:
+      - 'research/sharpapi_espn_identity_gate.py'
+      - 'tests/test_sharpapi_espn_identity_gate.py'
+      - '.github/workflows/sharpapi-espn-identity-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-identity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test independent event identity gate without API requests
+        run: python -m unittest discover -s tests -p 'test_sharpapi_espn_identity_gate.py' -v
