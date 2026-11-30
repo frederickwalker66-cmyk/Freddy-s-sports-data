@@ -40,6 +40,30 @@ class CalibrationViewTests(unittest.TestCase):
             self.assertEqual(result["original_Champion_001_certified_shadows"],0)
             self.assertFalse(result["bet_ready"])
 
+    def test_drift_readiness_per_model_and_threshold(self):
+        for n, expected in ((124, "HOLD_INSUFFICIENT_EVIDENCE"),
+                            (600, "SAMPLE_THRESHOLD_MET_DRIFT_NOT_VERIFIED")):
+            with self.subTest(n=n), tempfile.TemporaryDirectory() as folder:
+                raw=sample()
+                raw.update(archived_original_forward_forecasts=n,
+                           graded_research_NBA_games=n,pending_ungraded=0)
+                raw["models"]=[{"model_version":"research-test",
+                    "original_forward_pregame_games_graded":n,
+                    "independent_model_calibration_certified":False,
+                    "model_betting_ready":False,
+                    "fixed_predeclared_probability_bins":[
+                        {"probability_min_inclusive":round(.2*i,2),
+                         "probability_max_exclusive":round(.2*(i+1),2),
+                         "observations":n if i==2 else 0,
+                         "home_wins":0} for i in range(5)]}]
+                f=Path(folder)/"CALIBRATION.json"
+                f.write_text(json.dumps(raw))
+                row=read_calibration(f)["adaptive_drift_readiness"][0]
+                self.assertEqual(row["status"],expected)
+                self.assertEqual(row["remaining"],600-n)
+                self.assertFalse(row["statistical_drift_certified"])
+                self.assertFalse(row["bet_ready"])
+
     def test_false_certification_and_inconsistent_counts_are_rejected(self):
         with tempfile.TemporaryDirectory() as folder:
             f=Path(folder)/"CALIBRATION.json"
