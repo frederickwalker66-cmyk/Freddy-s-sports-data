@@ -9,6 +9,8 @@ ALLOWED = {
     "Freddy's Picks AI — Prediction Mode (native evidence only)",
     "Freddy's Picks AI operational readiness (research-only)",
     "Freddy's Picks AI V8 — One Command (phone + laptop)",
+    "Refresh official NBA and MLB source evidence",
+    "Freddy's Picks AI — Option B NBA Prediction Training",
 }
 API = "https://api.github.com"
 REPO = os.environ["GITHUB_REPOSITORY"]
