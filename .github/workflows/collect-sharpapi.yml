@@ -204,6 +204,24 @@ jobs:
           print('SportsDataIO NBA source configured:', r['api_key_configured'])
           print('SportsDataIO NBA schedule source error categories:', sorted(set(r['source_errors_by_day'].values())))
           PY
+      - name: Retrieve durable V8 research ledger (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p validation_output
+          # The durable ledger is maintained by the separate V8 workflow.
+          # Never create a replacement ledger, reset its branch, or use a
+          # provider odds quote as a model probability.
+          if git ls-remote --exit-code origin refs/heads/research/forward-ledger >/dev/null 2>&1; then
+            git fetch --quiet --depth=1 origin refs/heads/research/forward-ledger
+            git show FETCH_HEAD:data/v8_forward/FORECAST_HISTORY.jsonl > FORECAST_HISTORY.jsonl || true
+          fi
+          if [ ! -s FORECAST_HISTORY.jsonl ]; then
+            rm -f FORECAST_HISTORY.jsonl
+            echo "::warning::Durable V8 forecast history unavailable; research join stays HOLD."
+          else
+            echo "Read-only durable V8 forecast history retrieved."
+          fi
       - name: Produce linked NBA forecast and odds evidence (research only)
         shell: bash
         run: |
