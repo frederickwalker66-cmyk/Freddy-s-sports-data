@@ -30,7 +30,7 @@ class CertificationGapTests(unittest.TestCase):
         from research.sharp_edge_certification_gap import verify_independent_receipt
         result = verify_independent_receipt({"evidence": {"sportsbook": "DraftKings"},
                                              "signature_sha256": "0" * 64},
-                                            verification_key="independent-test-key")
+                                            verification_key="independent-test-key-with-32-plus-bytes")
         self.assertEqual(result["decision"], "HOLD")
         self.assertIn("INDEPENDENT_SIGNATURE_INVALID", result["blockers"])
 
