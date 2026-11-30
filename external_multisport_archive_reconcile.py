@@ -17,6 +17,8 @@ def reconcile(external, archived):
             duplicates.add(key)
         else:
             by_id[key] = row
+    if not external or not archived:
+        raise ValueError("external results and archived candidates must both be nonempty")
     results = []
     counts = Counter()
     for row in archived:
