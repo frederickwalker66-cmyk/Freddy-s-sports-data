@@ -324,7 +324,7 @@ jobs:
               except (ValueError,KeyError,TypeError): pass
           data["live_lines"]=valid
           data["status"]="FRESH_PROVIDER_REFERENCES_HOLD" if valid else "CAPTURE_STALE_HOLD"
-          Path("docs/data/draftkings.json").write_text(json.dumps(data,sort_keys=True,indent=2)+"\\n")
+          Path("docs/data/draftkings.json").write_text(json.dumps(data,sort_keys=True,indent=2),encoding="utf-8")
           PY
                 echo "Reused source archive from run $rid; no provider requests."
                 break
