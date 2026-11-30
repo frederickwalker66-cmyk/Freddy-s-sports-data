@@ -10,11 +10,11 @@ concurrency:
   group: external-multisport-research-${{ github.ref }}
   cancel-in-progress: false
 permissions:
-  contents: read
+  contents: write
 jobs:
   collect-multisport:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -70,3 +70,29 @@ jobs:
           name: external-multisport-results-research
           path: external_multisport_research/
           retention-days: 14
+      - name: Persist deduplicated historical results to research branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin research-results-history >/dev/null; then
+            git fetch origin research-results-history
+            git worktree add research-history origin/research-results-history
+            cd research-history
+            git switch -c research-results-history --track origin/research-results-history
+            cd ..
+          else
+            git worktree add --detach research-history HEAD
+            cd research-history
+            git switch -c research-results-history
+            cd ..
+          fi
+          python persist_external_results.py external_multisport_research research-history/research_data
+          cd research-history
+          git add research_data/
+          if ! git diff --cached --quiet; then
+            git commit -m "Update ESPN research-only historical results"
+            git push origin HEAD:refs/heads/research-results-history
+          fi
