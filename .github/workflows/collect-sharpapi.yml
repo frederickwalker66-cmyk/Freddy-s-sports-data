@@ -222,6 +222,29 @@ jobs:
           else
             echo "Read-only durable V8 forecast history retrieved."
           fi
+      - name: Retrieve recent archived SharpAPI research odds without provider calls
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p historical_sharpapi
+          count=0
+          mapfile -t run_ids < <(gh run list --repo "$GITHUB_REPOSITORY" --workflow collect-sharpapi.yml --branch main --status success --limit 30 --json databaseId --jq '.[].databaseId')
+          for rid in "${run_ids[@]}"; do
+            [[ "$rid" =~ ^[0-9]+$ ]] || continue
+            [[ "$rid" == "$GITHUB_RUN_ID" ]] && continue
+            artifact="sharpapi-pregame-$rid"
+            folder="historical_sharpapi/$rid"
+            mkdir -p "$folder"
+            if gh run download "$rid" --repo "$GITHUB_REPOSITORY" --name "$artifact" --dir "$folder" >/dev/null 2>&1; then
+              count=$((count+1))
+            else
+              rm -rf "$folder"
+            fi
+            [[ "$count" -ge 10 ]] && break
+          done
+          echo "Retrieved $count prior research archives; absent archives are never fabricated."
       - name: Produce linked NBA forecast and odds evidence (research only)
         shell: bash
         run: |
