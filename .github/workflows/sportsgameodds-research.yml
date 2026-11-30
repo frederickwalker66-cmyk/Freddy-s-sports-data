@@ -101,6 +101,9 @@ jobs:
               "recent_quote_references":r["recent_upcoming_quote_reference_count"],
               "certified_positive_ev_bets":0,"bet_ready":False},sort_keys=True))
           PY
+      - name: Summarize observed capture usage without additional API calls
+        if: success()
+        run: python -m research.sgo_usage_audit --snapshots snapshots --output validation_sgo/usage_audit.json
       - name: Export DraftKings live reference board without additional API calls
         if: success()
         run: python -m research.draftkings_live_reference_board --snapshots snapshots --output validation_sgo/draftkings_live_reference_board.json
