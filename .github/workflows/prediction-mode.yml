@@ -149,7 +149,7 @@ jobs:
                   "receipt_count":len(receipts),"certified_take_count":len(certified),
                   "results":results,"champion_001_modified":False}
           Path("prediction_output/independent_certification.json").write_text(
-              json.dumps(output,indent=2,sort_keys=True)+"\\n")
+              json.dumps(output,indent=2,sort_keys=True)+"\n")
           print("Independent certified receipts:",len(certified))
           PY
       - name: Show prediction readiness
