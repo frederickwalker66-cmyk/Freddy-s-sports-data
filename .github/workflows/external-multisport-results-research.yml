@@ -4,6 +4,11 @@ on:
     paths:
       - '.github/workflows/external-multisport-results-research.yml'
   workflow_dispatch:
+  schedule:
+    - cron: '17 */3 * * *'
+concurrency:
+  group: external-multisport-research-${{ github.ref }}
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
