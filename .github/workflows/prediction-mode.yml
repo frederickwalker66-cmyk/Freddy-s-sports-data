@@ -33,7 +33,7 @@ jobs:
           Path("prediction_output/input_readiness.json").write_text(json.dumps({
               "model_source": "not_verified", "model_present": Path("prediction_input/challenger_nba_model.json").is_file(),
               "future_candidate_present": Path("prediction_input/nba_future_candidate.json").is_file(),
-              "certified": False, "champion_001_modified": False}, indent=2)+"\\n")
+              "certified": False, "champion_001_modified": False}, indent=2)+"\n")
           PY
           if [[ -s prediction_input/challenger_nba_model.json ]]; then
             echo 'Existing committed NBA research model retained.' >> "$GITHUB_STEP_SUMMARY"
@@ -72,7 +72,7 @@ jobs:
           d["model_present"]=Path("prediction_input/challenger_nba_model.json").is_file()
           d["future_candidate_present"]=Path("prediction_input/nba_future_candidate.json").is_file()
           d["status"]="READY_FOR_NATIVE_RESEARCH_SCORING" if d["model_present"] and d["future_candidate_present"] else "HOLD_MISSING_VERIFIED_MODEL_OR_PREGAME_CANDIDATE"
-          p.write_text(json.dumps(d,indent=2,sort_keys=True)+"\\n")
+          p.write_text(json.dumps(d,indent=2,sort_keys=True)+"\n")
           PY
       - name: Score real Challenger NBA model when verified input artifacts exist
         shell: bash
