@@ -8,7 +8,9 @@ on:
       - 'prediction_mode.py'
       - 'research/challenger_prediction_bridge.py'
       - 'challenger_nba_probability.py'
-      - 'prediction_input/**'\n      - 'research/nba_input_audit.py'\n      - 'tests/test_nba_input_audit.py'
+      - 'prediction_input/**'
+      - 'research/nba_input_audit.py'
+      - 'tests/test_nba_input_audit.py'
   schedule:
     - cron: '10 13,21 * * *'
 permissions:
