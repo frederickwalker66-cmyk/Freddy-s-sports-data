@@ -26,6 +26,7 @@ on:
       - 'docs/boardroom.html'
       - 'tests/test_v9_boardroom_public.py'
       - 'docs/app.js'
+      - 'docs/data/sgo-usage.json'
       - 'docs/styles.css'
       - '.github/workflows/publish-dashboard.yml'
       - '.github/workflows/prediction-mode.yml'
@@ -332,13 +333,35 @@ jobs:
             fi
             rm -rf dashboard_inputs/sgo/*
           done
+      - name: Publish offline SportsGameOdds capture usage from existing archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("dashboard_inputs/sgo")
+          matches=sorted(root.rglob("usage_audit.json")) if root.exists() else []
+          output={"source":"sportsgameodds_v2","status":"NO_USAGE_ARCHIVE",
+                  "capture_count":0,"total_pages_requested":0,"total_events_returned":0,
+                  "provider_billed_objects":None,"provider_remaining_quota":None,
+                  "quota_certified":False,"note":"No usage audit from a completed manual capture is available."}
+          if matches:
+              data=json.loads(matches[0].read_text(encoding="utf-8"))
+              assert data.get("quota_certified") is False
+              assert data.get("provider_billed_objects") is None
+              assert data.get("provider_remaining_quota") is None
+              output={**data,"status":"OBSERVED_ARCHIVE_ONLY"}
+          Path("docs/data/sgo-usage.json").write_text(json.dumps(output,sort_keys=True,indent=2),encoding="utf-8")
+          print("Usage feed:",output["status"])
+          PY
       - name: Commit research-only dashboard data to main for GitHub Pages
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/data/dashboard.json docs/data/draftkings.json
+          git add docs/data/dashboard.json docs/data/draftkings.json docs/data/sgo-usage.json
           if git diff --cached --quiet; then
             echo "Public dashboard snapshot unchanged."
           else
