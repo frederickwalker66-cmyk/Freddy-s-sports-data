@@ -1,0 +1,27 @@
+name: Validate Freddy's Safe Auto-Recovery
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/freddys-safe-auto-recovery.yml'
+      - '.github/workflows/test-safe-auto-recovery.yml'
+      - 'research/safe_auto_recovery.py'
+      - 'tests/test_safe_auto_recovery.py'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/freddys-safe-auto-recovery.yml'
+      - '.github/workflows/test-safe-auto-recovery.yml'
+      - 'research/safe_auto_recovery.py'
+      - 'tests/test_safe_auto_recovery.py'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p 'test_safe_auto_recovery.py' -v

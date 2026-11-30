@@ -1,0 +1,35 @@
+name: Freddy's Picks AI — Safe Auto-Recovery
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/30 * * * *'
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: freddys-safe-auto-recovery
+  cancel-in-progress: false
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test bounded recovery safety
+        run: python -m unittest discover -s tests -p 'test_safe_auto_recovery.py' -v
+      - name: Inspect recent workflows and retry failed jobs at most once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTO_RECOVERY_DRY_RUN: 'false'
+        run: python -m research.safe_auto_recovery
+      - name: Upload audit trail even when inspection fails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: freddys-auto-recovery-health
+          path: recovery_output/health.json
+          if-no-files-found: warn
+          retention-days: 30
