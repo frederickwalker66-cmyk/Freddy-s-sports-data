@@ -123,7 +123,17 @@ jobs:
               stats[p.stem]={"current":len(rows),"archived":len(historic),"matched":len(rows)}
           if not stats:
               raise SystemExit("No sport files to audit")
-          print(json.dumps({"stage":"hourly_persistent_archive_reconciliation","research_only":True,
-                            "qualified_training_records":0,"champion_001_modified":False,
-                            "sports":stats},sort_keys=True))
+          report={"stage":"hourly_persistent_archive_reconciliation","research_only":True,
+                  "qualified_training_records":0,"champion_001_modified":False,
+                  "sports":stats}
+          Path("external_multisport_research/archive_reconciliation_report.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\\n")
+          print(json.dumps(report,sort_keys=True))
           PY
+      - name: Upload archive reconciliation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: external-multisport-archive-reconciliation
+          path: external_multisport_research/archive_reconciliation_report.json
+          if-no-files-found: warn
+          retention-days: 30
