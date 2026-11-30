@@ -137,3 +137,14 @@ jobs:
           path: external_multisport_research/archive_reconciliation_report.json
           if-no-files-found: warn
           retention-days: 30
+      - name: Generate historical sport coverage report
+        run: |
+          python external_history_coverage.py research-history/research_data external_multisport_research/historical_coverage_report.json
+      - name: Upload historical coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: external-multisport-historical-coverage
+          path: external_multisport_research/historical_coverage_report.json
+          if-no-files-found: warn
+          retention-days: 30
