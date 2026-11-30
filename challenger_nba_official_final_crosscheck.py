@@ -8,12 +8,13 @@ No SportsGameOdds or paid sportsbook requests, no trained model or wagers.
 import argparse
 from collections import Counter
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 import json
 from pathlib import Path
 
 from challenger_backtest import timestamp
 from challenger_nba_schedule_clock import (
-    NBA_SCHEDULE_URL, fetch_official_schedule, nba_team_name,
+    NBA_SCHEDULE_URL, fetch_official_schedule, nba_team_name, stats_scoreboard_url,
 )
 
 MAX_TIME_DIFFERENCE_SECONDS = 30 * 60
@@ -75,6 +76,37 @@ def official_final_games(payload):
                 seen[game_id] = entry
                 games.append(entry)
     return games
+
+
+def date_scoped_official_finals(candidates, max_dates=4):
+    """Bounded official NBA Stats fallback; never promote research to training."""
+    dates = sorted({timestamp(x["start_utc"]).astimezone(
+        ZoneInfo("America/New_York")).date().isoformat() for x in candidates})
+    games, errors = [], {}
+    for day in dates[:max_dates]:
+        try:
+            payload = fetch_official_schedule(stats_scoreboard_url(day))
+            board = payload.get("scoreboard")
+            if not isinstance(board, dict) or not isinstance(board.get("games"), list):
+                raise ValueError("missing NBA Stats scoreboard games")
+            for game in board["games"]:
+                if not isinstance(game, dict):
+                    continue
+                home, away = game.get("homeTeam"), game.get("awayTeam")
+                if not isinstance(home, dict) or not isinstance(away, dict):
+                    continue
+                # Strictly retain only date-scoped games with parseable identities.
+                item = dict(game)
+                item["gameDateTimeUTC"] = game.get("gameTimeUTC")
+                if item["gameDateTimeUTC"] is None:
+                    continue
+                games.append(item)
+        except (OSError, ValueError, TypeError, KeyError, OverflowError) as exc:
+            errors[day] = type(exc).__name__
+    return {"leagueSchedule": {"leagueId": "00", "gameDates": [
+        {"games": games}]}}, {"dates_checked": dates[:max_dates],
+                              "dates_not_checked": len(dates[max_dates:]),
+                              "errors": errors}
 
 
 def review_candidates(candidates, official_payload, observed):
@@ -213,7 +245,14 @@ def main(argv=None):
         except (OSError, ValueError, TypeError, KeyError, OverflowError) as exc:
             payload = None
             source_error = type(exc).__name__
+    fallback = None
+    if payload is None and candidates:
+        payload, fallback = date_scoped_official_finals(candidates)
+        if not payload["leagueSchedule"]["gameDates"][0]["games"]:
+            payload = None
     rows, report = review_candidates(candidates, payload, observed)
+    if fallback is not None:
+        report["date_scoped_fallback_research_only"] = fallback
     report["official_source_failure_type"] = source_error
     root = Path(args.output_dir)
     root.mkdir(parents=True, exist_ok=True)
