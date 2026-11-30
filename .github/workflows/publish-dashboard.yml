@@ -8,6 +8,7 @@ on:
       - "Freddy's Picks AI V8 — NBA scoreboard live updates (research only)"
       - "Freddy's Picks AI V8 — NBA + NFL Games & Player Props Sharp Edge (one click)"
       - "Challenger-001 original eight-sport schedule preflight (research only)"
+      - "Freddy's Picks AI — Prediction Mode (native evidence only)"
     types: [completed]
     branches: [main]
   # Refresh the public dashboard after a completed Sharp Edge/schedule audit;
@@ -26,6 +27,10 @@ on:
       - 'docs/app.js'
       - 'docs/styles.css'
       - '.github/workflows/publish-dashboard.yml'
+      - '.github/workflows/prediction-mode.yml'
+      - 'prediction_input/**'
+      - 'research/challenger_prediction_bridge.py'
+      - 'challenger_nba_probability.py'
       - 'scripts/collect_public_scoreboards.py'
       - 'scripts/build_existing_provider_market_board.py'
       - 'tests/test_existing_provider_market_board.py'
