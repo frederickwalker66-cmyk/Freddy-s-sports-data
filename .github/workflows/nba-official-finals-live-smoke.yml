@@ -1,0 +1,61 @@
+name: NBA official finals live source smoke (research only)
+on:
+  push:
+    paths:
+      - '.github/workflows/nba-official-finals-live-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live-official-score-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check official NBA endpoint without promotion
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from datetime import datetime, timezone, timedelta
+          from challenger_nba_schedule_clock import fetch_official_schedule, NBA_SCHEDULE_URL, stats_scoreboard_url
+          from challenger_nba_official_final_crosscheck import official_final_games
+          result = {"research_only": True, "qualified_training_records": 0, "bet_ready": False, "sources": []}
+          today = datetime.now(timezone.utc).date()
+          checks = [(NBA_SCHEDULE_URL, "season_schedule")]
+          for n in range(1, 4):
+              day = (today - timedelta(days=n)).isoformat()
+              checks.append((stats_scoreboard_url(day), "stats_date_" + day))
+          for url, label in checks:
+              row = {"source": label, "available": False, "official_games_parsed": 0, "final_games": 0}
+              try:
+                  payload = fetch_official_schedule(url)
+                  if label.startswith("stats_date_"):
+                      board = payload.get("scoreboard")
+                      if not isinstance(board, dict) or not isinstance(board.get("games"), list):
+                          raise ValueError("missing scoreboard games")
+                      games = []
+                      for g in board["games"]:
+                          if isinstance(g, dict):
+                              item = dict(g)
+                              item["gameDateTimeUTC"] = g.get("gameTimeUTC")
+                              games.append(item)
+                      payload = {"leagueSchedule": {"leagueId": "00", "gameDates": [{"games": games}]}}
+                  games = official_final_games(payload)
+                  row.update(available=True, official_games_parsed=len(games),
+                             final_games=sum(g["status"] == "official_final" for g in games))
+              except (OSError, ValueError, TypeError, KeyError, OverflowError) as exc:
+                  row["failure_type"] = type(exc).__name__
+              result["sources"].append(row)
+          with open("nba_official_live_smoke.json", "w") as f:
+              json.dump(result, f, indent=2)
+          print(json.dumps(result, sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nba-official-live-smoke-research-only
+          path: nba_official_live_smoke.json
+          retention-days: 7
