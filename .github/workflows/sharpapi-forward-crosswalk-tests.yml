@@ -1,0 +1,23 @@
+name: SharpAPI forward crosswalk offline safety tests
+
+on:
+  pull_request:
+    paths:
+      - 'research/sharpapi_forward_odds_crosswalk.py'
+      - 'tests/test_sharpapi_forward_odds_crosswalk.py'
+      - '.github/workflows/sharpapi-forward-crosswalk-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-crosswalk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run crosswalk safety regression tests without API requests
+        run: python -m unittest discover -s tests -p 'test_sharpapi_forward_odds_crosswalk.py' -v
