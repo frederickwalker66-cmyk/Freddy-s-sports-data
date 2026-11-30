@@ -5,6 +5,9 @@ on:
     - cron: '5,35 * * * *'
   pull_request:
     paths:
+      - 'v9_adaptive_drift.py'
+      - 'v9_drift_statistics.py'
+      - 'tests/test_v9_adaptive_drift.py'
       - 'research/unified_self_healing_monitor.py'
       - 'tests/test_unified_self_healing_monitor.py'
       - '.github/workflows/unified-self-healing.yml'
@@ -21,7 +24,20 @@ jobs:
         with:
           python-version: '3.12'
       - name: Verify fail-closed diagnostic behavior
-        run: python -m unittest discover -s tests -p 'test_unified_self_healing_monitor.py' -v
+        run: |
+          python -m unittest discover -s tests -p 'test_unified_self_healing_monitor.py' -v
+          python -m unittest discover -s tests -p 'test_v9_adaptive_drift.py' -v
+      - name: Read existing durable research archive
+        if: github.event_name != 'pull_request'
+        run: |
+          if git fetch --depth=1 origin refs/heads/research/forward-ledger; then
+            mkdir -p drift_evidence
+            if git show FETCH_HEAD:data/v8_forward/NBA_FORWARD_RESEARCH.sqlite > drift_evidence/NBA_FORWARD_RESEARCH.sqlite; then
+              echo "NBA_FORWARD_LEDGER=drift_evidence/NBA_FORWARD_RESEARCH.sqlite" >> "$GITHUB_ENV"
+            else
+              rm -f drift_evidence/NBA_FORWARD_RESEARCH.sqlite
+            fi
+          fi
       - name: Inspect latest main-branch workflow health
         if: github.event_name != 'pull_request'
         env:

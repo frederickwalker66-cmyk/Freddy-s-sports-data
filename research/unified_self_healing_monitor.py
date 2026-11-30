@@ -138,10 +138,21 @@ def pipeline_status(runs):
                          "workflows": checks, "evidence_verified": False, "certified": False}
     return result
 
+def drift_status(path):
+    """Optional read-only research evidence; never changes certification."""
+    if not path:
+        return {"status":"HOLD_LEDGER_NOT_CONFIGURED","bet_ready":False}
+    try:
+        from v9_adaptive_drift import analyze_database
+        return {"status":"RESEARCH_ONLY","report":analyze_database(path),"bet_ready":False}
+    except Exception as exc:
+        return {"status":"HOLD_DRIFT_EVIDENCE_UNAVAILABLE","error_type":type(exc).__name__,"bet_ready":False}
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--output", default="unified_health_report.json")
     p.add_argument("--enable-safe-retry", action="store_true")
+    p.add_argument("--drift-ledger", default=os.getenv("NBA_FORWARD_LEDGER"))
     args = p.parse_args()
     token = os.getenv("GH_TOKEN", "")
     repo = os.getenv("GITHUB_REPOSITORY", "")
@@ -164,6 +175,7 @@ def main():
                 seen.add(run.get("id"))
     report = audit(runs, {}, auto_retry=False)
     report['pipeline_stages'] = pipeline_status(runs)
+    report['adaptive_drift'] = drift_status(args.drift_ledger)
     if args.enable_safe_retry:
         def get_jobs(run_id):
             return api(f"/actions/runs/{run_id}/jobs?per_page=100", token, repo).get("jobs", [])
