@@ -68,7 +68,7 @@ def verify_independent_receipt(receipt, *, verification_key=None, now=None):
     signature = receipt.get("signature_sha256")
     if not isinstance(evidence, dict):
         return {"decision": "HOLD", "certified": False, "blockers": ["MISSING_EVIDENCE"]}
-    if not isinstance(verification_key, (bytes, str)) or not verification_key:
+    if not isinstance(verification_key, (bytes, str)) or len(verification_key) < 32:
         failures.append("INDEPENDENT_VERIFIER_NOT_CONFIGURED")
     elif not isinstance(signature, str) or len(signature) != 64:
         failures.append("MISSING_INDEPENDENT_SIGNATURE")
@@ -83,10 +83,20 @@ def verify_independent_receipt(receipt, *, verification_key=None, now=None):
                 "quote_id", "quote_utc", "forecast_utc", "event_start_utc",
                 "attested_at_utc", "independent_verifier_id")
     failures.extend("MISSING_" + k.upper() for k in required if not evidence.get(k))
+    if evidence.get("model_id") != "Champion-001":
+        failures.append("FROZEN_CHAMPION_MODEL_NOT_VERIFIED")
+    artifact_hash = evidence.get("model_artifact_sha256")
+    if not isinstance(artifact_hash, str) or len(artifact_hash) != 64 or any(c not in "0123456789abcdefABCDEF" for c in artifact_hash):
+        failures.append("INVALID_MODEL_ARTIFACT_HASH")
     if evidence.get("sportsbook") != "DraftKings":
         failures.append("SPORTSBOOK_NOT_DRAFTKINGS")
     if evidence.get("independent_verifier_id") in (None, "", "prediction-mode", "self"):
         failures.append("INDEPENDENT_VERIFIER_ID_MISSING")
+    for evidence_id in ("odds_source_receipt_id", "roster_source_receipt_id",
+                        "native_inference_receipt_id", "calibration_report_id",
+                        "shadow_validation_report_id", "independent_audit_id"):
+        if not evidence.get(evidence_id):
+            failures.append("MISSING_" + evidence_id.upper())
     for gate in ("quote_authenticated", "market_mapping_verified", "roster_injury_verified",
                  "native_model_execution_verified", "calibration_verified",
                  "shadow_validation_verified", "settlement_evidence_verified",

@@ -30,7 +30,7 @@ class CertificationGapTests(unittest.TestCase):
         from research.sharp_edge_certification_gap import verify_independent_receipt
         result = verify_independent_receipt({"evidence": {"sportsbook": "DraftKings"},
                                              "signature_sha256": "0" * 64},
-                                            verification_key="independent-test-key")
+                                            verification_key="independent-test-key-with-32-plus-bytes")
         self.assertEqual(result["decision"], "HOLD")
         self.assertIn("INDEPENDENT_SIGNATURE_INVALID", result["blockers"])
 
@@ -44,3 +44,18 @@ class CertificationGapTests(unittest.TestCase):
                                             verification_key="test-only")
         self.assertEqual(result["decision"], "HOLD")
         self.assertIn("MISSING_EVENT_ID", result["blockers"])
+
+    def test_short_signing_key_cannot_certify(self):
+        from research.sharp_edge_certification_gap import verify_independent_receipt
+        result = verify_independent_receipt({"evidence": {"model_id": "Champion-001"}},
+                                            verification_key="short")
+        self.assertEqual(result["decision"], "HOLD")
+        self.assertIn("INDEPENDENT_VERIFIER_NOT_CONFIGURED", result["blockers"])
+
+    def test_unpinned_model_and_missing_provenance_are_blocked(self):
+        from research.sharp_edge_certification_gap import verify_independent_receipt
+        result = verify_independent_receipt({"evidence": {"model_id": "Challenger-001",
+                                    "model_artifact_sha256": "invalid"}})
+        self.assertIn("FROZEN_CHAMPION_MODEL_NOT_VERIFIED", result["blockers"])
+        self.assertIn("INVALID_MODEL_ARTIFACT_HASH", result["blockers"])
+        self.assertIn("MISSING_ODDS_SOURCE_RECEIPT_ID", result["blockers"])
