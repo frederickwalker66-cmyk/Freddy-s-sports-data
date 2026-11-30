@@ -1,6 +1,10 @@
 name: Freddy's Picks AI B+ Five Improvement Readiness
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/bplus-five-improvement-readiness.yml'
   schedule:
     - cron: '40 13 * * *'
 permissions:
