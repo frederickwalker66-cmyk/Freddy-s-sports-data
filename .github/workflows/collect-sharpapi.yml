@@ -204,6 +204,32 @@ jobs:
           print('SportsDataIO NBA source configured:', r['api_key_configured'])
           print('SportsDataIO NBA schedule source error categories:', sorted(set(r['source_errors_by_day'].values())))
           PY
+      - name: Produce linked NBA forecast and odds evidence (research only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p validation_output
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          ledger = Path("FORECAST_HISTORY.jsonl")
+          if not ledger.is_file():
+              Path("validation_output/forecast_odds_join_status.json").write_text(
+                  json.dumps({"status": "HOLD_FORECAST_LEDGER_NOT_AVAILABLE_IN_THIS_RUN",
+                              "candidate_games": 0, "certified_bets": 0,
+                              "champion_001_modified": False}, indent=2) + "\\n")
+              print("::warning::No same-run forecast ledger; odds identity remains research-only.")
+          PY
+          if [ -f FORECAST_HISTORY.jsonl ]; then
+            snapshot="$(find snapshots -maxdepth 1 -name 'sharpapi_dk_*.jsonl' | sort | tail -n 1)"
+            python research/sharpapi_forward_odds_crosswalk.py \
+              --forecasts FORECAST_HISTORY.jsonl --odds "$snapshot" \
+              --output validation_output/forecast_odds_candidates.json
+            python research/sharpapi_espn_identity_gate.py \
+              --candidates validation_output/forecast_odds_candidates.json \
+              --schedule-manifest validation_output/schedule_manifest.json \
+              --output validation_output/forecast_odds_identity_evidence.json
+          fi
       - name: Explain remaining league-level quote rejection causes
         run: |
           snapshot=$(find snapshots -maxdepth 1 -name 'sharpapi_dk_*.jsonl' | sort | tail -n 1)
