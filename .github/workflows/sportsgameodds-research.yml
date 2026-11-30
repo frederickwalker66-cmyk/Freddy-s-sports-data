@@ -27,6 +27,8 @@ on:
       - 'tests/test_v8_sgo_research.py'
       - 'tests/test_sportsgameodds_collector.py'
       - 'tests/test_draftkings_live_reference_board.py'
+      - 'tests/test_sgo_usage_audit.py'
+      - 'research/sgo_usage_audit.py'
       - 'research/draftkings_live_reference_board.py'
       - '.github/workflows/sportsgameodds-research.yml'
 permissions:
@@ -50,6 +52,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_sportsgameodds_collector.py' -v
           python -m unittest discover -s tests -p 'test_v8_sgo_research.py' -v
           python -m unittest discover -s tests -p 'test_draftkings_live_reference_board.py' -v
+          python -m unittest discover -s tests -p 'test_sgo_usage_audit.py' -v
   collection:
     if: github.event_name == 'workflow_dispatch'
     needs: read-only-validation
@@ -101,6 +104,9 @@ jobs:
               "recent_quote_references":r["recent_upcoming_quote_reference_count"],
               "certified_positive_ev_bets":0,"bet_ready":False},sort_keys=True))
           PY
+      - name: Summarize observed capture usage without additional API calls
+        if: success()
+        run: python -m research.sgo_usage_audit --snapshots snapshots --output validation_sgo/usage_audit.json
       - name: Export DraftKings live reference board without additional API calls
         if: success()
         run: python -m research.draftkings_live_reference_board --snapshots snapshots --output validation_sgo/draftkings_live_reference_board.json
