@@ -214,11 +214,50 @@ def audit(packets, now=None, *, qualified_history=None):
     return rows, report, fitted
 
 
+
+def market_feature_review(rows, clock):
+    """Schema screening only; never qualifies records or fits market models."""
+    policy = json.loads(Path(__file__).with_name(
+        "challenger_market_learning_policy.json").read_text(encoding="utf-8"))
+    if policy.get("lane") != "Challenger-001" or policy.get("champion_001_modified") is not False:
+        raise ValueError("unsafe_market_policy")
+    counts = Counter()
+    for row in rows:
+        counts["received"] += 1
+        try:
+            market = row["market"]
+            required = policy["markets"][market]
+            features = row["features"]
+            if row.get("league") != "nba" or not isinstance(features, dict):
+                raise ValueError("invalid_market_record")
+            if not instant(row["snapshot_utc"]) < instant(row["start_utc"]) <= clock:
+                raise ValueError("invalid_pregame_timestamp")
+            if row.get("postgame_ticket") is not False:
+                raise ValueError("ticket_or_unknown_provenance")
+            if any(k not in features for k in required):
+                raise ValueError("missing_market_features")
+            for key in required:
+                value = features[key]
+                if key in ("component_distributions", "covariance"):
+                    if not isinstance(value, list) or not value:
+                        raise ValueError("missing_structured_feature")
+                elif type(value) not in (int, float) or not math.isfinite(value):
+                    raise ValueError("invalid_numeric_feature")
+            counts[market + "_schema_screened"] += 1
+        except (KeyError, TypeError, ValueError, OverflowError, AttributeError):
+            counts["rejected"] += 1
+    return {"status": "HOLD", "counts": dict(counts),
+            "independently_qualified": 0, "training_rows_released": 0,
+            "champion_001_modified": False,
+            "note": "Preliminary schema screening only; structured statistics, source authentication and settlement require separate review."}
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--original-review-dir", help="Existing original lineage review GitHub artifacts")
     p.add_argument("--reviewed-history", help="Separate authentic manually reviewed NBA history JSONL, never the automatic queue")
     p.add_argument("--output-dir", default="v8_results/nba_training_intake")
+    p.add_argument("--market-review-history", help="Separate market research JSONL; schema screening only")
     args = p.parse_args(argv)
     packets, paths = load_review_packets(args.original_review_dir)
     qualified = None
@@ -230,6 +269,13 @@ def main(argv=None):
             raise ValueError("unsafe_or_unreviewed_native_training_file")
         qualified = [json.loads(s) for s in source.read_text(encoding="utf-8").splitlines() if s.strip()]
     rows, report, model = audit(packets, qualified_history=qualified)
+    market_rows = []
+    if args.market_review_history:
+        source = Path(args.market_review_history)
+        if not source.is_file() or source.is_symlink() or source.stat().st_size > MAX_FILE_BYTES:
+            raise ValueError("unsafe_market_review_file")
+        market_rows = [json.loads(line) for line in source.read_text(encoding="utf-8").splitlines() if line.strip()]
+    report["market_feature_review"] = market_feature_review(market_rows, datetime.now(timezone.utc))
     report["original_github_archive_review_files"] = paths
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
