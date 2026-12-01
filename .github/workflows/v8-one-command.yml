@@ -166,6 +166,9 @@ on:
       - 'v8_betting_readiness.py'
       - 'tests/test_v8_betting_readiness.py'
       - 'v8_nba_training_intake.py'
+      - 'challenger_market_probability.py'
+      - 'challenger_market_learning_policy.json'
+      - 'tests/test_challenger_market_feature_review.py'
       - 'v8_nba_oos_research.py'
       - 'v8_nba_paired_baseline.py'
       - 'v8_nba_forward_research.py'
@@ -222,6 +225,9 @@ on:
       - 'v8_betting_readiness.py'
       - 'tests/test_v8_betting_readiness.py'
       - 'tests/test_v8_nba_training_intake.py'
+      - 'challenger_market_probability.py'
+      - 'challenger_market_learning_policy.json'
+      - 'tests/test_challenger_market_feature_review.py'
       - 'tests/test_v8_nba_oos_research.py'
       - 'tests/test_v8_nba_paired_baseline.py'
       - 'tests/test_v8_nba_forward_research.py'
@@ -260,7 +266,9 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r requirements-calibration.txt
       - name: Test mobile commands, leakage guards and EV math
-        run: python -m unittest discover -s tests -p 'test_v8_*.py' -v
+        run: |
+          python -m unittest discover -s tests -p 'test_v8_*.py' -v
+          python -m unittest discover -s tests -p 'test_challenger_market_feature_review.py' -v
   cloud-research:
     permissions:
       contents: read
