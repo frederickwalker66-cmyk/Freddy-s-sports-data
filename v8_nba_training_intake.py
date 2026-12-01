@@ -296,7 +296,10 @@ def main(argv=None):
     p.add_argument("--reviewed-history", help="Separate authentic manually reviewed NBA history JSONL, never the automatic queue")
     p.add_argument("--output-dir", default="v8_results/nba_training_intake")
     p.add_argument("--market-review-history", help="Separate market research JSONL; schema screening only")
+    p.add_argument("--market-train", action="store_true", help="Fit explicitly supplied review-attested market history, research only")
     args = p.parse_args(argv)
+    if args.market_train and not args.market_review_history:
+        p.error("--market-train requires --market-review-history")
     packets, paths = load_review_packets(args.original_review_dir)
     qualified = None
     if args.reviewed_history:
@@ -314,6 +317,23 @@ def main(argv=None):
             raise ValueError("unsafe_market_review_file")
         market_rows = [json.loads(line) for line in source.read_text(encoding="utf-8").splitlines() if line.strip()]
     report["market_feature_review"] = market_feature_review(market_rows, datetime.now(timezone.utc))
+    report["market_probability_training"] = {"status": "HOLD", "attempted": args.market_train, "contracts": []}
+    market_models = []
+    if args.market_train:
+        from challenger_market_probability import train_market
+        contracts = sorted({(row["market"], row["contract"]) for row in market_rows
+                            if isinstance(row, dict) and row.get("market") in
+                            ("spread", "total", "player_prop", "player_combo")
+                            and isinstance(row.get("contract"), str) and row["contract"].strip()})
+        if len(contracts) > 100:
+            raise ValueError("market_contract_budget_exceeded")
+        for market, contract in contracts:
+            result, fitted = train_market(market_rows, market, contract)
+            report["market_probability_training"]["contracts"].append(result)
+            if fitted is not None:
+                market_models.append(fitted)
+        if market_models:
+            report["market_probability_training"]["status"] = "FITTED_UNVERIFIED_RESEARCH_ONLY"
     report["original_github_archive_review_files"] = paths
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -326,6 +346,9 @@ def main(argv=None):
         if destination.exists():
             raise FileExistsError("will_not_overwrite_existing_model")
         destination.write_text(json.dumps(model, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    if market_models:
+        with (out / "NBA_UNVERIFIED_MARKET_MODELS.json").open("x", encoding="utf-8") as stream:
+            json.dump(market_models, stream, indent=2, sort_keys=True, allow_nan=False)
     print(json.dumps({
         "status": report["status"],
         "nba_original_events": report["nba_unique_original_capture_events"],
