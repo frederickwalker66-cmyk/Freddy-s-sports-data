@@ -215,6 +215,34 @@ def audit(packets, now=None, *, qualified_history=None):
 
 
 
+def validate_combo_covariance(features):
+    """Require 2 or 3 component means and a finite PSD covariance matrix."""
+    means = features["component_distributions"]
+    matrix = features["covariance"]
+    n = len(means)
+    finite = lambda x: type(x) in (int, float) and math.isfinite(x)
+    if n not in (2, 3) or any(not finite(x) or x < 0 for x in means):
+        raise ValueError("invalid_component_means")
+    if len(matrix) != n or any(not isinstance(row, list) or len(row) != n for row in matrix):
+        raise ValueError("invalid_covariance_shape")
+    if any(not finite(x) or abs(x) > 1e8 for row in matrix for x in row):
+        raise ValueError("invalid_covariance_value")
+    for i in range(n):
+        if matrix[i][i] < 0:
+            raise ValueError("negative_variance")
+        for j in range(i):
+            if not math.isclose(matrix[i][j], matrix[j][i], rel_tol=0, abs_tol=1e-9):
+                raise ValueError("asymmetric_covariance")
+            if matrix[i][i] * matrix[j][j] < matrix[i][j] ** 2:
+                raise ValueError("non_psd_covariance")
+    if n == 3:
+        a, b, c = matrix[0]
+        _, d, e = matrix[1]
+        _, _, f = matrix[2]
+        if a*d*f + 2*b*c*e - a*e*e - d*c*c - f*b*b < 0:
+            raise ValueError("non_psd_covariance")
+
+
 def market_feature_review(rows, clock):
     """Schema screening only; never qualifies records or fits market models."""
     policy = json.loads(Path(__file__).with_name(
@@ -243,6 +271,16 @@ def market_feature_review(rows, clock):
                         raise ValueError("missing_structured_feature")
                 elif type(value) not in (int, float) or not math.isfinite(value):
                     raise ValueError("invalid_numeric_feature")
+            if market == "total" and (features["pace"] <= 0 or
+                    features["offensive_efficiency"] <= 0 or
+                    features["defensive_efficiency"] <= 0 or
+                    features["scoring_variance"] < 0):
+                raise ValueError("invalid_total_feature_range")
+            if market in ("player_prop", "player_combo"):
+                if not 0 <= features["minutes"] <= 70 or not 0 <= features["usage"] <= 100:
+                    raise ValueError("invalid_player_feature_range")
+            if market == "player_combo":
+                validate_combo_covariance(features)
             counts[market + "_schema_screened"] += 1
         except (KeyError, TypeError, ValueError, OverflowError, AttributeError):
             counts["rejected"] += 1
