@@ -84,7 +84,7 @@ def execute(command, days=7, end_date=None, edge_rows=None, collector=None,
             sharp_run_ids=(), source_run_metadata=None,
             certification_source_dir=None, certification_sharp_dir=None,
             certification_source_run_id=None, certification_sharp_run_id=None,
-            nba_review_packets=None, nba_qualified_history=None,
+            nba_review_packets=None, nba_qualified_history=None, nba_market_history=None,
             nba_forward_runner=None, nba_grading_archive_dir=None,
             nba_grading_outcome_collector=None, leaderboard_file=None,
             calibration_file=None, new_sport_forward_runner=None,
@@ -475,6 +475,26 @@ def execute(command, days=7, end_date=None, edge_rows=None, collector=None,
     elif command == "run_nba_train":
         rows, trained_report, trained_model = nba_training_intake(
             nba_review_packets or [], now=now, qualified_history=nba_qualified_history)
+        from challenger_market_probability import train_market
+        market_rows = nba_market_history or []
+        contracts = sorted({(x["market"], x["contract"]) for x in market_rows
+                            if isinstance(x, dict) and x.get("market") in
+                            ("spread", "total", "player_prop", "player_combo")
+                            and isinstance(x.get("contract"), str) and x["contract"].strip()})
+        if len(contracts) > 100:
+            raise ValueError("market_contract_budget_exceeded")
+        market_reports, market_models = [], []
+        for market, contract in contracts:
+            result, fitted = train_market(market_rows, market, contract, now=now)
+            market_reports.append(result)
+            if fitted is not None:
+                market_models.append(fitted)
+        trained_report["market_probability_training"] = {
+            "status": "FITTED_UNVERIFIED_RESEARCH_ONLY" if market_models else "HOLD",
+            "contracts": market_reports, "certified_predictions": 0}
+        if market_models:
+            with (out / "NBA_UNVERIFIED_MARKET_MODELS.json").open("x", encoding="utf-8") as stream:
+                json.dump(market_models, stream, indent=2, allow_nan=False)
         report["nba_training_intake"] = trained_report
         (out / "NBA_ORIGINAL_REVIEW_WORKLIST.jsonl").write_text(
             "".join(json.dumps(row, sort_keys=True) + "\n" for row in rows), encoding="utf-8")
@@ -605,6 +625,7 @@ def main(argv=None):
     p.add_argument("--nfl-board-file", help="Read-only persistent NFL forward research scorecard")
     p.add_argument("--nhl-board-file", help="Read-only persistent NHL forward research scorecard")
     p.add_argument("--nba-qualified-history", help="Distinct independently reviewed NBA history file; only for unverified native research training")
+    p.add_argument("--nba-market-history", help="Separate reviewed market JSONL; research only")
     p.add_argument("--audit-outcome-dir", help="Saved completed outcome review artifact root")
     p.add_argument("--audit-calibration-dir", help="Saved completed calibration artifact root")
     p.add_argument("--audit-outcome-run-id", type=int)
@@ -635,6 +656,12 @@ def main(argv=None):
         source_metadata = json.loads(Path(args.source_runs_json).read_text(encoding="utf-8"))
     nba_review_packets = []
     nba_qualified_history = None
+    nba_market_history = None
+    if args.command == "run_nba_train" and args.nba_market_history:
+        source = Path(args.nba_market_history)
+        if not source.is_file() or source.is_symlink() or source.stat().st_size > 15000000:
+            raise ValueError("unsafe_market_history")
+        nba_market_history = [json.loads(x) for x in source.read_text(encoding="utf-8").splitlines() if x.strip()]
     if args.command == "run_nba_train":
         if args.nba_review_dir:
             nba_review_packets, _ = load_review_packets(args.nba_review_dir)
@@ -689,6 +716,7 @@ def main(argv=None):
                      audit_outcome_run_id=args.audit_outcome_run_id,
                      audit_calibration_run_id=args.audit_calibration_run_id,
                      nba_review_packets=nba_review_packets, nba_qualified_history=nba_qualified_history,
+                     nba_market_history=nba_market_history,
                      nba_grading_archive_dir=args.nba_grade_archives_dir,
                      leaderboard_file=args.leaderboard_file,
                      calibration_file=args.calibration_file,
