@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "lane": "Challenger-001",
+  "status": "proposed_policy_not_runtime_integrated",
+  "champion_001_modified": false,
+  "markets": {
+    "spread": [
+      "pregame_margin",
+      "rest",
+      "availability"
+    ],
+    "total": [
+      "pace",
+      "offensive_efficiency",
+      "defensive_efficiency",
+      "scoring_variance"
+    ],
+    "player_prop": [
+      "minutes",
+      "usage",
+      "last_5",
+      "last_10",
+      "opponent_defense",
+      "availability"
+    ],
+    "player_combo": [
+      "minutes",
+      "usage",
+      "component_distributions",
+      "covariance"
+    ]
+  },
+  "gates": {
+    "pregame_timestamp_required": true,
+    "independent_outcome_review_required": true,
+    "chronological_holdout_required": true,
+    "exact_price_required_for_ev": true,
+    "joint_probability_required_for_same_game": true,
+    "betting_splits_alone_sufficient": false,
+    "missing_evidence": "HOLD",
+    "postgame_ticket_is_training_row": false
+  },
+  "evaluation": [
+    "brier",
+    "log_loss",
+    "calibration",
+    "closing_line_value",
+    "roi"
+  ],
+  "automatic_wagers": false
+}
