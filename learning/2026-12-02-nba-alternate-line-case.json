@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-02",
+  "lane": "Challenger-001",
+  "status": "postgame_research_pending_independent_review",
+  "champion_001_modified": false,
+  "eligible_training_row": false,
+  "lessons": [
+    {
+      "market": "player_combo",
+      "case": "Coward 20+ P+R versus over 22.5",
+      "reported_result": 22,
+      "outcome_verified": false,
+      "hypothesis": "Compare alternate thresholds using calibrated component distributions and exact pregame prices; easier thresholds need not improve EV."
+    },
+    {
+      "market": "spread",
+      "hypothesis": "Evaluate alternate spread cushions against calibrated margin distributions and prices, including underdogs."
+    },
+    {
+      "market": "total",
+      "hypothesis": "Evaluate alternate totals using pace, efficiency and variance."
+    },
+    {
+      "market": "same_game_parlay",
+      "hypothesis": "Require joint probability for spread-total and opposing spread-player combo pairs."
+    },
+    {
+      "market": "promotion",
+      "hypothesis": "Profit boosts alter payout and break-even probability, not event probability."
+    }
+  ],
+  "evaluation": [
+    "chronological holdout",
+    "Brier",
+    "log loss",
+    "calibration",
+    "CLV",
+    "ROI"
+  ],
+  "restrictions": [
+    "No retrospective ticket as pregame training row",
+    "No inference of model accuracy from one ticket",
+    "No certified TAKE without verified prices and native probabilities",
+    "No forced eight-leg ticket",
+    "No automatic wagers"
+  ]
+}
