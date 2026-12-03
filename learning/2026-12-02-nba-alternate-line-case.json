@@ -1,7 +1,7 @@
 {
   "date": "2026-12-02",
   "lane": "Challenger-001",
-  "status": "postgame_research_pending_independent_review",
+  "status": "user_confirmed_winning_ticket_pending_independent_review",
   "champion_001_modified": false,
   "eligible_training_row": false,
   "lessons": [
@@ -43,5 +43,12 @@
     "No certified TAKE without verified prices and native probabilities",
     "No forced eight-leg ticket",
     "No automatic wagers"
-  ]
+  ],
+  "user_confirmed_settlement": true,
+  "reported_leg_results": {
+    "wins": 8,
+    "losses": 0,
+    "source": "user confirmation of prior ticket audit",
+    "independently_verified": false
+  }
 }
