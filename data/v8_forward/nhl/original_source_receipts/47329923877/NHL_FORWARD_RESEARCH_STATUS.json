@@ -1,0 +1,40 @@
+{
+  "automated_wagers": 0,
+  "bet_ready": false,
+  "certified_positive_ev_bets": 0,
+  "certified_v8_predictions": 0,
+  "champion_001_modified": false,
+  "forecast_probabilities_recorded_before_start": 16,
+  "forecast_target_is_true_DraftKings_moneyline": false,
+  "github_run_id_self_reported": "47329923877",
+  "history_collection_started_at_utc": "2026-12-04T11:58:32.548531+00:00",
+  "history_minimum_binary_games": 50,
+  "hold_reasons": {},
+  "independently_verified_executable_DraftKings_quotes": 0,
+  "league": "nhl",
+  "matured_binary_games": 231,
+  "matured_games": 231,
+  "matured_ties_excluded": 0,
+  "model_version": "v8-nhl-elo-forward-v0-k16-ha35",
+  "original_champion_001_certified_predictions": 0,
+  "published_history_retrieved": 246,
+  "recorded_at_utc": "2026-12-04T11:58:43.077060+00:00",
+  "schedule_future_events_identified": 16,
+  "source_days_attempted": 35,
+  "source_days_failed": 0,
+  "source_days_ok": 35,
+  "source_original_schedules_saved": [
+    {
+      "completed_source_response_at_utc": "2026-12-04T11:58:42.991572+00:00",
+      "file": "nhl_original_future_schedule_20261204.json",
+      "sha256": "d975799f0f5cf226372d6279bcd58dbea4583bab2bb11bd217a46e8f1459bdb3"
+    },
+    {
+      "completed_source_response_at_utc": "2026-12-04T11:58:43.074391+00:00",
+      "file": "nhl_original_future_schedule_20261205.json",
+      "sha256": "e50f3d62bbabbf93ab15de571e91362c19593665e9e686d9bc6e7ff83d16a978"
+    }
+  ],
+  "stage": "v8_nfl_nhl_forward_original_source_research_only",
+  "warning": "Original schedule bytes and capture times are local/GitHub receipts, not independent authentication. ESPN historical finals were retrieved at the actual scan time and earlier outcomes are assumed mature after 48h. NFL tie outcomes are excluded: binary forecast conditions on no tie and MUST NOT be marketed as an actionable NFL moneyline price. NHL overtime/shootout settlement is also unaudited. These are not Champion-001 predictions or independently certified positive EV."
+}
