@@ -99,7 +99,7 @@ def score_future_market(model, candidate, now=None):
         raise ValueError("availability or sportsbook missing")
     if not valid_digest(candidate.get("feature_snapshot_sha256")) or not valid_digest(candidate.get("odds_snapshot_sha256")):
         raise ValueError("evidence digest missing")
-    if market_feature_review([candidate], now)["counts"].get(model["market"]+"_schema_screened") != 1:
+    if market_feature_review([candidate], now, prospective=True)["counts"].get(model["market"]+"_schema_screened") != 1:
         raise ValueError("feature review failed")
     line = candidate["line"]
     odds = candidate["american_odds"]
