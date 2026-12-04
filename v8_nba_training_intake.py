@@ -243,7 +243,7 @@ def validate_combo_covariance(features):
             raise ValueError("non_psd_covariance")
 
 
-def market_feature_review(rows, clock):
+def market_feature_review(rows, clock, *, prospective=False):
     """Schema screening only; never qualifies records or fits market models."""
     policy = json.loads(Path(__file__).with_name(
         "challenger_market_learning_policy.json").read_text(encoding="utf-8"))
@@ -258,7 +258,9 @@ def market_feature_review(rows, clock):
             features = row["features"]
             if row.get("league") != "nba" or not isinstance(features, dict):
                 raise ValueError("invalid_market_record")
-            if not instant(row["snapshot_utc"]) < instant(row["start_utc"]) <= clock:
+            snapshot, start = instant(row["snapshot_utc"]), instant(row["start_utc"])
+            valid_time = snapshot <= clock < start if prospective else snapshot < start <= clock
+            if not valid_time:
                 raise ValueError("invalid_pregame_timestamp")
             if row.get("postgame_ticket") is not False:
                 raise ValueError("ticket_or_unknown_provenance")
