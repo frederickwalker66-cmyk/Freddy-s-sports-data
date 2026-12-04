@@ -1,12 +1,12 @@
 {
   "ESPN_published_final_is_official_bet_settlement": false,
-  "archived_original_forward_forecasts": 179,
+  "archived_original_forward_forecasts": 183,
   "automatic_wagers": 0,
   "bet_ready": false,
   "certified_positive_ev_bets": 0,
   "champion_001_modified": false,
   "data_is_independently_publisher_authenticated": false,
-  "graded_research_NBA_games": 157,
+  "graded_research_NBA_games": 165,
   "independently_certified_models": 0,
   "independently_verified_sportsbook_checkout_quotes": 0,
   "minimum_forward_graded_games_for_exploratory_calibration": 100,
@@ -14,8 +14,8 @@
   "models": [
     {
       "day_cluster_bootstrap_approximate_Brier_95pct_CI": [
-        0.2115646,
-        0.2446441
+        0.2151487,
+        0.2497624
       ],
       "exploratory_expected_calibration_error": null,
       "fixed_predeclared_probability_bins": [
@@ -40,28 +40,28 @@
           "withheld_small_bin": true
         },
         {
-          "home_wins": 35,
-          "mean_original_forecast_probability": 0.5174003,
-          "observations": 86,
-          "observed_home_win_frequency": 0.4069767,
+          "home_wins": 36,
+          "mean_original_forecast_probability": 0.5169147,
+          "observations": 87,
+          "observed_home_win_frequency": 0.4137931,
           "probability_max_exclusive": 0.6,
           "probability_min_inclusive": 0.4,
           "wilson_95pct_descriptive_interval": [
-            0.30929,
-            0.51262
+            0.31609,
+            0.51878
           ],
           "withheld_small_bin": false
         },
         {
-          "home_wins": 42,
-          "mean_original_forecast_probability": 0.664101,
-          "observations": 61,
-          "observed_home_win_frequency": 0.6885246,
+          "home_wins": 45,
+          "mean_original_forecast_probability": 0.6634709,
+          "observations": 68,
+          "observed_home_win_frequency": 0.6617647,
           "probability_max_exclusive": 0.8,
           "probability_min_inclusive": 0.6,
           "wilson_95pct_descriptive_interval": [
-            0.56409,
-            0.79063
+            0.54337,
+            0.76286
           ],
           "withheld_small_bin": false
         },
@@ -84,24 +84,24 @@
       "model_version": "v8-nba-elo-forward-research-v0-fixed-k20-ha60",
       "neutral_50_50_Brier_NOT_sportsbook": 0.25,
       "neutral_50_50_log_loss_NOT_sportsbook": 0.6931472,
-      "original_forward_pregame_games_graded": 157,
-      "research_Brier": 0.2285753,
-      "research_Brier_skill_vs_fixed_50_50_NOT_sportsbook": 0.0856988,
-      "research_directional_accuracy": 0.6178344,
+      "original_forward_pregame_games_graded": 165,
+      "research_Brier": 0.2323641,
+      "research_Brier_skill_vs_fixed_50_50_NOT_sportsbook": 0.0705435,
+      "research_directional_accuracy": 0.6060606,
       "research_directional_accuracy_wilson_95pct": [
-        0.53987,
-        0.69017
+        0.52991,
+        0.67739
       ],
-      "research_directional_correct": 97,
-      "research_directional_decisions": 157,
-      "research_log_loss": 0.6485302,
-      "research_log_loss_skill_vs_fixed_50_50_NOT_sportsbook": 0.0643687,
+      "research_directional_correct": 100,
+      "research_directional_decisions": 165,
+      "research_log_loss": 0.6565761,
+      "research_log_loss_skill_vs_fixed_50_50_NOT_sportsbook": 0.0527609,
       "retained_uncertainty_not_certification": true
     }
   ],
   "original_Champion_001_certified_shadows": 0,
   "original_Champion_001_executable_authenticated": false,
-  "pending_ungraded": 22,
+  "pending_ungraded": 18,
   "quarantined": 0,
   "stage": "genuinely_forward_recorded_NBA_research_calibration_only",
   "status": "HOLD_WAITING_FOR_100_FORWARD_GRADED_AND_WELL_POPULATED_BINS",
