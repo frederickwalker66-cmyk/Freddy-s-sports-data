@@ -24,6 +24,9 @@ def rank_alternates(model, candidates, now=None):
                 raise ValueError("duplicate threshold")
             result = score_future_market(model,candidate,now)
             seen.add(line)
+            if result["research_ev"] <= 0:
+                rejected.append({"line": line, "reason": "nonpositive research EV", "decision": "PASS"})
+                continue
             ranked.append(result)
         except (ValueError, TypeError, KeyError, OverflowError, AttributeError) as exc:
             rejected.append({"line": candidate.get("line"), "reason": str(exc)})
