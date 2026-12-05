@@ -21,3 +21,17 @@ class PrecisionTests(unittest.TestCase):
                  features=dict(pregame_margin=1,rest=1,availability=1))
         self.assertEqual(market_feature_review([row],now,prospective=True)["counts"]["spread_schema_screened"],1)
         self.assertEqual(market_feature_review([row],now)["counts"]["rejected"],1)
+
+    def test_alternate_ev_filter(self):
+        from unittest.mock import patch
+        from challenger_alternate_optimizer import rank_alternates
+        base=dict(event_id="a",market="spread",contract="home",selection_id="x")
+        rows=[dict(base,line=-3.5),dict(base,line=-4.5)]
+        with patch("challenger_alternate_optimizer.score_future_market", side_effect=[
+            dict(research_ev=-.01,research_probability=.5),
+            dict(research_ev=.02,research_probability=.55)]):
+            result=rank_alternates({},rows)
+        self.assertEqual(len(result["ranked"]),1)
+        self.assertEqual(result["rejected"][0]["decision"],"PASS")
+        self.assertEqual(result["status"],"HOLD")
+        self.assertEqual(result["wager_stake"],0)
