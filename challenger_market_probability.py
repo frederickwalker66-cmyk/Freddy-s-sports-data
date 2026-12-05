@@ -91,7 +91,7 @@ def score_future_market(model, candidate, now=None):
     snap, start = instant(candidate["snapshot_utc"]), instant(candidate["start_utc"])
     if not instant(model["trained_at_utc"]) <= snap <= now < start:
         raise ValueError("not prospective")
-    if not snap-timedelta(minutes=15) <= instant(candidate["odds_snapshot_utc"]) <= snap or now-snap > timedelta(minutes=15):
+    if not now-timedelta(minutes=15) <= instant(candidate["odds_snapshot_utc"]) <= snap or now-snap > timedelta(minutes=15):
         raise ValueError("stale quote")
     if not instant(candidate["features_asof_utc"]) <= snap or not snap-timedelta(hours=2) <= instant(candidate["availability_checked_at_utc"]) <= snap:
         raise ValueError("invalid feature or availability timestamp")
@@ -115,7 +115,8 @@ def score_future_market(model, candidate, now=None):
     p = predict_probability(model["fit"],features)
     decimal = 1 + (odds/100 if odds>0 else 100/abs(odds))
     return dict(status="HOLD", research_probability=p, break_even=1/decimal,
-                research_ev=p*decimal-1, event_id=candidate["event_id"],
+                research_ev=p*decimal-1, positive_research_ev=(p*decimal-1)>0,
+                selection_id=candidate.get("selection_id"), event_id=candidate["event_id"],
                 market=model["market"], contract=model["contract"], line=line,
                 american_odds=odds, model_sha256=sha, scored_at_utc=now.isoformat(),
                 certified_prediction=False, bet_ready=False, wager_stake=0,
