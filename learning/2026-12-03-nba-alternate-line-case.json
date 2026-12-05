@@ -1,7 +1,7 @@
 {
   "date": "2026-12-03",
   "lane": "Challenger-001",
-  "status": "postgame_research_only",
+  "status": "postgame_research_pending_independent_review",
   "champion_001_modified": false,
   "eligible_training_row": false,
   "stake": 6,
@@ -9,7 +9,21 @@
   "boost": 0.3,
   "placed_at": "2026-12-03T18:22:56-05:00",
   "receipt_source": "user supplied placement receipt; settlement not supplied",
-  "legs": [
+  "lessons": [
+    "Compare alternate threshold prices against calibrated distributions, not realized outcomes alone",
+    "Model combo component covariance and minutes/usage uncertainty",
+    "Seven legs in two games require joint probability; no independence assumption",
+    "Do not force eight legs or target payout",
+    "Do not infer model accuracy from selected tickets"
+  ],
+  "gates": {
+    "exact_individual_prices_available": false,
+    "native_pregame_probabilities_available": false,
+    "joint_probability_available": false,
+    "independent_training_review_completed": false,
+    "automatic_wagers": false
+  },
+  "reported_unverified_legs": [
     [
       "CHI +4.5",
       -12,
@@ -51,26 +65,8 @@
       1
     ]
   ],
-  "wins": 4,
-  "losses": 4,
-  "expected_settlement": 0,
-  "sources": [
-    "https://craftednba.com/scores?game=0022600136",
-    "https://statsdmz.nba.com/pdfs/20261203/20261203_WASMIA.pdf",
-    "https://statsdmz.nba.com/pdfs/20261203/20261203_UTAPOR.pdf"
-  ],
-  "lessons": [
-    "Compare alternate threshold prices against calibrated distributions, not realized outcomes alone",
-    "Model combo component covariance and minutes/usage uncertainty",
-    "Seven legs in two games require joint probability; no independence assumption",
-    "Do not force eight legs or target payout",
-    "Do not infer model accuracy from selected tickets"
-  ],
-  "gates": {
-    "exact_individual_prices_available": false,
-    "native_pregame_probabilities_available": false,
-    "joint_probability_available": false,
-    "independent_training_review_completed": false,
-    "automatic_wagers": false
-  }
+  "reported_unverified_wins": 4,
+  "reported_unverified_losses": 4,
+  "independently_verified": false,
+  "settlement_verified": false
 }
