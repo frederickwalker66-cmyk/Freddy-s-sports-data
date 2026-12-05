@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "lane": "Challenger-001",
   "status": "proposed_policy_not_runtime_integrated",
   "champion_001_modified": false,
@@ -47,5 +47,19 @@
     "closing_line_value",
     "roi"
   ],
-  "automatic_wagers": false
+  "automatic_wagers": false,
+  "consistency_validation": {
+    "minimum_independently_graded_forward_predictions": 500,
+    "report_by_market": true,
+    "exclude_unverified_outcomes": true,
+    "report_sample_size": true,
+    "report_price_weighted_roi": true,
+    "report_clv": true,
+    "report_uncertainty": true,
+    "straight_bets_first": true,
+    "forced_parlay_legs": false,
+    "minimum_positive_ev_required": true,
+    "profit_boost_changes_probability": false,
+    "stake_shadow_only": 0
+  }
 }
