@@ -31,12 +31,26 @@ on:
     paths:
       - 'freddys_command_center.py'
       - 'tests/test_freddys_command_center.py'
+      - 'tests/test_challenger_v10_precision.py'
+      - 'challenger_market_probability.py'
+      - 'challenger_alternate_optimizer.py'
+      - 'challenger_reverse_edge.py'
+      - 'challenger_joint_parlay.py'
+      - 'v8_nba_training_intake.py'
+      - 'challenger_market_learning_policy.json'
       - 'FREDDYS_PHONE_COMMAND_CENTER.md'
       - '.github/workflows/freddys-command-center.yml'
   pull_request:
     paths:
       - 'freddys_command_center.py'
       - 'tests/test_freddys_command_center.py'
+      - 'tests/test_challenger_v10_precision.py'
+      - 'challenger_market_probability.py'
+      - 'challenger_alternate_optimizer.py'
+      - 'challenger_reverse_edge.py'
+      - 'challenger_joint_parlay.py'
+      - 'v8_nba_training_intake.py'
+      - 'challenger_market_learning_policy.json'
       - '.github/workflows/freddys-command-center.yml'
 permissions:
   contents: read
