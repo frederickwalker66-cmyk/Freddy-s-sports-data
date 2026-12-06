@@ -90,3 +90,41 @@ class MarketLedgerTests(unittest.TestCase):
         with self.assertRaises(ValueError): self.settle(fid,o)
         o.update(status="void",void_reason="DNP",settlement_receipt_id="test-rule")
         self.assertEqual(self.settle(fid,o),"VOID")
+
+
+class PrivateIntakeTests(unittest.TestCase):
+    def setUp(self):
+        from v9_market_receipt_intake import sync_private
+        self.sync = sync_private
+        self.db = sqlite3.connect(":memory:")
+        self.addCleanup(self.db.close)
+        self.db.execute("CREATE TABLE legacy (value TEXT)")
+        self.db.execute("INSERT INTO legacy VALUES ('preserved')")
+        self.db.commit()
+
+    def run_batch(self, forecasts, outcomes):
+        return self.sync(self.db, forecasts, outcomes, forecast_key=FK, outcome_key=OK, now=NOW)
+
+    def test_atomic_ingestion_and_replay(self):
+        from v9_durable_market_ledger import market_id
+        e = forecast("combo","over",34.5,["PTS","REB","AST"])
+        f, o = sign(e,FK), sign(result(market_id(e)),OK)
+        first = self.run_batch([f],[o])
+        self.assertEqual((first["new_forecasts"],first["new_grades"]),(1,1))
+        self.assertEqual(first["market_counts"]["combo"]["win"],1)
+        replay = self.run_batch([f],[o])
+        self.assertEqual((replay["new_forecasts"],replay["new_grades"]),(0,0))
+        self.assertEqual(self.db.execute("SELECT value FROM legacy").fetchone()[0],"preserved")
+
+    def test_rollback_on_bad_outcome(self):
+        from v9_durable_market_ledger import market_id
+        self.run_batch([],[])
+        e = forecast("spread","home",-5.5)
+        with self.assertRaises(ValueError):
+            self.run_batch([sign(e,FK)],[sign(result(market_id(e)),FK)])
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM nba_market_forecasts").fetchone()[0],0)
+
+    def test_empty_batch_and_missing_keys(self):
+        self.assertEqual(self.run_batch([],[])["new_grades"],0)
+        with self.assertRaises(ValueError):
+            self.sync(self.db, [], [], forecast_key=FK, outcome_key=FK, now=NOW)
