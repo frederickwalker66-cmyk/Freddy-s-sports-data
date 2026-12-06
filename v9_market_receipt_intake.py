@@ -65,6 +65,8 @@ def sync_private(db, forecasts, outcomes, *, forecast_key, outcome_key, now=None
             grade_forecast(db, evidence["forecast_id"], receipt,
                            forecast_key=forecast_key, outcome_key=outcome_key, now=clock)
         after = market_counts(db)
+        from v9_market_scorecard import private_scorecards
+        scorecards = private_scorecards(db, forecast_key=forecast_key, outcome_key=outcome_key)
         db.commit()
     except BaseException:
         db.rollback()
@@ -73,7 +75,7 @@ def sync_private(db, forecasts, outcomes, *, forecast_key, outcome_key, now=None
             "new_forecasts": sum(after[m]["archived"]-before[m]["archived"] for m in after),
             "new_grades": sum(before[m]["pending"]-after[m]["pending"]+
                               after[m]["archived"]-before[m]["archived"] for m in after),
-            "market_counts": after, "champion_001_modified": False,
+            "market_counts": after, "research_scorecards": scorecards, "champion_001_modified": False,
             "certified_positive_ev_bets": 0, "wagers_placed": 0}
 
 
