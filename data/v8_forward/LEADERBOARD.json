@@ -9,7 +9,7 @@
   "forward_calibration_graded_NBA_games": 179,
   "forward_calibration_report_version": "v8-nba-forward-calibration-v1",
   "forward_calibration_status": "HOLD_WAITING_FOR_100_FORWARD_GRADED_AND_WELL_POPULATED_BINS",
-  "generated_at_utc": "2026-12-06T19:30:10.620300+00:00",
+  "generated_at_utc": "2026-12-06T19:37:19.228213+00:00",
   "grade_runway_report": "data/v8_forward/GRADE_RUNWAY.json",
   "independently_verified_checkout_odds": 0,
   "last_graded_batch": {
@@ -21,7 +21,7 @@
     "champion_001_modified": false,
     "classification_accuracy_provisional": null,
     "classification_decisions_home_vs_away": 0,
-    "evaluated_at_utc": "2026-12-06T19:30:10.620271+00:00",
+    "evaluated_at_utc": "2026-12-06T19:37:19.228185+00:00",
     "forecast_rows_in_scope": 0,
     "forecasts_still_pending_or_unmatched": 0,
     "independent_publisher_or_GitHub_signatures_verified": false,
@@ -48,6 +48,40 @@
   "nba_forecasts_pending_48h": 11,
   "nba_forward_forecasts_graded_research_only": 179,
   "nba_graded_minimum_required_for_research_ranking": 50,
+  "nba_market_research_counts": {
+    "combo": {
+      "archived": 0,
+      "loss": 0,
+      "pending": 0,
+      "push": 0,
+      "void": 0,
+      "win": 0
+    },
+    "prop": {
+      "archived": 0,
+      "loss": 0,
+      "pending": 0,
+      "push": 0,
+      "void": 0,
+      "win": 0
+    },
+    "spread": {
+      "archived": 0,
+      "loss": 0,
+      "pending": 0,
+      "push": 0,
+      "void": 0,
+      "win": 0
+    },
+    "total": {
+      "archived": 0,
+      "loss": 0,
+      "pending": 0,
+      "push": 0,
+      "void": 0,
+      "win": 0
+    }
+  },
   "nba_original_forecasts_quarantined": 0,
   "nba_unique_original_forecasts_archived": 190,
   "new_forecast_sync": {
