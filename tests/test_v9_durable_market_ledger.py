@@ -128,3 +128,33 @@ class PrivateIntakeTests(unittest.TestCase):
         self.assertEqual(self.run_batch([],[])["new_grades"],0)
         with self.assertRaises(ValueError):
             self.sync(self.db, [], [], forecast_key=FK, outcome_key=FK, now=NOW)
+
+
+class PrivateScorecardTests(unittest.TestCase):
+    def test_integration_counts_and_small_sample_hold(self):
+        from v9_market_receipt_intake import sync_private
+        from v9_durable_market_ledger import market_id
+        with sqlite3.connect(":memory:") as db:
+            e=forecast("combo","over",34.5,["PTS","REB","AST"])
+            r=sync_private(db,[sign(e,FK)],[sign(result(market_id(e)),OK)],
+                           forecast_key=FK,outcome_key=OK,now=NOW)
+            s=r["research_scorecards"]["market_scorecards"][0]
+            self.assertEqual((s["market"],s["wins"],s["binary_sample"]),("combo",1,1))
+            self.assertIsNone(s["brier"])
+            self.assertIsNone(s["flat_unit_research_roi"])
+            self.assertEqual(s["status"],"HOLD")
+            self.assertFalse(r["research_scorecards"]["training_promotion"])
+
+    def test_tampered_grade_rejected_and_empty_batch_holds(self):
+        from v9_market_receipt_intake import sync_private
+        from v9_durable_market_ledger import market_id
+        with sqlite3.connect(":memory:") as db:
+            empty=sync_private(db,[],[],forecast_key=FK,outcome_key=OK,now=NOW)
+            self.assertEqual(empty["research_scorecards"]["market_scorecards"],[])
+            e=forecast("total","over",209.5)
+            sync_private(db,[sign(e,FK)],[sign(result(market_id(e)),OK)],
+                         forecast_key=FK,outcome_key=OK,now=NOW)
+            db.execute("UPDATE nba_market_grades SET grade='LOSS'")
+            db.commit()
+            with self.assertRaises(ValueError):
+                sync_private(db,[],[],forecast_key=FK,outcome_key=OK,now=NOW)
