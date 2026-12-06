@@ -29,6 +29,7 @@ from v8_nba_forward_grade import (
 )
 from v8_forward_calibration import build_from_database as build_forward_calibration
 from v8_forward_grading_runway import grade_runway
+from v9_durable_market_ledger import init_market_tables
 
 NY = ZoneInfo("America/New_York")
 DATABASE_VERSION = 1
@@ -89,6 +90,7 @@ def _init_db(db):
             original_files_sha256_json TEXT NOT NULL
         );
     """)
+    init_market_tables(db)  # Additive schema; existing moneyline records remain untouched.
     db.execute(f"PRAGMA user_version={DATABASE_VERSION}")
 
 
