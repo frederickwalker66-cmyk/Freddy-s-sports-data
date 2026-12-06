@@ -63,3 +63,9 @@ Track independently verifiable prerequisites in [issue 41](https://github.com/fr
 ## Protect main (administrator action)
 
 The repo default main branch remains unprotected. As administrator, visit **Settings → Rules → Rulesets → New branch ruleset**, target main, require pull requests and the passing validation check from **Validate NBA MLB research integrity (offline)**, restrict force pushes and deletion, and activate the ruleset. Adding this document does NOT itself activate protection.
+
+## December 6, 2026 — chronological research recalibration checkpoint
+
+Operator-requested free full-model refresh, with frozen Champion-001 and no paid provider calls or wagers. Latest saved research ledgers: NBA 183 archived/176 graded; NFL 59/45; NHL 199/174. These are V8 research baselines, not authenticated Champion or Challenger weights.
+
+Exploratory logit calibration: p' = logistic(a + b logit(p)); choose a in [-1,1] by 0.05 and b in [0,2] by 0.1 minimizing prior log loss, using only outcome receipts observed before the first forecast in the last 50 graded records. NBA: 112 fit, 50 evaluation, 14 excluded by chronology; a=-0.45,b=1.8; Brier 0.258085 -> 0.267516, log loss 0.709823 -> 0.737416; REJECT. NHL: 102 fit, 50 evaluation, 22 excluded; a=-0.5,b=0.7; Brier 0.248705 -> 0.239812, log loss 0.690656 -> 0.672363; research candidate only, requires new prospective validation and independent evidence. No weights or live model configuration changed. NFL below minimum 50 descriptive grades. Other sports not validated in this checkpoint. Market ledger PR #329 remains draft; passing offline checks are not proof of live ingestion. Existing command-center dispatch is a request, not proof of downstream completion.
