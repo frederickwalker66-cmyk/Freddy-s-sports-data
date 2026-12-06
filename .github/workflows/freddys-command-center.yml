@@ -99,6 +99,23 @@ jobs:
             --command "$COMMAND" \
             --paid-confirmation "$PAID_CONFIRMATION" \
             --output-dir phone_dashboard
+      - name: External certification configuration (redacted)
+        if: ${{ always() && github.ref == 'refs/heads/main' }}
+        env:
+          SHARP_CERTIFICATION_FEED_URL: ${{ secrets.SHARP_CERTIFICATION_FEED_URL }}
+          SHARP_CERTIFICATION_FEED_TOKEN: ${{ secrets.SHARP_CERTIFICATION_FEED_TOKEN }}
+          SHARP_MODEL_ATTESTATION_KEY: ${{ secrets.SHARP_MODEL_ATTESTATION_KEY }}
+          SHARP_ODDS_ATTESTATION_KEY: ${{ secrets.SHARP_ODDS_ATTESTATION_KEY }}
+          SHARP_RELEASE_ATTESTATION_KEY: ${{ secrets.SHARP_RELEASE_ATTESTATION_KEY }}
+          SHARP_APPROVED_MODEL_VERSIONS: ${{ vars.SHARP_APPROVED_MODEL_VERSIONS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p phone_dashboard
+          python -m scripts.certification_configuration_preflight > phone_dashboard/CERTIFICATION_READINESS.json
+          printf '\n### External certification configuration (names only)\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+          cat phone_dashboard/CERTIFICATION_READINESS.json >> "$GITHUB_STEP_SUMMARY"
+          printf '\n```\n\nConfiguration presence is not live source authentication or model certification.\n' >> "$GITHUB_STEP_SUMMARY"
       - name: Archive phone dashboard and detailed health JSON
         if: always()
         uses: actions/upload-artifact@v4
