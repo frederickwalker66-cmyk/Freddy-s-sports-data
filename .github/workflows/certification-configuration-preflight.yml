@@ -36,4 +36,18 @@ jobs:
           SHARP_ODDS_ATTESTATION_KEY: ${{ secrets.SHARP_ODDS_ATTESTATION_KEY }}
           SHARP_RELEASE_ATTESTATION_KEY: ${{ secrets.SHARP_RELEASE_ATTESTATION_KEY }}
           SHARP_APPROVED_MODEL_VERSIONS: ${{ vars.SHARP_APPROVED_MODEL_VERSIONS }}
-        run: python -m scripts.certification_configuration_preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m scripts.certification_configuration_preflight | tee certification-readiness.json
+          printf '### Certification configuration (names only)\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+          cat certification-readiness.json >> "$GITHUB_STEP_SUMMARY"
+          printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve redacted configuration readiness report
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: certification-configuration-readiness
+          path: certification-readiness.json
+          retention-days: 30
+          if-no-files-found: error
