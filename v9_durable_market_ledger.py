@@ -104,7 +104,7 @@ def append_forecast(db, envelope, *, forecast_key, now=None):
         return fid
     db.execute("INSERT INTO nba_market_forecasts VALUES(?,?,?,?,?,?,?)",
                (fid, market, e["event_id"], forecast.isoformat(), start.isoformat(),
-                canonical(e), receipt_hash(envelope)))
+                canonical(envelope), receipt_hash(envelope)))
     return fid
 
 def grade_forecast(db, forecast_id, envelope, *, forecast_key, outcome_key, now=None):
@@ -114,7 +114,8 @@ def grade_forecast(db, forecast_id, envelope, *, forecast_key, outcome_key, now=
     o = verified(envelope, outcome_key)
     row = db.execute("SELECT evidence_json FROM nba_market_forecasts WHERE forecast_id=?", (forecast_id,)).fetchone()
     require(row is not None, "unknown forecast")
-    e = json.loads(row[0])
+    saved = json.loads(row[0])
+    e = verified(saved, forecast_key)
     require(o["verifier_id"] != e["verifier_id"], "same verifier")
     for k in ("event_id", "event_start_utc", "home_team_id", "away_team_id", "settlement_rule_id"):
         require(o[k] == e[k], "outcome identity mismatch")
@@ -149,5 +150,15 @@ def grade_forecast(db, forecast_id, envelope, *, forecast_key, outcome_key, now=
         require(existing[0] == receipt_hash(envelope), "grade correction requires explicit audit")
         return grade
     db.execute("INSERT INTO nba_market_grades VALUES(?,?,?,?,?)",
-               (forecast_id, grade, str(actual) if actual is not None else None, canonical(o), receipt_hash(envelope)))
+               (forecast_id, grade, str(actual) if actual is not None else None, canonical(envelope), receipt_hash(envelope)))
     return grade
+
+def market_counts(db):
+    counts = {m: dict(archived=0, win=0, loss=0, push=0, void=0, pending=0)
+              for m in ("spread", "total", "prop", "combo")}
+    for market, grade, n in db.execute("""SELECT f.market, g.grade, COUNT(*)
+        FROM nba_market_forecasts f LEFT JOIN nba_market_grades g
+        ON f.forecast_id=g.forecast_id GROUP BY f.market,g.grade"""):
+        counts[market]["archived"] += n
+        counts[market][grade.lower() if grade else "pending"] += n
+    return counts
