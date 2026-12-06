@@ -6,15 +6,15 @@
   "certified_champion_001_shadows": 0,
   "certified_positive_ev_bets": 0,
   "champion_001_modified": false,
-  "generated_at_utc": "2026-12-06T19:29:42.301379+00:00",
+  "generated_at_utc": "2026-12-06T22:01:21.713589+00:00",
   "graded_research_games": 177,
   "last_synchronization": {
     "due_forecast_rows_checked": 0,
-    "later_repeated_forecasts_ignored": 199,
+    "later_repeated_forecasts_ignored": 203,
     "new_ESPN_binary_research_outcomes": 0,
     "new_NFL_ties_excluded_from_binary_grading": 0,
     "new_conflicting_event_ids_quarantined": 0,
-    "new_original_forecasts": 4,
+    "new_original_forecasts": 0,
     "original_source_receipt_files_saved": 6
   },
   "matured_date_queries_deferred_due_to_budget": 0,
@@ -83,12 +83,13 @@
       47329923877,
       47468860331,
       47595397770,
-      47643701310
+      47643701310,
+      47691651724
     ],
     "source_exclusions": {
-      "later_forecast_ignored": 106
+      "later_forecast_ignored": 116
     },
-    "source_forward_rows_loaded": 309
+    "source_forward_rows_loaded": 319
   },
   "sport": "nhl",
   "status": "PROVISIONAL_FORWARD_RESEARCH_RANKING_NOT_BETTING_CERTIFIED",
