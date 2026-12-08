@@ -101,10 +101,10 @@
       "status": "pre"
     }
   ],
-  "generated_at_utc": "2026-12-08T06:59:16.865624+00:00",
+  "generated_at_utc": "2026-12-08T08:22:28.804805+00:00",
   "leagues": {
     "mlb": {
-      "age_minutes": 2218.3,
+      "age_minutes": 2301.5,
       "as_of_utc": "2026-12-06T18:01:01.744023+00:00",
       "forecasts": 0,
       "player_last10": 0,
@@ -115,7 +115,7 @@
       "team_last5": 0
     },
     "mls": {
-      "age_minutes": 2218.3,
+      "age_minutes": 2301.5,
       "as_of_utc": "2026-12-06T18:01:01.744023+00:00",
       "forecasts": 0,
       "player_last10": 0,
@@ -126,18 +126,18 @@
       "team_last5": 0
     },
     "nba": {
-      "age_minutes": 1703.6,
-      "as_of_utc": "2026-12-07T02:35:40.705130+00:00",
-      "forecasts": 0,
-      "player_last10": 365,
+      "age_minutes": 73.9,
+      "as_of_utc": "2026-12-08T07:08:36.951171+00:00",
+      "forecasts": 2,
+      "player_last10": 367,
       "player_last5": 437,
-      "research_freshness": "STALE_RESEARCH",
+      "research_freshness": "RECENT_RESEARCH",
       "status": "SUCCESS_RESEARCH_ONLY",
       "team_last10": 30,
       "team_last5": 30
     },
     "ncaab": {
-      "age_minutes": 2218.3,
+      "age_minutes": 2301.5,
       "as_of_utc": "2026-12-06T18:01:01.744023+00:00",
       "forecasts": 0,
       "player_last10": 0,
@@ -148,7 +148,7 @@
       "team_last5": 0
     },
     "ncaaf": {
-      "age_minutes": 2218.3,
+      "age_minutes": 2301.5,
       "as_of_utc": "2026-12-06T18:01:01.744023+00:00",
       "forecasts": 0,
       "player_last10": 0,
@@ -159,7 +159,7 @@
       "team_last5": 0
     },
     "nfl": {
-      "age_minutes": 2218.3,
+      "age_minutes": 2301.5,
       "as_of_utc": "2026-12-06T18:01:01.744023+00:00",
       "forecasts": 0,
       "player_last10": 0,
@@ -170,7 +170,7 @@
       "team_last5": 0
     },
     "nhl": {
-      "age_minutes": 2218.3,
+      "age_minutes": 2301.5,
       "as_of_utc": "2026-12-06T18:01:01.744023+00:00",
       "forecasts": 0,
       "player_last10": 0,
@@ -181,7 +181,7 @@
       "team_last5": 0
     },
     "uefa_champions_league": {
-      "age_minutes": 2218.3,
+      "age_minutes": 2301.5,
       "as_of_utc": "2026-12-06T18:01:01.744023+00:00",
       "forecasts": 0,
       "player_last10": 0,
@@ -192,22 +192,22 @@
       "team_last5": 0
     }
   },
-  "live_age_minutes_at_publication": 0.6,
+  "live_age_minutes_at_publication": 83.8,
   "live_observed_at_utc": "2026-12-08T06:58:42.297731+00:00",
   "live_scoreboard_not_continuous": true,
   "live_source_status": "SOURCE_OBSERVED",
   "market": {
-    "archived_quotes": 7387,
+    "archived_quotes": 5580,
     "certified_positive_ev": 0,
     "market_blocker": "NO_FRESH_EXACT_PAIRED_MARKETS",
-    "model_age_minutes_at_publication": 1703.6,
-    "odds_age_minutes_at_model_run": 241.4,
-    "odds_age_minutes_at_publication": 133.9,
+    "model_age_minutes_at_publication": 73.9,
+    "odds_age_minutes_at_model_run": 143.2,
+    "odds_age_minutes_at_publication": 217.1,
     "odds_receipt_utc": "2026-12-08T04:45:22.485708+00:00",
     "paired_game_markets": null,
     "paired_market_reference_current": false,
     "paired_prop_markets": null,
-    "price_evidence_state": "STALE_OR_MISSING_MODEL_REPORT",
+    "price_evidence_state": "STALE_OR_MISSING_PRICE_RECEIPT",
     "recent_raw_quotes": null,
     "verified_checkout_prices": 0,
     "verified_clv": null
@@ -217,7 +217,7 @@
       "archived_quotes": 0,
       "certified_positive_ev": 0,
       "market_blocker": "NO_ARCHIVED_PROVIDER_QUOTES",
-      "model_age_minutes_at_publication": 2218.3,
+      "model_age_minutes_at_publication": 2301.5,
       "odds_age_minutes_at_publication": null,
       "odds_receipt_utc": null,
       "paired_game_markets": null,
@@ -231,7 +231,7 @@
       "archived_quotes": 0,
       "certified_positive_ev": 0,
       "market_blocker": "NO_ARCHIVED_PROVIDER_QUOTES",
-      "model_age_minutes_at_publication": 2218.3,
+      "model_age_minutes_at_publication": 2301.5,
       "odds_age_minutes_at_publication": null,
       "odds_receipt_utc": null,
       "paired_game_markets": null,
@@ -242,16 +242,16 @@
       "verified_clv": null
     },
     "nba": {
-      "archived_quotes": 7387,
+      "archived_quotes": 5580,
       "certified_positive_ev": 0,
       "market_blocker": "NO_FRESH_EXACT_PAIRED_MARKETS",
-      "model_age_minutes_at_publication": 1703.6,
-      "odds_age_minutes_at_publication": 133.9,
+      "model_age_minutes_at_publication": 73.9,
+      "odds_age_minutes_at_publication": 217.1,
       "odds_receipt_utc": "2026-12-08T04:45:22.485708+00:00",
       "paired_game_markets": null,
       "paired_market_reference_current": false,
       "paired_prop_markets": null,
-      "price_evidence_state": "STALE_OR_MISSING_MODEL_REPORT",
+      "price_evidence_state": "STALE_OR_MISSING_PRICE_RECEIPT",
       "verified_checkout_prices": 0,
       "verified_clv": null
     },
@@ -259,7 +259,7 @@
       "archived_quotes": 0,
       "certified_positive_ev": 0,
       "market_blocker": "NO_ARCHIVED_PROVIDER_QUOTES",
-      "model_age_minutes_at_publication": 2218.3,
+      "model_age_minutes_at_publication": 2301.5,
       "odds_age_minutes_at_publication": null,
       "odds_receipt_utc": null,
       "paired_game_markets": null,
@@ -273,7 +273,7 @@
       "archived_quotes": 0,
       "certified_positive_ev": 0,
       "market_blocker": "NO_ARCHIVED_PROVIDER_QUOTES",
-      "model_age_minutes_at_publication": 2218.3,
+      "model_age_minutes_at_publication": 2301.5,
       "odds_age_minutes_at_publication": null,
       "odds_receipt_utc": null,
       "paired_game_markets": null,
@@ -287,7 +287,7 @@
       "archived_quotes": 0,
       "certified_positive_ev": 0,
       "market_blocker": "NO_ARCHIVED_PROVIDER_QUOTES",
-      "model_age_minutes_at_publication": 2218.3,
+      "model_age_minutes_at_publication": 2301.5,
       "odds_age_minutes_at_publication": null,
       "odds_receipt_utc": null,
       "paired_game_markets": null,
@@ -301,7 +301,7 @@
       "archived_quotes": 0,
       "certified_positive_ev": 0,
       "market_blocker": "NO_ARCHIVED_PROVIDER_QUOTES",
-      "model_age_minutes_at_publication": 2218.3,
+      "model_age_minutes_at_publication": 2301.5,
       "odds_age_minutes_at_publication": null,
       "odds_receipt_utc": null,
       "paired_game_markets": null,
@@ -315,7 +315,7 @@
       "archived_quotes": 0,
       "certified_positive_ev": 0,
       "market_blocker": "NO_ARCHIVED_PROVIDER_QUOTES",
-      "model_age_minutes_at_publication": 2218.3,
+      "model_age_minutes_at_publication": 2301.5,
       "odds_age_minutes_at_publication": null,
       "odds_receipt_utc": null,
       "paired_game_markets": null,
@@ -339,7 +339,7 @@
       "game_count": 0,
       "games": [],
       "line_reference_count": 0,
-      "observed_at_utc": "2026-12-08T06:59:13.888388+00:00",
+      "observed_at_utc": "2026-12-08T08:22:26.896297+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "NO_GAMES_LISTED"
     },
@@ -347,7 +347,7 @@
       "game_count": 0,
       "games": [],
       "line_reference_count": 0,
-      "observed_at_utc": "2026-12-08T06:59:14.688619+00:00",
+      "observed_at_utc": "2026-12-08T08:22:27.190906+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "NO_GAMES_LISTED"
     },
@@ -379,12 +379,24 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:13.516971+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:26.826323+00:00",
             "spread_details": "BOS -5.5",
             "total": 216.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_history": [
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T06:59:13.516971+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "BOS -5.5",
+              "total": 216.5
+            }
+          ],
           "start_et": "2026-12-08T19:00:00-05:00",
           "status": "pre",
           "status_detail": "12/8 - 7:00 PM EST",
@@ -415,12 +427,24 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:13.516971+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:26.826323+00:00",
             "spread_details": "SA -8.5",
             "total": 219.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_history": [
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T06:59:13.516971+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "SA -8.5",
+              "total": 219.5
+            }
+          ],
           "start_et": "2026-12-08T21:30:00-05:00",
           "status": "pre",
           "status_detail": "12/8 - 9:30 PM EST",
@@ -428,7 +452,7 @@
         }
       ],
       "line_reference_count": 2,
-      "observed_at_utc": "2026-12-08T06:59:13.516971+00:00",
+      "observed_at_utc": "2026-12-08T08:22:26.826323+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "ESPN_PUBLIC_OBSERVED"
     },
@@ -460,12 +484,45 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
-            "spread_details": "HOU -10.5",
-            "total": 156.5,
+            "source_observed_at_utc": "2026-12-08T08:22:27.153304+00:00",
+            "spread_details": "HOU -11.5",
+            "total": 157.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_change": {
+            "current_line": "HOU -11.5",
+            "current_observed_at_utc": "2026-12-08T08:22:27.153304+00:00",
+            "current_total": 157.5,
+            "previous_line": "HOU -10.5",
+            "previous_observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
+            "previous_total": 156.5,
+            "provider": "DraftKings",
+            "sharp_action_verified": false,
+            "source_retrieval_differences_only": true
+          },
+          "reference_history": [
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "HOU -10.5",
+              "total": 156.5
+            },
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T08:22:27.153304+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "HOU -11.5",
+              "total": 157.5
+            }
+          ],
           "start_et": "2026-12-08T18:30:00-05:00",
           "status": "pre",
           "status_detail": "12/8 - 6:30 PM EST",
@@ -496,12 +553,24 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:27.153304+00:00",
             "spread_details": "SJU -40.5",
             "total": 144.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_history": [
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "SJU -40.5",
+              "total": 144.5
+            }
+          ],
           "start_et": "2026-12-08T18:30:00-05:00",
           "status": "pre",
           "status_detail": "12/8 - 6:30 PM EST",
@@ -532,12 +601,24 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:27.153304+00:00",
             "spread_details": "UVA -33.5",
             "total": 153.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_history": [
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "UVA -33.5",
+              "total": 153.5
+            }
+          ],
           "start_et": "2026-12-08T19:00:00-05:00",
           "status": "pre",
           "status_detail": "12/8 - 7:00 PM EST",
@@ -568,12 +649,24 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:27.153304+00:00",
             "spread_details": "CONN -43.5",
             "total": 141.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_history": [
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "CONN -43.5",
+              "total": 141.5
+            }
+          ],
           "start_et": "2026-12-08T19:00:00-05:00",
           "status": "pre",
           "status_detail": "12/8 - 7:00 PM EST",
@@ -604,12 +697,24 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:27.153304+00:00",
             "spread_details": "ILL -10.5",
             "total": 159.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_history": [
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "ILL -10.5",
+              "total": 159.5
+            }
+          ],
           "start_et": "2026-12-08T19:00:00-05:00",
           "status": "pre",
           "status_detail": "12/8 - 7:00 PM EST",
@@ -640,12 +745,24 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:27.153304+00:00",
             "spread_details": "TTU -32.5",
             "total": 143.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_history": [
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "TTU -32.5",
+              "total": 143.5
+            }
+          ],
           "start_et": "2026-12-08T19:30:00-05:00",
           "status": "pre",
           "status_detail": "12/8 - 7:30 PM EST",
@@ -676,12 +793,24 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:27.153304+00:00",
             "spread_details": "TEX -40.5",
             "total": 155.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_history": [
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "TEX -40.5",
+              "total": 155.5
+            }
+          ],
           "start_et": "2026-12-08T20:00:00-05:00",
           "status": "pre",
           "status_detail": "12/8 - 8:00 PM EST",
@@ -712,12 +841,24 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:27.153304+00:00",
             "spread_details": "NEB -7.5",
             "total": 152.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_history": [
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "NEB -7.5",
+              "total": 152.5
+            }
+          ],
           "start_et": "2026-12-08T20:00:00-05:00",
           "status": "pre",
           "status_detail": "12/8 - 8:00 PM EST",
@@ -748,12 +889,24 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:27.153304+00:00",
             "spread_details": "DUKE -11.5",
             "total": 156.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_history": [
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "DUKE -11.5",
+              "total": 156.5
+            }
+          ],
           "start_et": "2026-12-08T21:00:00-05:00",
           "status": "pre",
           "status_detail": "12/8 - 9:00 PM EST",
@@ -784,12 +937,45 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
-            "spread_details": "USC -11.5",
+            "source_observed_at_utc": "2026-12-08T08:22:27.153304+00:00",
+            "spread_details": "USC -10.5",
             "total": 149.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_change": {
+            "current_line": "USC -10.5",
+            "current_observed_at_utc": "2026-12-08T08:22:27.153304+00:00",
+            "current_total": 149.5,
+            "previous_line": "USC -11.5",
+            "previous_observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
+            "previous_total": 149.5,
+            "provider": "DraftKings",
+            "sharp_action_verified": false,
+            "source_retrieval_differences_only": true
+          },
+          "reference_history": [
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "USC -11.5",
+              "total": 149.5
+            },
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T08:22:27.153304+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "USC -10.5",
+              "total": 149.5
+            }
+          ],
           "start_et": "2026-12-08T21:30:00-05:00",
           "status": "pre",
           "status_detail": "12/8 - 9:30 PM EST",
@@ -797,7 +983,7 @@
         }
       ],
       "line_reference_count": 10,
-      "observed_at_utc": "2026-12-08T06:59:14.523746+00:00",
+      "observed_at_utc": "2026-12-08T08:22:27.153304+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "ESPN_PUBLIC_OBSERVED"
     },
@@ -805,7 +991,7 @@
       "game_count": 0,
       "games": [],
       "line_reference_count": 0,
-      "observed_at_utc": "2026-12-08T06:59:14.357060+00:00",
+      "observed_at_utc": "2026-12-08T08:22:27.054905+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "NO_GAMES_LISTED"
     },
@@ -813,7 +999,7 @@
       "game_count": 0,
       "games": [],
       "line_reference_count": 0,
-      "observed_at_utc": "2026-12-08T06:59:13.715099+00:00",
+      "observed_at_utc": "2026-12-08T08:22:26.856353+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "NO_GAMES_LISTED"
     },
@@ -846,12 +1032,24 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.043678+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:26.951034+00:00",
             "spread_details": "VGK -112",
             "total": 6.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_history": [
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T06:59:14.043678+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "VGK -112",
+              "total": 6.5
+            }
+          ],
           "start_et": "2026-12-08T19:00:00-05:00",
           "status": "pre",
           "status_detail": "12/8 - 7:00 PM EST",
@@ -883,12 +1081,24 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.043678+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:26.951034+00:00",
             "spread_details": "OTT -192",
             "total": 6.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_history": [
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T06:59:14.043678+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "OTT -192",
+              "total": 6.5
+            }
+          ],
           "start_et": "2026-12-08T19:00:00-05:00",
           "status": "pre",
           "status_detail": "12/8 - 7:00 PM EST",
@@ -921,12 +1131,24 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.043678+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:26.951034+00:00",
             "spread_details": "FLA -155",
             "total": 5.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_history": [
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T06:59:14.043678+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "FLA -155",
+              "total": 5.5
+            }
+          ],
           "start_et": "2026-12-08T19:00:00-05:00",
           "status": "pre",
           "status_detail": "12/8 - 7:00 PM EST",
@@ -959,12 +1181,24 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.043678+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:26.951034+00:00",
             "spread_details": "CAR -310",
             "total": 6.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_history": [
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T06:59:14.043678+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "CAR -310",
+              "total": 6.5
+            }
+          ],
           "start_et": "2026-12-08T19:00:00-05:00",
           "status": "pre",
           "status_detail": "12/8 - 7:00 PM EST",
@@ -996,12 +1230,24 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.043678+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:26.951034+00:00",
             "spread_details": "WPG -135",
             "total": 5.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_history": [
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T06:59:14.043678+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "WPG -135",
+              "total": 5.5
+            }
+          ],
           "start_et": "2026-12-08T19:00:00-05:00",
           "status": "pre",
           "status_detail": "12/8 - 7:00 PM EST",
@@ -1033,12 +1279,24 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.043678+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:26.951034+00:00",
             "spread_details": "PIT -205",
             "total": 6.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_history": [
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T06:59:14.043678+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "PIT -205",
+              "total": 6.5
+            }
+          ],
           "start_et": "2026-12-08T19:30:00-05:00",
           "status": "pre",
           "status_detail": "12/8 - 7:30 PM EST",
@@ -1071,12 +1329,45 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.043678+00:00",
-            "spread_details": "COL -110",
+            "source_observed_at_utc": "2026-12-08T08:22:26.951034+00:00",
+            "spread_details": "COL -115",
             "total": 6.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_change": {
+            "current_line": "COL -115",
+            "current_observed_at_utc": "2026-12-08T08:22:26.951034+00:00",
+            "current_total": 6.5,
+            "previous_line": "COL -110",
+            "previous_observed_at_utc": "2026-12-08T06:59:14.043678+00:00",
+            "previous_total": 6.5,
+            "provider": "DraftKings",
+            "sharp_action_verified": false,
+            "source_retrieval_differences_only": true
+          },
+          "reference_history": [
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T06:59:14.043678+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "COL -110",
+              "total": 6.5
+            },
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T08:22:26.951034+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "COL -115",
+              "total": 6.5
+            }
+          ],
           "start_et": "2026-12-08T20:00:00-05:00",
           "status": "pre",
           "status_detail": "12/8 - 8:00 PM EST",
@@ -1108,12 +1399,24 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.043678+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:26.951034+00:00",
             "spread_details": "NSH -142",
             "total": 5.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_history": [
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T06:59:14.043678+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "NSH -142",
+              "total": 5.5
+            }
+          ],
           "start_et": "2026-12-08T20:00:00-05:00",
           "status": "pre",
           "status_detail": "12/8 - 8:00 PM EST",
@@ -1144,12 +1447,24 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.043678+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:26.951034+00:00",
             "spread_details": "MIN -162",
             "total": 5.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_history": [
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T06:59:14.043678+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "MIN -162",
+              "total": 5.5
+            }
+          ],
           "start_et": "2026-12-08T20:00:00-05:00",
           "status": "pre",
           "status_detail": "12/8 - 8:00 PM EST",
@@ -1183,12 +1498,24 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.043678+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:26.951034+00:00",
             "spread_details": "SJ -135",
             "total": 6.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_history": [
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T06:59:14.043678+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "SJ -135",
+              "total": 6.5
+            }
+          ],
           "start_et": "2026-12-08T22:00:00-05:00",
           "status": "pre",
           "status_detail": "12/8 - 10:00 PM EST",
@@ -1196,7 +1523,7 @@
         }
       ],
       "line_reference_count": 10,
-      "observed_at_utc": "2026-12-08T06:59:14.043678+00:00",
+      "observed_at_utc": "2026-12-08T08:22:26.951034+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "ESPN_PUBLIC_OBSERVED"
     },
@@ -1228,23 +1555,12 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.880088+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:27.244681+00:00",
             "spread_details": "VFK +115",
             "total": 3.5,
             "under_price": null
           },
           "period": null,
-          "reference_change": {
-            "current_line": "VFK +115",
-            "current_observed_at_utc": "2026-12-08T06:59:14.880088+00:00",
-            "current_total": 3.5,
-            "previous_line": "VFK +125",
-            "previous_observed_at_utc": "2026-12-08T05:21:17.418797+00:00",
-            "previous_total": 3.5,
-            "provider": "DraftKings",
-            "sharp_action_verified": false,
-            "source_retrieval_differences_only": true
-          },
           "reference_history": [
             {
               "checkout_verified": false,
@@ -1297,23 +1613,12 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.880088+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:27.244681+00:00",
             "spread_details": "VIL -575",
             "total": 3.5,
             "under_price": null
           },
           "period": null,
-          "reference_change": {
-            "current_line": "VIL -575",
-            "current_observed_at_utc": "2026-12-08T06:59:14.880088+00:00",
-            "current_total": 3.5,
-            "previous_line": "VIL -575",
-            "previous_observed_at_utc": "2026-12-08T05:21:17.418797+00:00",
-            "previous_total": 4.5,
-            "provider": "DraftKings",
-            "sharp_action_verified": false,
-            "source_retrieval_differences_only": true
-          },
           "reference_history": [
             {
               "checkout_verified": false,
@@ -1366,23 +1671,12 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.880088+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:27.244681+00:00",
             "spread_details": "MUN -525",
             "total": 3.5,
             "under_price": null
           },
           "period": null,
-          "reference_change": {
-            "current_line": "MUN -525",
-            "current_observed_at_utc": "2026-12-08T06:59:14.880088+00:00",
-            "current_total": 3.5,
-            "previous_line": "MUN -575",
-            "previous_observed_at_utc": "2026-12-08T05:21:17.418797+00:00",
-            "previous_total": 3.5,
-            "provider": "DraftKings",
-            "sharp_action_verified": false,
-            "source_retrieval_differences_only": true
-          },
           "reference_history": [
             {
               "checkout_verified": false,
@@ -1435,7 +1729,7 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.880088+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:27.244681+00:00",
             "spread_details": "BAR -105",
             "total": 3.5,
             "under_price": null
@@ -1483,12 +1777,23 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.880088+00:00",
-            "spread_details": "PSG -110",
+            "source_observed_at_utc": "2026-12-08T08:22:27.244681+00:00",
+            "spread_details": "PSG +100",
             "total": 3.5,
             "under_price": null
           },
           "period": null,
+          "reference_change": {
+            "current_line": "PSG +100",
+            "current_observed_at_utc": "2026-12-08T08:22:27.244681+00:00",
+            "current_total": 3.5,
+            "previous_line": "PSG -110",
+            "previous_observed_at_utc": "2026-12-08T05:21:17.418797+00:00",
+            "previous_total": 3.5,
+            "provider": "DraftKings",
+            "sharp_action_verified": false,
+            "source_retrieval_differences_only": true
+          },
           "reference_history": [
             {
               "checkout_verified": false,
@@ -1498,6 +1803,16 @@
               "provider": "DraftKings",
               "sharp_action_verified": false,
               "spread_details": "PSG -110",
+              "total": 3.5
+            },
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T08:22:27.244681+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "PSG +100",
               "total": 3.5
             }
           ],
@@ -1531,7 +1846,7 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.880088+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:27.244681+00:00",
             "spread_details": "NAP -125",
             "total": 3.5,
             "under_price": null
@@ -1579,18 +1894,18 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.880088+00:00",
-            "spread_details": "ROMA -195",
+            "source_observed_at_utc": "2026-12-08T08:22:27.244681+00:00",
+            "spread_details": "ROMA -190",
             "total": 3.5,
             "under_price": null
           },
           "period": null,
           "reference_change": {
-            "current_line": "ROMA -195",
-            "current_observed_at_utc": "2026-12-08T06:59:14.880088+00:00",
+            "current_line": "ROMA -190",
+            "current_observed_at_utc": "2026-12-08T08:22:27.244681+00:00",
             "current_total": 3.5,
-            "previous_line": "ROMA -210",
-            "previous_observed_at_utc": "2026-12-08T05:21:17.418797+00:00",
+            "previous_line": "ROMA -195",
+            "previous_observed_at_utc": "2026-12-08T06:59:14.880088+00:00",
             "previous_total": 3.5,
             "provider": "DraftKings",
             "sharp_action_verified": false,
@@ -1615,6 +1930,16 @@
               "provider": "DraftKings",
               "sharp_action_verified": false,
               "spread_details": "ROMA -195",
+              "total": 3.5
+            },
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T08:22:27.244681+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "ROMA -190",
               "total": 3.5
             }
           ],
@@ -1648,12 +1973,23 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.880088+00:00",
-            "spread_details": "AEK +160",
+            "source_observed_at_utc": "2026-12-08T08:22:27.244681+00:00",
+            "spread_details": "AEK +150",
             "total": 2.5,
             "under_price": null
           },
           "period": null,
+          "reference_change": {
+            "current_line": "AEK +150",
+            "current_observed_at_utc": "2026-12-08T08:22:27.244681+00:00",
+            "current_total": 2.5,
+            "previous_line": "AEK +160",
+            "previous_observed_at_utc": "2026-12-08T05:21:17.418797+00:00",
+            "previous_total": 2.5,
+            "provider": "DraftKings",
+            "sharp_action_verified": false,
+            "source_retrieval_differences_only": true
+          },
           "reference_history": [
             {
               "checkout_verified": false,
@@ -1663,6 +1999,16 @@
               "provider": "DraftKings",
               "sharp_action_verified": false,
               "spread_details": "AEK +160",
+              "total": 2.5
+            },
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-08T08:22:27.244681+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "AEK +150",
               "total": 2.5
             }
           ],
@@ -1696,7 +2042,7 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-08T06:59:14.880088+00:00",
+            "source_observed_at_utc": "2026-12-08T08:22:27.244681+00:00",
             "spread_details": "MAN -105",
             "total": 3.5,
             "under_price": null
@@ -1721,7 +2067,7 @@
         }
       ],
       "line_reference_count": 9,
-      "observed_at_utc": "2026-12-08T06:59:14.880088+00:00",
+      "observed_at_utc": "2026-12-08T08:22:27.244681+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "ESPN_PUBLIC_OBSERVED"
     }
@@ -1730,67 +2076,451 @@
   "schema": "freddys-picks-ai-public-v1",
   "slates": {
     "mlb": {
-      "as_of_utc": null,
-      "game_count": null,
+      "as_of_utc": "2026-12-08T08:21:09.468564+00:00",
+      "game_count": 0,
       "games": [],
-      "source": "ESPN scoreboard research",
-      "status": "NO_FRESH_SCHEDULE"
+      "next_games": [],
+      "source": "ESPN scoreboard research \u00b7 not official league confirmation",
+      "status": "NO_GAMES_LISTED"
     },
     "mls": {
-      "as_of_utc": null,
-      "game_count": null,
+      "as_of_utc": "2026-12-08T08:21:09.468564+00:00",
+      "game_count": 0,
       "games": [],
-      "source": "ESPN scoreboard research",
-      "status": "NO_FRESH_SCHEDULE"
+      "next_games": [],
+      "source": "ESPN scoreboard research \u00b7 not official league confirmation",
+      "status": "NO_GAMES_LISTED"
     },
     "nba": {
-      "as_of_utc": null,
-      "game_count": null,
-      "games": [],
-      "source": "ESPN scoreboard research",
-      "status": "NO_FRESH_SCHEDULE"
+      "as_of_utc": "2026-12-08T08:21:09.468564+00:00",
+      "game_count": 2,
+      "games": [
+        {
+          "away": "Boston Celtics",
+          "certified_ev": null,
+          "home": "Atlanta Hawks",
+          "id": "401937079",
+          "research_home_probability_pct": 60.4,
+          "research_probability_type": "UNCALIBRATED_PREGAME_RULE_NOT_CHAMPION_001",
+          "source_observed_at_utc": "2026-12-08T08:21:09.743069+00:00",
+          "start_et": "2026-12-08T19:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "San Antonio Spurs",
+          "certified_ev": null,
+          "home": "Memphis Grizzlies",
+          "id": "401937080",
+          "research_home_probability_pct": 51.4,
+          "research_probability_type": "UNCALIBRATED_PREGAME_RULE_NOT_CHAMPION_001",
+          "source_observed_at_utc": "2026-12-08T08:21:09.743069+00:00",
+          "start_et": "2026-12-08T21:30:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        }
+      ],
+      "next_games": [],
+      "source": "ESPN scoreboard research \u00b7 not official league confirmation",
+      "status": "ESPN_SCHEDULE_OBSERVED"
     },
     "ncaab": {
-      "as_of_utc": null,
-      "game_count": null,
-      "games": [],
-      "source": "ESPN scoreboard research",
-      "status": "NO_FRESH_SCHEDULE"
+      "as_of_utc": "2026-12-08T08:21:09.468564+00:00",
+      "game_count": 10,
+      "games": [
+        {
+          "away": "Alabama Crimson Tide",
+          "certified_ev": null,
+          "home": "Houston Cougars",
+          "id": "401906764",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:10.108222+00:00",
+          "start_et": "2026-12-08T18:30:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Wagner Seahawks",
+          "certified_ev": null,
+          "home": "St. John's Red Storm",
+          "id": "401920684",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:10.108222+00:00",
+          "start_et": "2026-12-08T18:30:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Bethune-Cookman Wildcats",
+          "certified_ev": null,
+          "home": "Virginia Cavaliers",
+          "id": "401920431",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:10.108222+00:00",
+          "start_et": "2026-12-08T19:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Mississippi Valley State Delta Devils",
+          "certified_ev": null,
+          "home": "UConn Huskies",
+          "id": "401920688",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:10.108222+00:00",
+          "start_et": "2026-12-08T19:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Illinois Fighting Illini",
+          "certified_ev": null,
+          "home": "Minnesota Golden Gophers",
+          "id": "401921883",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:10.108222+00:00",
+          "start_et": "2026-12-08T19:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Omaha Mavericks",
+          "certified_ev": null,
+          "home": "Texas Tech Red Raiders",
+          "id": "401921135",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:10.108222+00:00",
+          "start_et": "2026-12-08T19:30:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Jackson State Tigers",
+          "certified_ev": null,
+          "home": "Texas Longhorns",
+          "id": "401906871",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:10.108222+00:00",
+          "start_et": "2026-12-08T20:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Nebraska Cornhuskers",
+          "certified_ev": null,
+          "home": "Penn State Nittany Lions",
+          "id": "401921884",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:10.108222+00:00",
+          "start_et": "2026-12-08T20:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Georgia Bulldogs",
+          "certified_ev": null,
+          "home": "Duke Blue Devils",
+          "id": "401906786",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:10.108222+00:00",
+          "start_et": "2026-12-08T21:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "USC Trojans",
+          "certified_ev": null,
+          "home": "San Diego Toreros",
+          "id": "401917563",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:10.108222+00:00",
+          "start_et": "2026-12-08T21:30:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        }
+      ],
+      "next_games": [],
+      "source": "ESPN scoreboard research \u00b7 not official league confirmation",
+      "status": "ESPN_SCHEDULE_OBSERVED"
     },
     "ncaaf": {
-      "as_of_utc": null,
-      "game_count": null,
+      "as_of_utc": "2026-12-08T08:21:09.468564+00:00",
+      "game_count": 0,
       "games": [],
-      "source": "ESPN scoreboard research",
-      "status": "NO_FRESH_SCHEDULE"
+      "next_games": [],
+      "source": "ESPN scoreboard research \u00b7 not official league confirmation",
+      "status": "NO_GAMES_LISTED"
     },
     "nfl": {
-      "as_of_utc": null,
-      "game_count": null,
+      "as_of_utc": "2026-12-08T08:21:09.468564+00:00",
+      "game_count": 0,
       "games": [],
-      "source": "ESPN scoreboard research",
-      "status": "NO_FRESH_SCHEDULE"
+      "next_games": [],
+      "source": "ESPN scoreboard research \u00b7 not official league confirmation",
+      "status": "NO_GAMES_LISTED"
     },
     "nhl": {
-      "as_of_utc": null,
-      "game_count": null,
-      "games": [],
-      "source": "ESPN scoreboard research",
-      "status": "NO_FRESH_SCHEDULE"
+      "as_of_utc": "2026-12-08T08:21:09.468564+00:00",
+      "game_count": 10,
+      "games": [
+        {
+          "away": "Vegas Golden Knights",
+          "certified_ev": null,
+          "home": "Montreal Canadiens",
+          "id": "401892881",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:09.947087+00:00",
+          "start_et": "2026-12-08T19:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Anaheim Ducks",
+          "certified_ev": null,
+          "home": "Ottawa Senators",
+          "id": "401892882",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:09.947087+00:00",
+          "start_et": "2026-12-08T19:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Boston Bruins",
+          "certified_ev": null,
+          "home": "Florida Panthers",
+          "id": "401892883",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:09.947087+00:00",
+          "start_et": "2026-12-08T19:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "New York Rangers",
+          "certified_ev": null,
+          "home": "Carolina Hurricanes",
+          "id": "401892885",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:09.947087+00:00",
+          "start_et": "2026-12-08T19:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Philadelphia Flyers",
+          "certified_ev": null,
+          "home": "Winnipeg Jets",
+          "id": "401892887",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:09.947087+00:00",
+          "start_et": "2026-12-08T19:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Chicago Blackhawks",
+          "certified_ev": null,
+          "home": "Pittsburgh Penguins",
+          "id": "401892884",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:09.947087+00:00",
+          "start_et": "2026-12-08T19:30:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Colorado Avalanche",
+          "certified_ev": null,
+          "home": "St. Louis Blues",
+          "id": "401892886",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:09.947087+00:00",
+          "start_et": "2026-12-08T20:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Nashville Predators",
+          "certified_ev": null,
+          "home": "Calgary Flames",
+          "id": "401892888",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:09.947087+00:00",
+          "start_et": "2026-12-08T20:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Edmonton Oilers",
+          "certified_ev": null,
+          "home": "Minnesota Wild",
+          "id": "401892889",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:09.947087+00:00",
+          "start_et": "2026-12-08T20:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Seattle Kraken",
+          "certified_ev": null,
+          "home": "San Jose Sharks",
+          "id": "401892890",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:09.947087+00:00",
+          "start_et": "2026-12-08T22:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        }
+      ],
+      "next_games": [],
+      "source": "ESPN scoreboard research \u00b7 not official league confirmation",
+      "status": "ESPN_SCHEDULE_OBSERVED"
     },
     "uefa_champions_league": {
-      "as_of_utc": null,
-      "game_count": null,
-      "games": [],
-      "source": "ESPN scoreboard research",
-      "status": "NO_FRESH_SCHEDULE"
+      "as_of_utc": "2026-12-08T08:21:09.468564+00:00",
+      "game_count": 9,
+      "games": [
+        {
+          "away": "Feyenoord Rotterdam",
+          "certified_ev": null,
+          "home": "Viking FK",
+          "id": "401915290",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:10.251049+00:00",
+          "start_et": "2026-12-08T12:45:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Sabah FK",
+          "certified_ev": null,
+          "home": "Villarreal",
+          "id": "401915372",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:10.251049+00:00",
+          "start_et": "2026-12-08T12:45:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Slavia Prague",
+          "certified_ev": null,
+          "home": "Bayern Munich",
+          "id": "401915284",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:10.251049+00:00",
+          "start_et": "2026-12-08T15:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Manchester City",
+          "certified_ev": null,
+          "home": "Barcelona",
+          "id": "401915285",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:10.251049+00:00",
+          "start_et": "2026-12-08T15:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Paris Saint-Germain",
+          "certified_ev": null,
+          "home": "Aston Villa",
+          "id": "401915286",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:10.251049+00:00",
+          "start_et": "2026-12-08T15:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Club Brugge",
+          "certified_ev": null,
+          "home": "Napoli",
+          "id": "401915287",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:10.251049+00:00",
+          "start_et": "2026-12-08T15:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Sporting CP",
+          "certified_ev": null,
+          "home": "AS Roma",
+          "id": "401915288",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:10.251049+00:00",
+          "start_et": "2026-12-08T15:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "Galatasaray",
+          "certified_ev": null,
+          "home": "AEK Athens",
+          "id": "401915289",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:10.251049+00:00",
+          "start_et": "2026-12-08T15:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        },
+        {
+          "away": "RB Leipzig",
+          "certified_ev": null,
+          "home": "Manchester United",
+          "id": "401915371",
+          "research_home_probability_pct": null,
+          "research_probability_type": "NOT_AVAILABLE",
+          "source_observed_at_utc": "2026-12-08T08:21:10.251049+00:00",
+          "start_et": "2026-12-08T15:00:00-05:00",
+          "status": "scheduled",
+          "verified_sportsbook_odds": false
+        }
+      ],
+      "next_games": [],
+      "source": "ESPN scoreboard research \u00b7 not official league confirmation",
+      "status": "ESPN_SCHEDULE_OBSERVED"
     }
   },
   "sources": {
     "github": "https://github.com/frederickwalker66-cmyk/Freddy-s-sports-data",
     "live": "https://github.com/frederickwalker66-cmyk/Freddy-s-sports-data/actions/runs/48006603198",
     "run_all": "https://github.com/frederickwalker66-cmyk/Freddy-s-sports-data/actions/runs/47682457611",
-    "run_nba": "https://github.com/frederickwalker66-cmyk/Freddy-s-sports-data/actions/runs/47736513488",
-    "schedule": "https://github.com/frederickwalker66-cmyk/Freddy-s-sports-data/actions/runs/47989548644"
+    "run_nba": "https://github.com/frederickwalker66-cmyk/Freddy-s-sports-data/actions/runs/48007914899",
+    "schedule": "https://github.com/frederickwalker66-cmyk/Freddy-s-sports-data/actions/runs/48018701070"
   }
 }
