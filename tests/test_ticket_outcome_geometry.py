@@ -1,7 +1,7 @@
 """Synthetic regressions for same-event joint-win and NFL prop evidence gates."""
 import unittest
 
-from ticket_outcome_geometry import analyze_margin_overlap
+from ticket_outcome_geometry import analyze_margin_overlap, analyze_player_prop_overlap
 from v8_parlay_risk_audit import audit_ticket
 from challenger_ticket_preflight import audit_slip
 
@@ -120,6 +120,59 @@ class TicketOutcomeGeometryTests(unittest.TestCase):
                          ["number_of_integer_winning_margins"], 6)
         self.assertEqual(report["decision"], "PASS")
         self.assertEqual(report["certified_champion_001_predictions"], 0)
+
+
+class PlayerPropOverlapTests(unittest.TestCase):
+    @staticmethod
+    def leg(stat, direction, line, event="synthetic"):
+        return {"league": "nba", "market": "player_prop", "event_id": event,
+                "player_name": "Synthetic Player", "prop_stat": stat,
+                "direction": direction, "line": line}
+
+    def test_combo_over_component_under_requires_remaining_total(self):
+        report = analyze_player_prop_overlap([
+            self.leg("pra", "over", 35.5), self.leg("reb", "under", 8.5)])
+        row = report["groups"][0]
+        self.assertEqual(row["remaining_components"], ["ast", "pts"])
+        self.assertEqual(row["minimum_remaining_total"], 28)
+        self.assertFalse(report["probability_estimated"])
+
+    def test_subset_over_superset_under_can_be_impossible(self):
+        report = analyze_player_prop_overlap([
+            self.leg("pts", "over", 30.0), self.leg("pra", "under", 31.0)])
+        self.assertEqual(report["groups"][0]["status"], "NO_JOINT_WIN")
+
+    def test_unknown_metadata_not_guessed(self):
+        report = analyze_player_prop_overlap([
+            self.leg("unknown", "over", 20.5), self.leg("reb", "under", 8.5)])
+        self.assertEqual(report["groups"], [])
+        self.assertIn("nba_joint_prop_metadata_missing_or_unsupported", report["warning_codes"])
+
+    def test_different_events_not_combined(self):
+        report = analyze_player_prop_overlap([
+            self.leg("pra", "over", 35.5), self.leg("reb", "under", 8.5, "other")])
+        self.assertEqual(report["groups"], [])
+        self.assertEqual(report["warning_codes"], [])
+
+    def test_preflight_reports_constraint_without_certifying(self):
+        legs = [dict(self.leg("pra", "over", 35.5), market_type="player_prop",
+                     selection="Synthetic combo", is_player_prop=True, odds_american=-110),
+                dict(self.leg("reb", "under", 8.5), market_type="player_prop",
+                     selection="Synthetic rebound", is_player_prop=True, odds_american=-110)]
+        report = audit_slip(legs)
+        self.assertEqual(report["same_player_component_constraints"][0]["minimum_remaining_total"], 28)
+        self.assertIn("nba_joint_prop_component_constraint_requires_review", report["blockers"])
+        self.assertFalse(report["bet_ready"])
+
+    def test_private_audit_reports_constraint_without_settlement(self):
+        legs = [dict(self.leg("pra", "over", 35.5), selection="Synthetic combo",
+                     event_start="2026-01-02T00:00:00Z"),
+                dict(self.leg("reb", "under", 8.5), selection="Synthetic rebound",
+                     event_start="2026-01-02T00:00:00Z")]
+        report = audit_ticket({"schema_version": 1, "ticket_kind": "research",
+                               "bookmaker": "example", "legs": legs})
+        self.assertEqual(report["same_player_component_constraints"][0]["minimum_remaining_total"], 28)
+        self.assertIsNone(report["parlay_settlement"])
 
 
 if __name__ == "__main__":
