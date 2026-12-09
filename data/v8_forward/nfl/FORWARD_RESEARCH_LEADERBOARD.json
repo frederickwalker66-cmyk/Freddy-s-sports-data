@@ -6,21 +6,21 @@
   "certified_champion_001_shadows": 0,
   "certified_positive_ev_bets": 0,
   "champion_001_modified": false,
-  "generated_at_utc": "2026-12-08T06:56:17.467856+00:00",
-  "graded_research_games": 45,
+  "generated_at_utc": "2026-12-09T00:55:32.309273+00:00",
+  "graded_research_games": 56,
   "last_synchronization": {
-    "due_forecast_rows_checked": 0,
-    "later_repeated_forecasts_ignored": 59,
-    "new_ESPN_binary_research_outcomes": 0,
+    "due_forecast_rows_checked": 11,
+    "later_repeated_forecasts_ignored": 73,
+    "new_ESPN_binary_research_outcomes": 11,
     "new_NFL_ties_excluded_from_binary_grading": 0,
     "new_conflicting_event_ids_quarantined": 0,
-    "new_original_forecasts": 14,
-    "original_source_receipt_files_saved": 11
+    "new_original_forecasts": 0,
+    "original_source_receipt_files_saved": 0
   },
   "matured_date_queries_deferred_due_to_budget": 0,
   "original_game_identity_conflicts_quarantined": 0,
   "original_saved_forecasts": 73,
-  "pending_48h": 28,
+  "pending_48h": 17,
   "published_NFL_ties_excluded": 0,
   "research_model_scorecards_including_insufficient_samples": [
     {
@@ -28,14 +28,26 @@
       "market_betting_ready": false,
       "model": "v8-nfl-elo-forward-v0-k18-ha45",
       "model_independently_calibrated": false,
-      "original_forward_ESPN_games_graded": 45,
-      "rank_eligible_after_50": false,
-      "research_Brier": null,
-      "research_direction_accuracy": null,
-      "research_log_loss": null
+      "original_forward_ESPN_games_graded": 56,
+      "rank_eligible_after_50": true,
+      "research_Brier": 0.23786394,
+      "research_direction_accuracy": 0.571429,
+      "research_log_loss": 0.66825939
     }
   ],
-  "research_ranked_models_after_50": [],
+  "research_ranked_models_after_50": [
+    {
+      "league": "nfl",
+      "market_betting_ready": false,
+      "model": "v8-nfl-elo-forward-v0-k18-ha45",
+      "model_independently_calibrated": false,
+      "original_forward_ESPN_games_graded": 56,
+      "rank_eligible_after_50": true,
+      "research_Brier": 0.23786394,
+      "research_direction_accuracy": 0.571429,
+      "research_log_loss": 0.66825939
+    }
+  ],
   "source_research_receipts": {
     "first_unique_event_forecasts_accepted": 73,
     "independently_certified_predictions": 0,
@@ -82,7 +94,7 @@
     "source_forward_rows_loaded": 415
   },
   "sport": "nfl",
-  "status": "HOLD_Fewer_than_50_research_forward_grades_per_model",
+  "status": "PROVISIONAL_FORWARD_RESEARCH_RANKING_NOT_BETTING_CERTIFIED",
   "unmatched_or_source_missing": 0,
   "verified_sportsbook_checkout_quotes": 0,
   "version": "v8-NFL-NHL-durable-forward-v1",
