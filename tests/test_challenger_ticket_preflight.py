@@ -251,5 +251,64 @@ class ChallengerTicketPreflightTests(unittest.TestCase):
                     audit_slip([leg(model_probability=p)])
 
 
+class JointProbabilityCoherenceTests(unittest.TestCase):
+    @staticmethod
+    def rows():
+        basis = "common_binary_all_win_or_loss"
+        return [leg(event="a", selection_id="a1", probability_basis=basis,
+                    model_probability=.8, model_probability_verified=True),
+                leg(event="b", selection_id="b1", probability_basis=basis,
+                    model_probability=.7, model_probability_verified=True)]
+
+    def audit(self, p, rows=None, basis="common_binary_all_win_or_loss"):
+        return audit_slip(self.rows() if rows is None else rows,
+                          quoted_parlay_odds=200, parlay_quote_verified=True,
+                          joint_probability=p, joint_probability_verified=True,
+                          joint_settlement_basis=basis)
+
+    def test_joint_above_smallest_marginal_blocked(self):
+        report = self.audit(.75)
+        self.assertIn("joint_probability_outside_frechet_bounds", report["blockers"])
+        self.assertIsNone(report["combined_model_ev_per_unit_if_verified"])
+
+    def test_joint_below_lower_bound_blocked(self):
+        report = self.audit(.4)
+        self.assertIn("joint_probability_outside_frechet_bounds", report["blockers"])
+        self.assertIsNone(report["combined_model_ev_per_unit_if_verified"])
+
+    def test_coherent_joint_remains_research_only(self):
+        report = self.audit(.6)
+        lo, hi = report["joint_probability_coherence_review"]["bounds"]
+        self.assertAlmostEqual(lo, .5)
+        self.assertAlmostEqual(hi, .7)
+        self.assertTrue(report["joint_probability_coherence_review"]["coherence_checked"])
+        self.assertFalse(report["bet_ready"])
+
+    def test_missing_common_settlement_blocks_ev(self):
+        report = self.audit(.6, basis=None)
+        self.assertIn("joint_common_binary_settlement_basis_missing", report["blockers"])
+        self.assertIsNone(report["combined_model_ev_per_unit_if_verified"])
+
+    def test_missing_or_duplicate_selection_identity_blocks_ev(self):
+        rows = self.rows()
+        rows[1]["event_id"], rows[1]["selection_id"] = "a", "a1"
+        report = self.audit(.6, rows)
+        self.assertIn("joint_exact_selection_identity_missing_or_duplicate", report["blockers"])
+        self.assertIsNone(report["combined_model_ev_per_unit_if_verified"])
+
+    def test_incomplete_marginals_block_ev(self):
+        rows = self.rows()
+        rows[1]["model_probability_verified"] = False
+        report = self.audit(.6, rows)
+        self.assertIn("joint_marginal_probability_evidence_incomplete", report["blockers"])
+        self.assertIsNone(report["combined_model_ev_per_unit_if_verified"])
+
+    def test_nine_leg_bounds_do_not_assume_independence(self):
+        from challenger_joint_parlay import all_win_bounds
+        lo, hi = all_win_bounds([.95] * 9)
+        self.assertAlmostEqual(lo, .55)
+        self.assertAlmostEqual(hi, .95)
+
+
 if __name__ == "__main__":
     unittest.main()
