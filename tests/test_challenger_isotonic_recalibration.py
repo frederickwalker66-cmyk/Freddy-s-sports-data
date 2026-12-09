@@ -135,5 +135,65 @@ class TestResearchIsotonic(unittest.TestCase):
             )
 
 
+class TestExactNBAMarketScope(unittest.TestCase):
+    as_of = datetime(2026, 11, 5, tzinfo=UTC)
+
+    @staticmethod
+    def row(line=9.5, stats=None, player="synthetic-player"):
+        row = synthetic(1)[0]
+        row.update(market_type="player_prop", selection_key="over",
+                   market_identity={"line": line, "period": "full_game",
+                     "settlement_rule_id": "synthetic-rule", "model_sha256": "a"*64,
+                     "stats": stats or ["REB"], "player_id": player})
+        return row
+
+    def test_unscoped_nba_prop_excluded(self):
+        row = self.row()
+        del row["market_identity"]
+        report, artifacts = recalibrate([row], as_of=self.as_of)
+        self.assertIn("exact_nba_market_identity_required", report["excluded"])
+        self.assertFalse(artifacts)
+
+    def test_different_lines_players_and_stats_do_not_pool(self):
+        rows = [self.row(), self.row(8.5), self.row(stats=["AST"]),
+                self.row(player="different-player")]
+        report, artifacts = recalibrate(rows, as_of=self.as_of)
+        self.assertEqual(len(report["groups"]), 4)
+        self.assertTrue(all(g["valid_rows"] == 1 for g in report["groups"]))
+        self.assertFalse(artifacts)
+
+    def test_invalid_combo_and_nonhalf_line_excluded(self):
+        row = self.row(stats=["REB", "REB"])
+        row["market_type"] = "player_combo"
+        report, _ = recalibrate([row, self.row(9.25)], as_of=self.as_of)
+        self.assertIn("invalid_exact_market_stats", report["excluded"])
+        self.assertIn("invalid_exact_market_line", report["excluded"])
+
+    def test_distinct_model_fingerprints_are_separate(self):
+        a, b = self.row(), self.row()
+        b["market_identity"]["model_sha256"] = "b"*64
+        report, _ = recalibrate([a, b], as_of=self.as_of)
+        self.assertEqual(len(report["groups"]), 2)
+
+    @unittest.skipUnless(HAS_SKLEARN, "scikit-learn needed for isotonic fit")
+    def test_prop_artifact_only_applies_at_exact_scope(self):
+        scope = self.row()["market_identity"]
+        rows = synthetic()
+        for row in rows:
+            row.update(market_type="player_prop", selection_key="over",
+                       market_identity=dict(scope))
+        _, artifacts = recalibrate(rows, as_of=self.as_of)
+        self.assertTrue(artifacts)
+        artifact = next(iter(artifacts.values()))
+        kwargs = dict(league="nba", market_type="player_prop", selection_key="over",
+                      model_version=rows[0]["model_version"])
+        p = apply_research_calibrator(artifact, .3, market_identity=scope, **kwargs)
+        self.assertTrue(0 < p < 1)
+        with self.assertRaisesRegex(ValueError, "group mismatch"):
+            apply_research_calibrator(artifact, .3, market_identity=dict(scope, line=8.5), **kwargs)
+        with self.assertRaisesRegex(ValueError, "exact_nba_market_identity_required"):
+            apply_research_calibrator(artifact, .3, **kwargs)
+
+
 if __name__ == "__main__":
     unittest.main()

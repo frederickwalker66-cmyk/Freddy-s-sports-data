@@ -13,6 +13,7 @@ import argparse
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from bisect import bisect_right
+from decimal import Decimal
 import hashlib
 import json
 import math
@@ -53,6 +54,63 @@ def _sha(obj):
     return hashlib.sha256(_json(obj).encode("utf-8")).hexdigest()
 
 
+def _scoped_group(group, identity=None):
+    """Do not pool NBA spread/total/prop lines or distinct model artifacts.
+
+    Moneyline and other existing sport groups retain their legacy contract.
+    NBA non-moneyline rows require an explicit scope; old unscoped artifacts
+    are deliberately inapplicable to these markets.
+    """
+    if group[0] != "nba" or group[1] == "moneyline":
+        return group
+    kinds = {"spread": "spread", "point_spread": "spread",
+             "total": "total", "total_points": "total",
+             "prop": "prop", "player_prop": "prop",
+             "combo": "combo", "player_combo": "combo"}
+    kind = kinds.get(group[1])
+    if kind is None:
+        raise ValueError("unsupported_nba_calibration_market")
+    if not isinstance(identity, dict):
+        raise ValueError("exact_nba_market_identity_required")
+    if identity.get("period") != "full_game":
+        raise ValueError("unsupported_nba_settlement_period")
+    rule = identity.get("settlement_rule_id")
+    fingerprint = identity.get("model_sha256")
+    if not isinstance(rule, str) or not rule.strip() or len(rule) > 160:
+        raise ValueError("missing_market_settlement_rule")
+    if not isinstance(fingerprint, str) or not re.fullmatch(r"[0-9a-f]{64}", fingerprint):
+        raise ValueError("missing_exact_model_fingerprint")
+    line = identity.get("line")
+    if type(line) not in (float, int) or not math.isfinite(line) or abs(line) > 1000:
+        raise ValueError("invalid_exact_market_line")
+    line = Decimal(str(line))
+    if line * 2 != (line * 2).to_integral_value() or (kind != "spread" and line < 0):
+        raise ValueError("invalid_exact_market_line")
+    if group[2] not in (("home", "away") if kind == "spread" else ("over", "under")):
+        raise ValueError("invalid_exact_market_side")
+    stats = identity.get("stats", [])
+    player = identity.get("player_id")
+    valid_stats = {"PTS", "REB", "AST", "STL", "BLK", "3PM"}
+    if (not isinstance(stats, list) or any(not isinstance(s, str) or s not in valid_stats for s in stats)
+            or len(stats) != len(set(stats))):
+        raise ValueError("invalid_exact_market_stats")
+    if kind in ("prop", "combo"):
+        if not isinstance(player, str) or not player.strip() or len(player) > 160:
+            raise ValueError("missing_exact_player_identity")
+        if kind == "prop" and len(stats) != 1:
+            raise ValueError("invalid_exact_market_stats")
+        combos = {frozenset(x) for x in (("PTS","REB"), ("PTS","AST"),
+                   ("REB","AST"), ("PTS","REB","AST"), ("STL","BLK"))}
+        if kind == "combo" and frozenset(stats) not in combos:
+            raise ValueError("invalid_exact_market_stats")
+    elif stats or player is not None:
+        raise ValueError("unexpected_player_market_identity")
+    scope = {"line": str(line.normalize()) if line else "0",
+             "period": "full_game", "settlement_rule_id": rule,
+             "model_sha256": fingerprint, "stats": sorted(stats), "player_id": player}
+    return group + (_json(scope),)
+
+
 def _read_row(row, now):
     if not isinstance(row, dict):
         raise ValueError("not_an_object")
@@ -70,6 +128,7 @@ def _read_row(row, now):
         raise ValueError("market_group_incomplete")
     if not re.fullmatch(r"[a-z0-9_]+", group[0]) or not re.fullmatch(r"[a-z0-9_]+", group[1]):
         raise ValueError("invalid_league_or_market")
+    group = _scoped_group(group, row.get("market_identity"))
     event_id = row.get("event_id")
     if not isinstance(event_id, str) or not event_id.strip():
         raise ValueError("event_id_missing")
@@ -146,6 +205,8 @@ def recalibrate(rows, as_of=None, min_calibration=MIN_CALIBRATION,
         report = {"league": group[0], "market_type": group[1],
                   "selection_key": group[2], "model_version": group[3],
                   "valid_rows": len(items), "status": "blocked_insufficient_evidence"}
+        if len(group) > 4:
+            report["market_identity"] = json.loads(group[4])
         if len({i["event_id"] for i in items}) != len(items):
             report["status"] = "blocked_duplicate_event_or_forecast"
             reports.append(report)
@@ -223,7 +284,7 @@ def recalibrate(rows, as_of=None, min_calibration=MIN_CALIBRATION,
     return summary, artifacts
 
 
-def apply_research_calibrator(artifact, raw_probability, *, league, market_type, selection_key, model_version):
+def apply_research_calibrator(artifact, raw_probability, *, league, market_type, selection_key, model_version, market_identity=None):
     """Apply a research artifact only to its exact league/market/version group."""
     if type(raw_probability) not in (float, int) or not math.isfinite(raw_probability) or not 0 < raw_probability < 1:
         raise ValueError("invalid raw probability")
@@ -233,7 +294,8 @@ def apply_research_calibrator(artifact, raw_probability, *, league, market_type,
             or content.get("status") != "research_only_not_deployed"
             or content.get("champion_001_modified") is not False):
         raise ValueError("artifact integrity or lane invalid")
-    if content.get("group") != [league, market_type, selection_key, model_version]:
+    expected = _scoped_group((league, market_type, selection_key, model_version), market_identity)
+    if content.get("group") != list(expected):
         raise ValueError("calibration group mismatch")
     xs, ys = content["knots_x"], content["knots_y"]
     if not xs or len(xs) != len(ys) or any(x >= y for x, y in zip(xs, xs[1:])):
