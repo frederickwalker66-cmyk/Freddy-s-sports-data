@@ -20,6 +20,8 @@ from historical_outcomes import parse_time, scoreboard_url
 NY = ZoneInfo("America/New_York")
 MATURITY_HOURS = 48
 FEATURE_VERSION = "nba-rest-b2b-last5-last10-research-v1"
+OPPONENT_MARGIN_VERSION = "nba-opponent-margin-research-v1"
+OPPONENT_WINDOW = 5
 
 
 def _window(eligible, n):
@@ -37,7 +39,36 @@ def _window(eligible, n):
     }
 
 
-def _team_features(entries, target_start, capture_at):
+def _opponent_adjusted_window(rows, team_games, n):
+    """Descriptive strength adjustment, not a forecast of spread coverage.
+
+    Opponent strength is its mean margin in five games matured before the
+    historical matchup, excluding the matchup itself. This is reconstructed
+    from results observed by the current target forecast, not proof of original
+    historical publication times. No missing opponent sample is imputed.
+    """
+    window = rows[-n:]
+    adjusted, evidence = [], []
+    for row in window:
+        opponent_history = sorted(
+            (r for r in team_games[row["opponent_id"]]
+             if r["started"] + timedelta(hours=MATURITY_HOURS) <= row["started"]
+             and r["event_id"] != row["event_id"]),
+            key=lambda r: (r["started"], r["event_id"]))[-OPPONENT_WINDOW:]
+        if len(opponent_history) != OPPONENT_WINDOW:
+            continue
+        strength = mean(r["margin"] for r in opponent_history)
+        adjusted.append(row["margin"] + strength)
+        evidence.append({"event_id": row["event_id"],
+                         "opponent_prior_event_ids": [r["event_id"] for r in opponent_history]})
+    complete = len(window) == n and len(adjusted) == n
+    return {"requested_games": n, "available_adjusted_games": len(adjusted),
+            "complete_window": complete,
+            "average_opponent_adjusted_margin": round(mean(adjusted), 4) if complete else None,
+            "source_events": evidence}
+
+
+def _team_features(entries, target_start, capture_at, team_games):
     target_day = target_start.astimezone(NY).date()
     past = [r for r in entries if r["started"] < target_start
             and r["started"] < capture_at and r["retrieved"] <= capture_at]
@@ -64,6 +95,8 @@ def _team_features(entries, target_start, capture_at):
         "prior_game_event_id_for_rest_only": last["event_id"] if last else None,
         "last5": _window(matured, 5),
         "last10": _window(matured, 10),
+        "opponent_adjusted_last5": _opponent_adjusted_window(matured, team_games, 5),
+        "opponent_adjusted_last10": _opponent_adjusted_window(matured, team_games, 10),
     }
 
 
@@ -101,6 +134,7 @@ def build_features(history, schedule, captured_at):
                 "started": started, "retrieved": retrieved,
                 "event_id": event_id, "won": int(scored > allowed),
                 "margin": scored - allowed, "scored": scored, "allowed": allowed,
+                "opponent_id": away if tid == home else home,
             })
     output = {}
     for game in schedule:
@@ -122,8 +156,11 @@ def build_features(history, schedule, captured_at):
             "score_maturity_embargo_hours": MATURITY_HOURS,
             "last_game_date_uses_observed_prior_event_only": True,
             "full_5_and_10_game_windows_required_for_complete_form": True,
-            "home": _team_features(team_games[home], start, asof),
-            "away": _team_features(team_games[away], start, asof),
+            "home": _team_features(team_games[home], start, asof, team_games),
+            "away": _team_features(team_games[away], start, asof, team_games),
+            "opponent_adjusted_margin_version": OPPONENT_MARGIN_VERSION,
+            "opponent_adjusted_margin_is_reconstructed_context_only": True,
+            "opponent_adjusted_margin_applied_to_spread_probability": False,
             "derived_as_of_utc": asof.isoformat(),
             "champion_001_modified": False,
             "applied_as_probability_weight": False,
