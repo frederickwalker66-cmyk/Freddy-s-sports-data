@@ -102,7 +102,11 @@ def main():
     parser.add_argument("--private-db", required=True)
     parser.add_argument("--forecasts")
     parser.add_argument("--outcomes")
+    parser.add_argument("--calibration-reviews", help="Private separately signed OOS review JSONL")
+    parser.add_argument("--private-calibration-output", help="Fresh owner-only output directory outside Git")
     args = parser.parse_args()
+    if bool(args.calibration_reviews) != bool(args.private_calibration_output):
+        parser.error("both private calibration arguments must be supplied together")
     try:
         fk = bytes.fromhex(os.environ.get("FREDDYS_FORECAST_VERIFIER_KEY_HEX", ""))
         ok = bytes.fromhex(os.environ.get("FREDDYS_OUTCOME_VERIFIER_KEY_HEX", ""))
@@ -112,6 +116,15 @@ def main():
             if db.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                 raise ValueError("database integrity failure")
             report = sync_private(db, forecasts, outcomes, forecast_key=fk, outcome_key=ok)
+            if args.calibration_reviews:
+                from v9_private_calibration_bridge import fit_reviewed_private, save_private_results
+                rk = bytes.fromhex(os.environ.get("FREDDYS_OOS_REVIEW_VERIFIER_KEY_HEX", ""))
+                reviews = load_rows(args.calibration_reviews)
+                cal, artifacts = fit_reviewed_private(db, reviews, forecast_key=fk, outcome_key=ok, review_key=rk)
+                save_private_results(args.private_calibration_output, cal, artifacts)
+                report["private_calibration"] = {"signed_review_rows": cal["private_signed_review_rows"],
+                    "research_artifacts_written": len(artifacts), "training_promotion": False,
+                    "actual_base_model_retrained": False}
         print(json.dumps(report, sort_keys=True))
     except (ValueError, TypeError, KeyError, OSError, sqlite3.Error):
         # Do not emit raw evidence, secrets, or exception details to job logs.

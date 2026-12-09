@@ -14,6 +14,9 @@ on:
     branches: [main]
     paths:
       - 'challenger_isotonic_recalibration.py'
+      - 'v9_private_calibration_bridge.py'
+      - 'v9_market_receipt_intake.py'
+      - 'tests/test_v9_durable_market_ledger.py'
       - 'challenger_calibration_evidence_bridge.py'
       - 'challenger_multisport_calibration_review.py'
       - 'tests/test_challenger_multisport_calibration_review.py'
@@ -31,6 +34,9 @@ on:
       - 'challenger_multisport_native_capture.py'
       - 'tests/test_challenger_multisport_native_capture.py'
       - 'challenger_isotonic_recalibration.py'
+      - 'v9_private_calibration_bridge.py'
+      - 'v9_market_receipt_intake.py'
+      - 'tests/test_v9_durable_market_ledger.py'
       - 'tests/test_challenger_isotonic_recalibration.py'
       - 'tests/test_challenger_calibration_evidence_bridge.py'
       - 'requirements-calibration.txt'
@@ -54,6 +60,7 @@ jobs:
       - name: Run offline synthetic safety, archive contract and chronological tests
         run: |
           python -m unittest discover -s tests -p 'test_challenger_isotonic_recalibration.py' -v
+          python -m unittest discover -s tests -p 'test_v9_durable_market_ledger.py' -v
           python -m unittest discover -s tests -p 'test_calibration_archive_workflow_contract.py' -v
       - name: Recover recent available pregame/outcome artifacts (no sportsbook API)
         shell: bash
