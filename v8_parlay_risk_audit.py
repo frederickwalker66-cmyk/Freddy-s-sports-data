@@ -14,7 +14,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import json
 import math
 from pathlib import Path
-from ticket_outcome_geometry import analyze_margin_overlap
+from ticket_outcome_geometry import analyze_margin_overlap, analyze_player_prop_overlap
 
 ALLOWED_LEAGUES = frozenset((
     "nba", "nfl", "nhl", "mlb", "ncaaf", "ncaab", "mls", "uefa_champions_league",
@@ -196,7 +196,9 @@ def audit_ticket(ticket):
     # Pure logic check: a winner plus the opposite spread can demand a narrow
     # integer victory margin; unknown team sides are never guessed from names.
     margin_diagnostic = analyze_margin_overlap(legs)
+    prop_diagnostic = analyze_player_prop_overlap(legs)
     warnings = list(structural_risks)
+    warnings.extend(prop_diagnostic["warning_codes"])
     warnings.extend(margin_diagnostic["margin_overlap_warning_codes"])
     if same_game:
         warnings.append("same_game_legs_are_correlated_do_not_multiply_independent_probabilities")
@@ -220,6 +222,8 @@ def audit_ticket(ticket):
         "payout_price_math": payout,
         "same_event_groups": same_game,
         "same_player_groups": same_player,
+        "same_player_component_constraints": prop_diagnostic["groups"],
+        "same_player_component_warning_codes": prop_diagnostic["warning_codes"],
         "same_game_margin_overlap": margin_diagnostic["margin_overlap_groups"],
         "same_game_margin_warning_codes": margin_diagnostic["margin_overlap_warning_codes"],
         "correlation_risk_flagged": bool(same_game),
