@@ -5,6 +5,7 @@ injuries/odds, place wagers, or modify Champion-001. Missing evidence fails clos
 """
 from collections import Counter, defaultdict
 from math import isfinite
+from challenger_joint_parlay import review_joint_claim
 from ticket_outcome_geometry import analyze_margin_overlap
 
 
@@ -26,7 +27,8 @@ def net_win_per_unit(american_odds):
 
 
 def audit_slip(legs, quoted_parlay_odds=None, joint_probability=None,
-               joint_probability_verified=False, parlay_quote_verified=False):
+               joint_probability_verified=False, parlay_quote_verified=False,
+               joint_settlement_basis=None):
     """Analyze a research slip; never label it as a certified prediction.
 
     Each leg needs a stable event_id, market_type, selection, American odds,
@@ -162,10 +164,15 @@ def audit_slip(legs, quoted_parlay_odds=None, joint_probability=None,
         combined_break_even = round(break_even_probability(quoted_parlay_odds), 6)
         if parlay_quote_verified is not True:
             blockers.append("parlay_checkout_quote_unverified")
+    joint_review = review_joint_claim(
+        legs, joint_probability, joint_verified=joint_probability_verified,
+        settlement_basis=joint_settlement_basis)
+    blockers.extend(joint_review["reasons"])
     if joint_probability is None or joint_probability_verified is not True:
         blockers.append("validated_joint_probability_missing")
         combined_ev = None
-    elif quoted_parlay_odds is None or parlay_quote_verified is not True:
+    elif (quoted_parlay_odds is None or parlay_quote_verified is not True
+          or joint_review["reasons"]):
         combined_ev = None
     else:
         combined_ev = round(float(joint_probability) *
@@ -187,6 +194,7 @@ def audit_slip(legs, quoted_parlay_odds=None, joint_probability=None,
         "same_player_prop_groups": repeated_players,
         "leg_numbers_with_prior_PASS_HOLD_REJECT": previously_rejected,
         "ticket_structural_risk_flags": risk_flags,
+        "joint_probability_coherence_review": joint_review,
         "combined_quote_break_even_probability": combined_break_even,
         "combined_model_ev_per_unit_if_verified": combined_ev,
         "blockers": blockers,
