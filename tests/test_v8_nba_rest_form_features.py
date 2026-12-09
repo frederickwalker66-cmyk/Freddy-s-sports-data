@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from historical_outcomes import normalize_game, scoreboard_url
-from v8_nba_rest_form_features import build_features, FEATURE_VERSION
+from v8_nba_rest_form_features import build_features, FEATURE_VERSION, _opponent_adjusted_window
 
 NY = ZoneInfo("America/New_York")
 ASOF = datetime(2026, 11, 13, 16, 0, tzinfo=NY).astimezone(timezone.utc)
@@ -85,6 +85,44 @@ class NBARecentFormTests(unittest.TestCase):
             build_features([result(10), result(10)], [matchup()], ASOF)
         self.assertEqual(build_features([result(10)], [
             matchup(start=ASOF - timedelta(minutes=1))], ASOF), {})
+
+
+class OpponentAdjustedMarginTests(unittest.TestCase):
+    def test_missing_opponent_history_is_not_imputed(self):
+        context = build_features([result(10)], [matchup()], ASOF)["40000"]
+        feature = context["home"]["opponent_adjusted_last5"]
+        self.assertFalse(feature["complete_window"])
+        self.assertEqual(feature["available_adjusted_games"], 0)
+        self.assertIsNone(feature["average_opponent_adjusted_margin"])
+        self.assertFalse(context["opponent_adjusted_margin_applied_to_spread_probability"])
+
+    def test_adjustment_sign_and_future_score_exclusion(self):
+        focal = ASOF - timedelta(days=2)
+        history = [{"started": focal - timedelta(days=d),
+                    "event_id": str(d), "margin": 8}
+                   for d in (2, 3, 4, 5, 6)]
+        game = {"started": focal, "event_id": "focal", "margin": 3,
+                "opponent_id": "opponent"}
+        future_or_immature = [
+            {"started": focal, "event_id": "focal", "margin": -3},
+            {"started": focal - timedelta(hours=47), "event_id": "immature", "margin": 100},
+            {"started": focal + timedelta(hours=1), "event_id": "future", "margin": 100}]
+        out = _opponent_adjusted_window([game], {"opponent": history + future_or_immature}, 1)
+        self.assertTrue(out["complete_window"])
+        self.assertEqual(out["average_opponent_adjusted_margin"], 11)
+        self.assertEqual(set(out["source_events"][0]["opponent_prior_event_ids"]),
+                         {"2", "3", "4", "5", "6"})
+
+    def test_incomplete_focal_window_returns_no_adjusted_average(self):
+        focal = ASOF - timedelta(days=2)
+        history = [{"started": focal - timedelta(days=d), "event_id": str(d),
+                    "margin": -4} for d in (2, 3, 4, 5, 6)]
+        game = {"started": focal, "event_id": "focal", "margin": 10,
+                "opponent_id": "opponent"}
+        out = _opponent_adjusted_window([game], {"opponent": history}, 5)
+        self.assertEqual(out["available_adjusted_games"], 1)
+        self.assertFalse(out["complete_window"])
+        self.assertIsNone(out["average_opponent_adjusted_margin"])
 
 
 if __name__ == "__main__":
