@@ -158,3 +158,75 @@ class PrivateScorecardTests(unittest.TestCase):
             db.commit()
             with self.assertRaises(ValueError):
                 sync_private(db,[],[],forecast_key=FK,outcome_key=OK,now=NOW)
+
+
+class PrivateCalibrationBridgeTests(unittest.TestCase):
+    RK = b"r"*32
+
+    def setUp(self):
+        from v9_durable_market_ledger import market_id, receipt_hash
+        self.db = sqlite3.connect(":memory:")
+        self.addCleanup(self.db.close)
+        init_market_tables(self.db)
+        e = forecast("combo", "over", 34.5, ["PTS","REB","AST"])
+        e["model_id"] = "challenger-001-nba-combo-test"
+        self.f = sign(e, FK)
+        self.fid = append_forecast(self.db, self.f, forecast_key=FK, now=NOW)
+        self.g = sign(result(self.fid), OK)
+        grade_forecast(self.db, self.fid, self.g, forecast_key=FK, outcome_key=OK, now=NOW)
+        from v9_private_calibration_bridge import REVIEW_FLAGS
+        self.r = dict(review_type="native_challenger_oos_market_review_v1",
+                      forecast_id=self.fid, verifier_id="separate-reviewer",
+                      forecast_receipt_sha256=receipt_hash(self.f),
+                      outcome_receipt_sha256=receipt_hash(self.g),
+                      model_artifact_sha256=e["model_artifact_sha256"],
+                      probability_source="native_challenger_model",
+                      attested_utc="2026-01-03T21:00:00Z",
+                      **{k: True for k in REVIEW_FLAGS})
+
+    def review(self, rows=None, key=None):
+        from v9_private_calibration_bridge import review_rows
+        return review_rows(self.db, [sign(self.r, self.RK)] if rows is None else rows,
+                           forecast_key=FK, outcome_key=OK,
+                           review_key=self.RK if key is None else key, now=NOW)
+
+    def test_exact_scope_and_late_review_time(self):
+        rows, excluded = self.review()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["market_identity"]["line"], 34.5)
+        self.assertEqual(rows[0]["market_identity"]["stats"], ["PTS","REB","AST"])
+        self.assertEqual(rows[0]["outcome_verified_at_utc"], self.r["attested_utc"])
+        self.assertEqual(excluded["push_void"], 0)
+
+    def test_unreviewed_and_single_row_cannot_fit(self):
+        from v9_private_calibration_bridge import fit_reviewed_private
+        for reviews in ([], [sign(self.r, self.RK)]):
+            report, artifacts = fit_reviewed_private(self.db, reviews, forecast_key=FK,
+                outcome_key=OK, review_key=self.RK, now=NOW)
+            self.assertFalse(artifacts)
+            self.assertFalse(report["training_promotion"])
+
+    def test_wrong_receipt_or_early_review_rejected(self):
+        self.r["forecast_receipt_sha256"] = "a"*64
+        with self.assertRaises(ValueError):
+            self.review()
+        from v9_durable_market_ledger import receipt_hash
+        self.r["forecast_receipt_sha256"] = receipt_hash(self.f)
+        self.r["attested_utc"] = "2026-01-02T12:00:00Z"
+        with self.assertRaises(ValueError):
+            self.review()
+
+    def test_same_key_or_reviewer_rejected(self):
+        with self.assertRaises(ValueError):
+            self.review(key=FK)
+        self.r["verifier_id"] = "forecast-test"
+        with self.assertRaises(ValueError):
+            self.review()
+
+    def test_missing_oos_flag_or_duplicate_review_rejected(self):
+        self.r["model_training_excludes_holdout"] = False
+        with self.assertRaises(ValueError):
+            self.review()
+        self.r["model_training_excludes_holdout"] = True
+        with self.assertRaises(ValueError):
+            self.review([sign(self.r,self.RK), sign(self.r,self.RK)])

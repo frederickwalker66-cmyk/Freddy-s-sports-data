@@ -80,3 +80,69 @@ def analyze_margin_overlap(legs):
             flags.add("moneyline_spread_only_seven_or_fewer_winning_margins")
     return {"margin_overlap_groups": outcomes, "margin_overlap_warning_codes": sorted(flags),
             "probability_estimated": False, "champion_001_modified": False}
+
+
+# Explicit NBA integer counting-stat markets. No inference from selection text.
+_PROP_COMPONENTS = {
+    "pts": {"pts"}, "points": {"pts"}, "reb": {"reb"}, "rebounds": {"reb"},
+    "ast": {"ast"}, "assists": {"ast"},
+    "pra": {"pts", "reb", "ast"}, "points+rebounds+assists": {"pts", "reb", "ast"},
+    "pr": {"pts", "reb"}, "points+rebounds": {"pts", "reb"},
+    "pa": {"pts", "ast"}, "points+assists": {"pts", "ast"},
+    "ra": {"reb", "ast"}, "rebounds+assists": {"reb", "ast"},
+}
+
+
+def analyze_player_prop_overlap(legs):
+    """Show necessary joint-win constraints, not probabilities or forecasts.
+
+    Requires explicit league, event, player, stat, direction and numeric line.
+    Only supported nonnegative integer counting stats are compared.
+    Unknown metadata is reported, never parsed from free-text selections.
+    """
+    groups = defaultdict(list)
+    for n, leg in enumerate(legs, 1):
+        if leg.get("league") != "nba" or leg.get("market") != "player_prop":
+            continue
+        event, player = leg.get("event_id"), leg.get("player_name")
+        if isinstance(event, str) and event.strip() and isinstance(player, str) and player.strip():
+            groups[(event, player.strip().casefold())].append((n, leg))
+    rows, flags = [], set()
+    for (event, player), records in sorted(groups.items()):
+        if len(records) < 2:
+            continue
+        parsed = []
+        for n, leg in records:
+            stat = leg.get("prop_stat")
+            direction = leg.get("direction")
+            line = leg.get("line")
+            components = _PROP_COMPONENTS.get(stat.strip().lower().replace(" ", "")) if isinstance(stat, str) else None
+            if (not components or not isinstance(direction, str) or
+                    direction.strip().lower() not in ("over", "under") or
+                    type(line) not in (int, float) or not isfinite(line) or line < 0):
+                flags.add("nba_joint_prop_metadata_missing_or_unsupported")
+                continue
+            direction = direction.strip().lower()
+            bound = floor(line) + 1 if direction == "over" else ceil(line) - 1
+            parsed.append((n, components, direction, bound))
+        for n, over, direction, minimum in parsed:
+            if direction != "over":
+                continue
+            for m, under, other_direction, maximum in parsed:
+                if other_direction != "under":
+                    continue
+                if over <= under and minimum > maximum:
+                    rows.append({"event_id": event, "player_name_as_supplied_casefold": player,
+                                 "leg_numbers": [n, m], "status": "NO_JOINT_WIN",
+                                 "over_minimum": minimum, "under_maximum": maximum})
+                    flags.add("nba_joint_prop_win_mathematically_impossible")
+                elif under < over:
+                    remaining = max(0, minimum - maximum)
+                    rows.append({"event_id": event, "player_name_as_supplied_casefold": player,
+                                 "leg_numbers": [n, m], "status": "NECESSARY_REMAINING_STAT_MINIMUM",
+                                 "remaining_components": sorted(over - under),
+                                 "minimum_remaining_total": remaining,
+                                 "over_minimum": minimum, "under_maximum": maximum})
+                    flags.add("nba_joint_prop_component_constraint_requires_review")
+    return {"groups": rows, "warning_codes": sorted(flags), "probability_estimated": False,
+            "champion_001_modified": False}

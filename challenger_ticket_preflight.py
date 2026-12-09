@@ -5,7 +5,8 @@ injuries/odds, place wagers, or modify Champion-001. Missing evidence fails clos
 """
 from collections import Counter, defaultdict
 from math import isfinite
-from ticket_outcome_geometry import analyze_margin_overlap
+from challenger_joint_parlay import review_joint_claim
+from ticket_outcome_geometry import analyze_margin_overlap, analyze_player_prop_overlap
 
 
 VALID_RESULTS = {"win", "loss", "push", "void", "pending"}
@@ -26,7 +27,8 @@ def net_win_per_unit(american_odds):
 
 
 def audit_slip(legs, quoted_parlay_odds=None, joint_probability=None,
-               joint_probability_verified=False, parlay_quote_verified=False):
+               joint_probability_verified=False, parlay_quote_verified=False,
+               joint_settlement_basis=None):
     """Analyze a research slip; never label it as a certified prediction.
 
     Each leg needs a stable event_id, market_type, selection, American odds,
@@ -133,6 +135,13 @@ def audit_slip(legs, quoted_parlay_odds=None, joint_probability=None,
          "team_side": leg.get("team_side")}
         for leg in legs
     ])
+    prop_diagnostic = analyze_player_prop_overlap([
+        {"league": leg.get("league"), "event_id": leg.get("event_id"),
+         "market": "player_prop" if leg.get("is_player_prop") is True else leg.get("market_type"),
+         "player_name": leg.get("player_name"), "prop_stat": leg.get("prop_stat"),
+         "direction": leg.get("direction"), "line": leg.get("line")}
+        for leg in legs
+    ])
     shared_events = sorted(k for k, v in event_counts.items() if v > 1)
     repeated_players = [
         {"event_id": event, "player_name_as_supplied_casefold": player,
@@ -153,6 +162,7 @@ def audit_slip(legs, quoted_parlay_odds=None, joint_probability=None,
         risk_flags.append("previously_passed_or_held_leg_included")
     blockers = list(risk_flags)
     blockers.extend(margin_diagnostic["margin_overlap_warning_codes"])
+    blockers.extend(prop_diagnostic["warning_codes"])
     if shared_events and not (joint_probability is not None and joint_probability_verified is True):
         blockers.append("shared_event_exposure_requires_joint_model")
     if quoted_parlay_odds is None:
@@ -162,10 +172,15 @@ def audit_slip(legs, quoted_parlay_odds=None, joint_probability=None,
         combined_break_even = round(break_even_probability(quoted_parlay_odds), 6)
         if parlay_quote_verified is not True:
             blockers.append("parlay_checkout_quote_unverified")
+    joint_review = review_joint_claim(
+        legs, joint_probability, joint_verified=joint_probability_verified,
+        settlement_basis=joint_settlement_basis)
+    blockers.extend(joint_review["reasons"])
     if joint_probability is None or joint_probability_verified is not True:
         blockers.append("validated_joint_probability_missing")
         combined_ev = None
-    elif quoted_parlay_odds is None or parlay_quote_verified is not True:
+    elif (quoted_parlay_odds is None or parlay_quote_verified is not True
+          or joint_review["reasons"]):
         combined_ev = None
     else:
         combined_ev = round(float(joint_probability) *
@@ -185,8 +200,11 @@ def audit_slip(legs, quoted_parlay_odds=None, joint_probability=None,
         "same_event_ids": shared_events,
         "same_event_moneyline_spread_margin_review": margin_diagnostic["margin_overlap_groups"],
         "same_player_prop_groups": repeated_players,
+        "same_player_component_constraints": prop_diagnostic["groups"],
+        "same_player_component_warning_codes": prop_diagnostic["warning_codes"],
         "leg_numbers_with_prior_PASS_HOLD_REJECT": previously_rejected,
         "ticket_structural_risk_flags": risk_flags,
+        "joint_probability_coherence_review": joint_review,
         "combined_quote_break_even_probability": combined_break_even,
         "combined_model_ev_per_unit_if_verified": combined_ev,
         "blockers": blockers,
