@@ -62,6 +62,8 @@ on:
       - '.github/workflows/challenger-prospective-pregame.yml'
   pull_request:
     paths:
+      - 'research/nba_vault_training_review.py'
+      - 'tests/test_nba_vault_training_review.py'
       - 'challenger_multisport_native_capture.py'
       - 'tests/test_challenger_multisport_native_capture.py'
       - 'challenger_native_pregame_capture.py'
