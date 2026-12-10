@@ -17,6 +17,8 @@ on:
     paths:
       - 'challenger_prospective_pregame.py'
       - 'historical_outcomes.py'
+      - 'challenger_nba_prior_bytes_audit.py'
+      - 'tests/test_challenger_nba_prior_bytes_audit.py'
       - 'challenger_all_sports_feature_lineage.py'
       - 'independent_schedule_review.py'
       - 'challenger_all_sports_schedule_coverage.py'
@@ -68,6 +70,8 @@ on:
       - 'tests/test_v8_native_capture_readiness.py'
       - 'challenger_prospective_pregame.py'
       - 'historical_outcomes.py'
+      - 'challenger_nba_prior_bytes_audit.py'
+      - 'tests/test_challenger_nba_prior_bytes_audit.py'
       - 'challenger_all_sports_feature_lineage.py'
       - 'independent_schedule_review.py'
       - 'challenger_all_sports_schedule_coverage.py'
@@ -166,6 +170,8 @@ jobs:
           if [[ -n "$sharp" ]]; then args+=(--sharp-jsonl "$sharp"); fi
           if [[ -n "$official" ]]; then args+=(--official-report "$official"); fi
           python challenger_prospective_pregame.py "${args[@]}"
+      - name: Verify NBA prior scores and pregame form from original response bytes
+        run: python challenger_nba_prior_bytes_audit.py --capture-dir prospective_pregame
       - name: Reconstruct source-timestamped team-form lineage for all eight sports (research only)
         shell: bash
         run: |
