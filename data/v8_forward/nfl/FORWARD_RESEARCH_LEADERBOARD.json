@@ -6,8 +6,8 @@
   "certified_champion_001_shadows": 0,
   "certified_positive_ev_bets": 0,
   "champion_001_modified": false,
-  "generated_at_utc": "2026-12-09T05:06:51.211336+00:00",
-  "graded_research_games": 57,
+  "generated_at_utc": "2026-12-10T05:12:44.377861+00:00",
+  "graded_research_games": 58,
   "last_synchronization": {
     "due_forecast_rows_checked": 1,
     "later_repeated_forecasts_ignored": 73,
@@ -15,12 +15,12 @@
     "new_NFL_ties_excluded_from_binary_grading": 0,
     "new_conflicting_event_ids_quarantined": 0,
     "new_original_forecasts": 0,
-    "original_source_receipt_files_saved": 11
+    "original_source_receipt_files_saved": 0
   },
   "matured_date_queries_deferred_due_to_budget": 0,
   "original_game_identity_conflicts_quarantined": 0,
   "original_saved_forecasts": 73,
-  "pending_48h": 16,
+  "pending_48h": 15,
   "published_NFL_ties_excluded": 0,
   "research_model_scorecards_including_insufficient_samples": [
     {
@@ -28,11 +28,11 @@
       "market_betting_ready": false,
       "model": "v8-nfl-elo-forward-v0-k18-ha45",
       "model_independently_calibrated": false,
-      "original_forward_ESPN_games_graded": 57,
+      "original_forward_ESPN_games_graded": 58,
       "rank_eligible_after_50": true,
-      "research_Brier": 0.23720404,
-      "research_direction_accuracy": 0.578947,
-      "research_log_loss": 0.66694409
+      "research_Brier": 0.23595743,
+      "research_direction_accuracy": 0.586207,
+      "research_log_loss": 0.664428
     }
   ],
   "research_ranked_models_after_50": [
@@ -41,11 +41,11 @@
       "market_betting_ready": false,
       "model": "v8-nfl-elo-forward-v0-k18-ha45",
       "model_independently_calibrated": false,
-      "original_forward_ESPN_games_graded": 57,
+      "original_forward_ESPN_games_graded": 58,
       "rank_eligible_after_50": true,
-      "research_Brier": 0.23720404,
-      "research_direction_accuracy": 0.578947,
-      "research_log_loss": 0.66694409
+      "research_Brier": 0.23595743,
+      "research_direction_accuracy": 0.586207,
+      "research_log_loss": 0.664428
     }
   ],
   "source_research_receipts": {
