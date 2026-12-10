@@ -127,8 +127,65 @@ def parse_original_finals(raw, required_day):
     return result
 
 
+def public_games_url(day):
+    if (not isinstance(day, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day)
+            or datetime.fromisoformat(day).date().isoformat() != day):
+        raise ValueError("invalid_requested_nba_date")
+    return "https://www.nba.com/games?date=" + day
+
+
+def download_public_games_page(day):
+    url = public_games_url(day)
+    req = Request(url, headers={"Accept": "text/html", "User-Agent": "Mozilla/5.0"})
+    with urlopen(req, timeout=8) as response:
+        if response.geturl() != url:
+            raise ValueError("noncanonical_nba_games_response_url")
+        raw = response.read(MAX_SOURCE_BYTES + 1)
+    if len(raw) > MAX_SOURCE_BYTES:
+        raise ValueError("oversized_nba_original_response")
+    return raw
+
+
+def parse_public_games_finals(raw, day):
+    """Read the public NBA.com date page payload, retaining original HTML."""
+    public_games_url(day)
+    if not isinstance(raw, bytes) or not 0 < len(raw) <= MAX_SOURCE_BYTES:
+        raise ValueError("missing_bounded_original_html_bytes")
+    scripts = re.findall(
+        rb'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', raw, re.S)
+    if len(scripts) != 1:
+        raise ValueError("missing_unambiguous_nba_page_data")
+    doc = json.loads(scripts[0])
+    page = doc["props"]["pageProps"]
+    if (doc["page"] != "/games" or doc["query"].get("date") != day
+            or page["selectedDate"] != day or page["hasError"] is not False):
+        raise ValueError("wrong_nba_public_games_date_or_source_error")
+    games = [card["cardData"] for module in page["gameCardFeed"]["modules"]
+             for card in module["cards"] if card.get("cardData", {}).get("leagueId") == "00"]
+    if not 0 < len(games) <= 25:
+        raise ValueError("invalid_public_nba_game_count")
+    # Reuse the existing identity, timestamp, NBA team ID, and score validator.
+    # The adapter only changes the transport shape; its output is not archived.
+    names = {str(val): name for name, val in CANONICAL_IDS.items()}
+    converted = []
+    for game in games:
+        status = game["gameStatus"]
+        if status in (3, "3") and not str(game["gameStatusText"]).startswith("Final"):
+            raise ValueError("nba_public_final_status_disagreement")
+        item = {"gameId": game["gameId"], "gameStatus": status,
+                "gameTimeUTC": game["gameTimeUtc"]}
+        for side in ("homeTeam", "awayTeam"):
+            team = game[side]
+            team_id = team["teamId"]
+            item[side] = {"teamId": team_id, "teamCity": names[str(team_id)],
+                          "teamName": "", "score": team["score"]}
+        converted.append(item)
+    return parse_original_finals(json.dumps({"scoreboard": {
+        "leagueId": "00", "gameDate": day, "games": converted}}).encode(), day)
+
+
 def review(candidates, primary, now, fetcher=None,
-           max_days=MAX_DAYS, archive_dir=None, attempted_days=None):
+           max_days=MAX_DAYS, archive_dir=None, attempted_days=None, public_fetcher=None):
     if (not isinstance(now, datetime) or now.tzinfo is None
             or not isinstance(candidates, list) or not isinstance(primary, list)
             or type(max_days) is not int or not 1 <= max_days <= 6):
@@ -136,6 +193,8 @@ def review(candidates, primary, now, fetcher=None,
     now = now.astimezone(timezone.utc)
     if fetcher is None:
         fetcher = download_original_scoreboard
+        if public_fetcher is None:
+            public_fetcher = download_public_games_page
     primary_ids = {}
     for p in primary:
         if (not isinstance(p, dict)
@@ -180,17 +239,22 @@ def review(candidates, primary, now, fetcher=None,
         groups[day].append(c)
     if seen != set(primary_ids):
         raise ValueError("primary_nba_result_candidate_count_mismatch")
+    def parse(raw, day, fmt):
+        return (parse_public_games_finals if fmt == "html" else parse_original_finals)(raw, day)
+
     cached = {}
     for day in groups:
-        p = Path(archive_dir) / (day + ".json") if archive_dir else None
-        if p is not None and p.is_file() and not p.is_symlink():
-            try:
-                raw = p.read_bytes()
-                games = parse_original_finals(raw, day)
-                if games and all(g["status"] == "official_final" for g in games):
-                    cached[day] = raw
-            except (OSError, ValueError, TypeError, KeyError, OverflowError):
-                pass
+        for fmt in ("json", "html"):
+            p = Path(archive_dir) / (day + "." + fmt) if archive_dir else None
+            if p is not None and p.is_file() and not p.is_symlink():
+                try:
+                    raw = p.read_bytes()
+                    games = parse(raw, day, fmt)
+                    if games and all(g["status"] == "official_final" for g in games):
+                        cached[day] = (raw, fmt)
+                        break
+                except (OSError, ValueError, TypeError, KeyError, OverflowError, AttributeError):
+                    pass
     attempted_days = set(attempted_days or [])
     days = sorted((d for d in groups if d not in cached),
                   key=lambda d: (d in attempted_days, -datetime.fromisoformat(d).toordinal()))[:max_days]
@@ -199,20 +263,32 @@ def review(candidates, primary, now, fetcher=None,
     errors = {}
     games_by_day = {}
     for day in review_days:
-        url = stats_scoreboard_url(day)
         try:
-            raw = cached[day] if day in cached else fetcher(url)
-            games = parse_original_finals(raw, day)
+            fmt = "json"
+            if day in cached:
+                raw, fmt = cached[day]
+                games = parse(raw, day, fmt)
+            else:
+                try:
+                    raw = fetcher(stats_scoreboard_url(day))
+                    games = parse(raw, day, fmt)
+                    if not games and public_fetcher is not None:
+                        raise ValueError("nba_date_scoped_json_board_empty")
+                except (OSError, ValueError, TypeError, KeyError, OverflowError, AttributeError):
+                    if public_fetcher is None:
+                        raise
+                    fmt = "html"
+                    raw = public_fetcher(day)
+                    games = parse(raw, day, fmt)
             originals[day] = {
-                "raw": raw,
-                "url": url,
+                "raw": raw, "format": fmt,
+                "url": public_games_url(day) if fmt == "html" else stats_scoreboard_url(day),
                 "observed_at_utc": now.isoformat(),
                 "sha256": hashlib.sha256(raw).hexdigest(),
                 "game_count": len(games),
             }
             games_by_day[day] = games
-        except (OSError, ValueError, TypeError, KeyError, OverflowError,
-                json.JSONDecodeError) as exc:
+        except (OSError, ValueError, TypeError, KeyError, OverflowError, AttributeError) as exc:
             errors[day] = source_failure_label(exc)
             games_by_day[day] = []
 
@@ -255,7 +331,7 @@ def review(candidates, primary, now, fetcher=None,
                             "official_nba_start_utc":g["start_utc"].isoformat(),
                             "official_nba_score":verified_score,
                             "official_nba_source_url":originals[day]["url"],
-                            "official_nba_original_json_sha256_self_attested":
+                            "official_nba_original_" + originals[day]["format"] + "_sha256_self_attested":
                                 originals[day]["sha256"],
                             "crosscheck_status":RESEARCH_STATUS,
                             "daily_score_fallback_used":True,
@@ -294,6 +370,7 @@ def review(candidates, primary, now, fetcher=None,
         "candidate_days_not_requested_due_bounded_budget":max(0,len(groups)-len(review_days)),
         "original_source_sha256_by_day":{
             d:x["sha256"] for d,x in sorted(originals.items())},
+        "original_source_format_by_day": {d:x["format"] for d,x in sorted(originals.items())},
         "combined_second_source_score_agreements_research_only":
             counts["second_source_published_score_agreement"],
         "new_nba_original_daily_score_agreements_research_only":
@@ -342,7 +419,7 @@ def main(argv=None):
     original_dir=root/"nba_date_scoped_original_final_scoreboards"
     original_dir.mkdir(parents=True,exist_ok=True)
     for day,item in originals.items():
-        raw=original_dir/(day+".json")
+        raw=original_dir/(day+"."+item["format"])
         raw.write_bytes(item["raw"])
         if hashlib.sha256(raw.read_bytes()).hexdigest()!=item["sha256"]:
             raise ValueError("NBA_original_archive_write_integrity_mismatch")

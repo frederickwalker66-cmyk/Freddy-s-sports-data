@@ -13,7 +13,7 @@ from challenger_nba_official_final_crosscheck import (
     review_candidates, RESEARCH_STATUS,
 )
 from challenger_nba_published_daily_score_fallback import (
-    review, parse_original_finals, download_original_scoreboard, main,
+    review, parse_original_finals, parse_public_games_finals, download_original_scoreboard, main,
 )
 from test_challenger_nba_official_final_crosscheck import case, official, NOW
 
@@ -33,6 +33,15 @@ def payload(score=102, league="00", day="2026-10-30",
 
 def encoded(x):
     return json.dumps(x,separators=(",",":")).encode()
+
+
+def public_page(day="2026-10-30", score=102):
+    item = payload(score=score)["scoreboard"]["games"][0]
+    item.update(gameTimeUtc=item["gameTimeUTC"], gameStatusText="Final", leagueId="00")
+    data = {"page":"/games","query":{"date":day},"props":{"pageProps":{
+        "selectedDate":day,"hasError":False,"gameCardFeed":{"modules":[
+            {"cards":[{"cardData":item}]}]}}}}
+    return b'<script id="__NEXT_DATA__" type="application/json">' + encoded(data) + b'</script>'
 
 
 class OriginalDailyScoreFallbackTests(unittest.TestCase):
@@ -57,6 +66,37 @@ class OriginalDailyScoreFallbackTests(unittest.TestCase):
         self.assertEqual(report["certified_challenger_001_predictions"],0)
         self.assertFalse(report["champion_001_modified"])
         self.assertEqual(originals["2026-10-30"]["raw"],data)
+
+    def test_public_date_page_rescues_unavailable_scoreboard(self):
+        c, p = self.sources()
+        data = public_page()
+        def unavailable(url):
+            raise HTTPError(url, 403, "forbidden", None, None)
+        rows, report, originals = review(c, p, NOW, fetcher=unavailable, public_fetcher=lambda day: data)
+        self.assertEqual(rows[0]["crosscheck_status"], RESEARCH_STATUS)
+        self.assertEqual(rows[0]["official_nba_original_html_sha256_self_attested"],
+                         hashlib.sha256(data).hexdigest())
+        self.assertEqual(report["original_source_format_by_day"], {"2026-10-30":"html"})
+        self.assertEqual(originals["2026-10-30"]["raw"], data)
+        self.assertFalse(rows[0]["training_row_qualified"])
+        self.assertEqual(report["qualified_training_games"], 0)
+
+    def test_public_date_page_rejects_wrong_date_and_ambiguous_payload(self):
+        with self.assertRaises(ValueError):
+            parse_public_games_finals(public_page(day="2026-10-31"), "2026-10-30")
+        with self.assertRaises(ValueError):
+            parse_public_games_finals(public_page() * 2, "2026-10-30")
+
+    def test_reuses_original_html_without_refetching(self):
+        c, p = self.sources()
+        with TemporaryDirectory() as temp:
+            Path(temp, "2026-10-30.html").write_bytes(public_page())
+            def never(_):
+                self.fail("cached HTML must not be fetched again")
+            rows, report, _ = review(c, p, NOW, archive_dir=temp, fetcher=never, public_fetcher=never)
+            self.assertEqual(rows[0]["crosscheck_status"], RESEARCH_STATUS)
+            self.assertEqual(report["reused_archive_days"], ["2026-10-30"])
+            self.assertEqual(report["nba_daily_source_days_attempted"], 0)
 
     def test_official_access_denied_stays_unqualified(self):
         candidates,primary=self.sources()
