@@ -6,6 +6,7 @@ No sportsbook odds, player props or Champion-001 probabilities are generated.
 import argparse
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
+import hashlib
 import json
 from pathlib import Path
 import time
@@ -27,7 +28,7 @@ def scoreboard_url(league,day):
     sport,comp=LEAGUES[league]
     return BASE+sport+"/"+comp+"/scoreboard?"+urlencode({"dates":day.strftime("%Y%m%d"),"limit":500})
 
-def fetch_json(url):
+def fetch_json_original(url):
     req=Request(url,headers={"User-Agent":"FreddysPicks-HistoricalResearch/1.0","Accept":"application/json"})
     with urlopen(req,timeout=16) as resp:
         raw=resp.read(6_000_001)
@@ -35,7 +36,10 @@ def fetch_json(url):
     result=json.loads(raw)
     if not isinstance(result,dict) or not isinstance(result.get("events"),list): raise ValueError("invalid ESPN scoreboard shape")
     if len(result["events"])>=500: raise ValueError("scoreboard response may be truncated")
-    return result
+    return result, raw
+
+def fetch_json(url):
+    return fetch_json_original(url)[0]
 
 def parse_time(value):
     if not isinstance(value,str): raise ValueError("missing game time")
@@ -105,7 +109,8 @@ def normalize_game(game,league,source_url,now):
         "champion_001_modified":False,
     }
 
-def collect(leagues,days,end_date,fetcher=fetch_json,clock=None,pause_seconds=0.12):
+def collect(leagues,days,end_date,fetcher=fetch_json,clock=None,pause_seconds=0.12,
+            *, nba_original_dir=None, original_fetcher=fetch_json_original):
     # The scan-start clock is not a receipt timestamp. Each HTTP response must
     # be stamped *after* its bytes have actually arrived, for every league.
     receipt_clock=clock or (lambda:datetime.now(timezone.utc))
@@ -115,6 +120,7 @@ def collect(leagues,days,end_date,fetcher=fetch_json,clock=None,pause_seconds=0.
     if any(l not in LEAGUES for l in leagues) or len(set(leagues))!=len(leagues): raise ValueError("invalid/duplicate leagues")
     if end_date>now.astimezone(ZoneInfo("America/New_York")).date(): raise ValueError("future end date not allowed")
     rows,seen=[],set()
+    original_receipts = []
     stats={league:{"days_attempted":0,"days_ok":0,"days_failed":0,"completed_games":0,"draws":0,"error_types":{}} for league in leagues}
     for league in leagues:
         errors=Counter()
@@ -123,13 +129,29 @@ def collect(leagues,days,end_date,fetcher=fetch_json,clock=None,pause_seconds=0.
             url=scoreboard_url(league,day)
             stats[league]["days_attempted"]+=1
             try:
-                payload=fetcher(url)
+                capture_original = nba_original_dir is not None and league == "nba"
+                if capture_original:
+                    payload, raw = original_fetcher(url)
+                else:
+                    payload = fetcher(url)
                 observed_at=receipt_clock()
                 if (observed_at.tzinfo is None or observed_at < now):
                     raise ValueError("invalid source response receipt clock")
                 observed_at=observed_at.astimezone(timezone.utc)
                 if not isinstance(payload,dict) or not isinstance(payload.get("events"),list): raise ValueError("invalid events")
                 if len(payload["events"])>=500: raise ValueError("possibly truncated")
+                if capture_original:
+                    if not isinstance(raw, bytes) or not 1 <= len(raw) <= 6_000_000 or json.loads(raw) != payload:
+                        raise ValueError("historical scoreboard bytes do not reproduce parsed payload")
+                    directory = Path(nba_original_dir)
+                    directory.mkdir(parents=True, exist_ok=True)
+                    filename = day.isoformat() + ".json"
+                    (directory / filename).write_bytes(raw)
+                    original_receipts.append({
+                        "date_et": day.isoformat(), "filename": filename,
+                        "source_url": url, "observed_at_utc": observed_at.isoformat(),
+                        "sha256": hashlib.sha256(raw).hexdigest(), "size_bytes": len(raw),
+                    })
                 stats[league]["days_ok"]+=1
                 for game in payload["events"]:
                     # Never misrepresent the request start as the time this
@@ -161,6 +183,8 @@ def collect(leagues,days,end_date,fetcher=fetch_json,clock=None,pause_seconds=0.
         "champion_001_modified":False,
         "warning":"These are ESPN-published score records, not complete league history, independent adjudication, historical pregame features, or bookmaker settlement. Soccer draw and extra-time definitions remain unverified. Failed/missing days are explicitly incomplete."
     }
+    if nba_original_dir is not None:
+        summary["nba_original_scoreboard_receipts"] = original_receipts
     return rows,summary
 
 def main(argv=None):
