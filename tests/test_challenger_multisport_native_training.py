@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from challenger_multisport_native_capture import CAPTURE_LEAGUES, MARKETS, SCOPE, SIDES, check_model
-from challenger_multisport_native_training import ROW_TYPE, main, train, make_fit
+from challenger_multisport_native_training import ROW_TYPE, main, train, make_fit, choose_strength
 
 NOW = datetime(2027, 7, 1, tzinfo=timezone.utc)
 
@@ -53,6 +53,8 @@ class MultisportNativeTrainingTests(unittest.TestCase):
                 self.assertEqual(report["certified_positive_ev_bets"], 0)
                 self.assertFalse(report["champion_001_modified"])
                 self.assertIsNotNone(check_model(models[league], league, NOW))
+                self.assertEqual(len(report["by_league"][league]["training_only_model_selection"]["folds"]), 3)
+                self.assertFalse(report["by_league"][league]["same_holdout_incumbent_comparison"]["holdout_used_for_setting_selection"])
                 self.assertEqual(report["by_league"][league]["status"],
                                  "fitted_research_only_not_certified")
 
@@ -74,6 +76,31 @@ class MultisportNativeTrainingTests(unittest.TestCase):
                                     artifact["untouched_holdout_evidence_sha256"])
                 self.assertTrue(report["no_holdout_refit"])
                 self.assertTrue(report["holdout_metrics_apply_to_saved_training_only_fit"])
+
+    def test_holdout_change_does_not_retune_and_regression_is_withheld(self):
+        rows = records("nfl")
+        first, old_models = train(rows, now=NOW)
+        self.assertIn("nfl", old_models)
+        tuned = first["by_league"]["nfl"]["training_only_model_selection"]
+        self.assertEqual(tuned["selected_C"], 4.0)
+        for row in rows[240:]:
+            row["outcome"] = "away" if row["outcome"] == "home" else "home"
+        second, new_models = train(rows, now=NOW)
+        self.assertEqual(second["by_league"]["nfl"]["training_only_model_selection"], tuned)
+        self.assertEqual(second["by_league"]["nfl"]["status"], "blocked_holdout_regression_vs_incumbent")
+        self.assertNotIn("nfl", new_models)
+
+    def test_tuning_blocks_unsettled_inputs_and_respects_draw_class(self):
+        rows = records("mls", 240)
+        tuning = choose_strength(rows, ["pregame_team_strength"], "mls")
+        self.assertEqual(len(tuning["folds"]), 3)
+        for fold in tuning["folds"]:
+            self.assertLessEqual(fold["latest_training_outcome_utc"],
+                                 fold["earliest_test_snapshot_utc"])
+        no_draw = [r for r in rows if r["outcome"] != "draw"]
+        tuning = choose_strength(no_draw, ["pregame_team_strength"], "mls")
+        self.assertEqual(tuning["selected_C"], 1.0)
+        self.assertEqual(tuning["folds"], [])
 
     def test_empty_data_fails_closed(self):
         report, models = train([], now=NOW)

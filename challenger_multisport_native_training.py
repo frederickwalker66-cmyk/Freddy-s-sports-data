@@ -24,6 +24,10 @@ from challenger_multisport_native_capture import (CAPTURE_LEAGUES, BINARY,
 from challenger_prospective_outcome_validation import instant
 
 MIN_TRAIN, MIN_HOLDOUT = 200, 50
+BASELINE_C = 1.0
+C_GRID = (0.25, BASELINE_C, 4.0)
+MIN_INNER_TRAIN, MIN_INNER_TEST = 60, 20
+MIN_LOG_LOSS_GAIN = 0.002
 ROW_TYPE = "challenger_reviewed_pregame_game_evidence_v1"
 REQUIRED_REVIEWS = ("independent_feature_asof_review", "independent_outcome_review",
                     "market_settlement_rules_verified")
@@ -73,13 +77,13 @@ def validate_row(row, now):
     return league
 
 
-def make_fit(rows, names, league):
+def _fit_variant(rows, names, league, strength):
     """Fit sklearn logistic regression; return scorer-compatible immutable metadata."""
     X = np.array([[float(row["features"][n]) for n in names] for row in rows])
     y = np.array([row["outcome"] for row in rows])
     scaler = StandardScaler().fit(X)
     scaled = scaler.transform(X)
-    clf = LogisticRegression(max_iter=1000, solver="lbfgs", C=1.0).fit(scaled, y)
+    clf = LogisticRegression(max_iter=1000, solver="lbfgs", C=strength).fit(scaled, y)
     if set(clf.classes_) != set(SIDES[league]):
         raise ValueError("insufficient_outcome_class_coverage")
     model = {"feature_names": names, "feature_means": scaler.mean_.tolist(),
@@ -93,6 +97,12 @@ def make_fit(rows, names, league):
             str(label): [float(clf.intercept_[i])] + clf.coef_[i].tolist()
             for i, label in enumerate(clf.classes_)}
     return model
+
+
+def make_fit(rows, names, league, strength=BASELINE_C):
+    if type(strength) not in (float, int) or strength not in C_GRID:
+        raise ValueError("unsupported_regularization_strength")
+    return _fit_variant(rows, names, league, strength)
 
 
 def metrics(model, rows, league, training):
@@ -113,6 +123,56 @@ def metrics(model, rows, league, training):
             "prior_log_loss": round(total_prior_loss / count, 6),
             "brier_improves_prior": total_brier < total_prior_brier,
             "log_loss_improves_prior": total_loss < total_prior_loss}
+
+
+def choose_strength(training, names, league):
+    """Bounded settings search using only settled earlier games within one league."""
+    day = lambda r: instant(r["start_utc"]).date()
+    days = sorted({day(r) for r in training})
+    result = {"protocol": "three_rolling_training_only_blocks_v1",
+              "incumbent_C": BASELINE_C, "selected_C": BASELINE_C,
+              "candidate_C": list(C_GRID), "folds": [],
+              "status": "unchanged_insufficient_training_only_folds"}
+    if len(days) < 6:
+        return result
+    blocks = (len(days)//2, len(days)*2//3, len(days)*5//6, len(days))
+    expected = set(SIDES[league])
+    for lo, hi in zip(blocks, blocks[1:]):
+        active = set(days[lo:hi])
+        testing = [r for r in training if day(r) in active]
+        if len(testing) < MIN_INNER_TEST or {r["outcome"] for r in testing} != expected:
+            continue
+        cutoff = min(instant(r["snapshot_utc"]) for r in testing)
+        earlier = [r for r in training if day(r) < days[lo]
+                   and instant(r["outcome_verified_at_utc"]) <= cutoff]
+        if len(earlier) < MIN_INNER_TRAIN or {r["outcome"] for r in earlier} != expected:
+            continue
+        score = {str(c): metrics(_fit_variant(earlier, names, league, c), testing, league, earlier)
+                 for c in C_GRID}
+        result["folds"].append({"first_test_day_utc": days[lo].isoformat(),
+                                "last_test_day_utc": days[hi-1].isoformat(),
+                                "inner_training_games": len(earlier), "inner_test_games": len(testing),
+                                "earliest_test_snapshot_utc": cutoff.isoformat(),
+                                "latest_training_outcome_utc": max(
+                                    instant(r["outcome_verified_at_utc"]) for r in earlier).isoformat(),
+                                "scores": score})
+    if len(result["folds"]) != 3:
+        return result
+    result["status"] = "unchanged_no_consistent_training_only_gain"
+    contenders = []
+    for c in C_GRID:
+        if c == BASELINE_C:
+            continue
+        gain = {k: [f["scores"][str(BASELINE_C)][k] - f["scores"][str(c)][k]
+                    for f in result["folds"]] for k in ("brier", "log_loss")}
+        if (all(x > 0 for x in gain["log_loss"]) and sum(x > 0 for x in gain["brier"]) >= 2
+                and math.fsum(gain["brier"]) > 0
+                and math.fsum(gain["log_loss"])/3 >= MIN_LOG_LOSS_GAIN):
+            contenders.append((math.fsum(gain["log_loss"]), c))
+    if contenders:
+        result["selected_C"] = max(contenders)[1]
+        result["status"] = "selected_consistent_training_only_gain"
+    return result
 
 
 def train(rows, now=None, min_train=MIN_TRAIN, min_holdout=MIN_HOLDOUT):
@@ -153,9 +213,23 @@ def train(rows, now=None, min_train=MIN_TRAIN, min_holdout=MIN_HOLDOUT):
         if any(sorted(r["features"]) != names for r in games):
             report["status"] = "blocked_feature_schema_drift"
             continue
-        preliminary = make_fit(training, names, league)
+        tuning = choose_strength(training, names, league)
+        strength = tuning["selected_C"]
+        preliminary = make_fit(training, names, league, strength=strength)
         score = metrics(preliminary, holdout, league, training)
         report["heldout_pre_refit_metrics"] = score
+        report["training_only_model_selection"] = tuning
+        incumbent = (score if strength == BASELINE_C else
+                     metrics(_fit_variant(training, names, league, BASELINE_C), holdout, league, training))
+        # A validation failure withholds the candidate. Never use these results
+        # to switch to a different setting or fit the holdout.
+        regressions = [k for k in ("brier", "log_loss") if score[k] > incumbent[k]]
+        report["same_holdout_incumbent_comparison"] = {
+            "incumbent": incumbent, "selected": score, "regressed_metrics": regressions,
+            "holdout_used_for_setting_selection": False}
+        if regressions:
+            report["status"] = "blocked_holdout_regression_vs_incumbent"
+            continue
         if not score["brier_improves_prior"] or not score["log_loss_improves_prior"]:
             report["status"] = "blocked_no_out_of_sample_improvement"
             continue
@@ -176,6 +250,8 @@ def train(rows, now=None, min_train=MIN_TRAIN, min_holdout=MIN_HOLDOUT):
                     "fitted_training_evidence_sha256": digest(training),
                     "untouched_holdout_evidence_sha256": digest(holdout),
                     "fit_partition": "chronological_training_only",
+                    "regularization_C": strength,
+                    "training_only_model_selection_sha256": digest(tuning),
                     "holdout_excluded_from_coefficients": True,
                     "holdout_start_utc": min(instant(r["start_utc"]) for r in holdout).isoformat(),
                     "trained_at_utc": now.isoformat(), **fitted}
