@@ -18,6 +18,11 @@ VERSION = "challenger-001-nba-home-moneyline-v1"
 MIN_TRAIN = 200
 MIN_TEST = 50
 BLOCKED = "blocked_no_qualified_nba_training_data"
+BASELINE_RIDGE = 0.10
+RIDGE_GRID = (0.03, BASELINE_RIDGE, 0.40)
+MIN_INNER_TRAIN = 60
+MIN_INNER_VALIDATION = 20
+MIN_LOG_LOSS_GAIN = 0.002
 
 
 def canonical(obj):
@@ -62,7 +67,7 @@ def qualified_history(row):
     return row
 
 
-def fit(rows, names):
+def _ridge_fit(rows, names, ridge):
     """Ridge logistic fit; scaling and prior rate use training rows only."""
     if not rows or sorted(rows[0]["features"]) != names:
         raise ValueError("empty or inconsistent training features")
@@ -90,7 +95,7 @@ def fit(rows, names):
                 grads[index] += err * feature
         weights[0] -= 0.09 * grads[0] / n
         for index in range(1, len(weights)):
-            weights[index] -= 0.09 * (grads[index] / n + 0.1 * weights[index])
+            weights[index] -= 0.09 * (grads[index] / n + ridge * weights[index])
     return {
         "features": names,
         "means": means,
@@ -99,6 +104,75 @@ def fit(rows, names):
         "training_home_win_rate": rate,
         "training_rows": n,
     }
+
+
+def fit(rows, names, ridge=BASELINE_RIDGE):
+    """Preserve the incumbent fitter at its default; only allow bounded variants."""
+    if type(ridge) not in (float, int) or ridge not in RIDGE_GRID:
+        raise ValueError("unsupported ridge strength")
+    return _ridge_fit(rows, names, ridge)
+
+
+def probability_losses(model, rows):
+    p = [predict_probability(model, r["features"]) for r in rows]
+    y = [r["outcome"] for r in rows]
+    return {
+        "brier": math.fsum((a - b)**2 for a, b in zip(p, y)) / len(rows),
+        "log_loss": -math.fsum(b * math.log(a) + (1-b) * math.log1p(-a)
+                               for a, b in zip(p, y)) / len(rows),
+    }
+
+
+def choose_ridge(training, names):
+    """Bounded, calendar-blocked forward tuning inside the training set only."""
+    def game_day(row):
+        return timestamp(row["start_utc"]).date()
+
+    # The caller has already withheld the final holdout. Split by complete UTC
+    # game dates so same-day results never straddle tuning partitions.
+    days = sorted({game_day(row) for row in training})
+    report = {"protocol": "nba_expanding_window_training_only_ridge_v1",
+              "candidate_strengths": list(RIDGE_GRID), "baseline_strength": BASELINE_RIDGE,
+              "selected_strength": BASELINE_RIDGE, "folds": [],
+              "status": "kept_incumbent_insufficient_inner_evidence"}
+    if len(days) < 6:
+        return BASELINE_RIDGE, report
+    breaks = [len(days)//2, 2*len(days)//3, 5*len(days)//6, len(days)]
+    for lo, hi in zip(breaks, breaks[1:]):
+        dates = set(days[lo:hi])
+        validation = [r for r in training if game_day(r) in dates]
+        if len(validation) < MIN_INNER_VALIDATION:
+            continue
+        cutoff = min(timestamp(r["snapshot_utc"]) for r in validation)
+        past = [r for r in training if game_day(r) < days[lo]
+                and timestamp(r["outcome_verified_at_utc"]) <= cutoff]
+        if (len(past) < MIN_INNER_TRAIN or len({r["outcome"] for r in past}) != 2
+                or len({r["outcome"] for r in validation}) != 2):
+            continue
+        metrics = {str(r): probability_losses(_ridge_fit(past, names, r), validation) for r in RIDGE_GRID}
+        report["folds"].append({"training_games": len(past), "validation_games": len(validation),
+                                "validation_start_day_utc": days[lo].isoformat(),
+                                "validation_end_day_utc": days[hi-1].isoformat(),
+                                "earliest_validation_snapshot_utc": iso(cutoff),
+                                "last_training_outcome_observed_utc": iso(max(timestamp(r["outcome_verified_at_utc"]) for r in past)),
+                                "metrics": metrics})
+    if len(report["folds"]) != 3:
+        return BASELINE_RIDGE, report
+    report["status"] = "kept_incumbent_no_consistent_gain"
+    eligible = []
+    for r in RIDGE_GRID:
+        if r == BASELINE_RIDGE:
+            continue
+        pairs = [(f["metrics"][str(r)], f["metrics"][str(BASELINE_RIDGE)]) for f in report["folds"]]
+        log_gain = [base["log_loss"] - alt["log_loss"] for alt,base in pairs]
+        brier_gain = [base["brier"] - alt["brier"] for alt,base in pairs]
+        if sum(g > 0 for g in log_gain) == 3 and sum(g > 0 for g in brier_gain) >= 2 and (
+                math.fsum(log_gain)/3 >= MIN_LOG_LOSS_GAIN and math.fsum(brier_gain) > 0):
+            eligible.append((math.fsum(log_gain), r))
+    if eligible:
+        report["selected_strength"] = max(eligible)[1]
+        report["status"] = "selected_consistent_training_only_gain"
+    return report["selected_strength"], report
 
 
 def predict_probability(model, features):
@@ -231,8 +305,18 @@ def train_engine(rows, as_of=None, min_train=MIN_TRAIN, min_test=MIN_TEST):
             or len({r["outcome"] for r in test}) < 2):
         report["blocker"] = "insufficient_disjoint_chronological_train_or_test_evidence"
         return report, None
-    held_model = fit(eligible_train, names)
+    ridge, tuning = choose_ridge(eligible_train, names)
+    held_model = fit(eligible_train, names, ridge=ridge)
     report["out_of_sample_exploratory_metrics"] = holdout_metrics(held_model, test)
+    report["training_only_model_selection"] = tuning
+    old_fit = held_model if ridge == BASELINE_RIDGE else _ridge_fit(eligible_train, names, BASELINE_RIDGE)
+    selected_loss, incumbent_loss = probability_losses(held_model, test), probability_losses(old_fit, test)
+    report["same_holdout_incumbent_comparison"] = {
+        "selected_ridge": ridge, "incumbent_ridge": BASELINE_RIDGE,
+        "selected": selected_loss, "incumbent": incumbent_loss,
+        "observed_gain_on_both_metrics": all(selected_loss[k] < incumbent_loss[k] for k in selected_loss),
+        "holdout_used_to_choose_model": False, "real_world_improvement_established": False,
+    }
     # Persist the exact training-only fit evaluated on the untouched holdout.
     # An all-games refit would contaminate this holdout and invalidate any
     # claim that the saved model's coefficients were tested out of sample.
@@ -253,6 +337,8 @@ def train_engine(rows, as_of=None, min_train=MIN_TRAIN, min_test=MIN_TEST):
         "holdout_metrics_apply_to_saved_model": True,
         "holdout_metrics_apply_to_pre_refit_model_only": False,
         "fit": final,
+        "ridge_strength": ridge,
+        "training_only_model_selection_sha256": digest(tuning),
         "qualified_for_real_money_wagers": False,
         "champion_001_modified": False,
     }
