@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from challenger_calibration_evidence_bridge import (
-    stage_review_queue, main, valid_native, valid_linked
+    stage_review_queue, main, snapshot_digest
 )
 
 NOW = datetime(2026, 11, 5, 12, 0, tzinfo=timezone.utc)
@@ -33,12 +33,31 @@ def linked():
     }
 
 
-def native():
+def snapshot():
+    row = linked()
+    base = {k: row[k] for k in (
+        "league", "home_team", "away_team", "event_start_utc", "bet_ready",
+        "champion_001_modified", "qualified_for_challenger_backtest")}
+    return dict(base, record_type="prospective_evidence_snapshot_research_only",
+                espn_schedule_event_id=EVENT, schedule_source_url=row["published_outcome"]["source_url"],
+                schedule_observed_at_utc="2026-11-04T18:52:00+00:00",
+                snapshot_completed_at_utc="2026-11-04T18:54:00+00:00",
+                certified_prediction=False, model_probability=None, odds_observations=[
+        dict(odds_provider="sharpapi_rest", odds_provider_event_id="test-1",
+             market_type="moneyline", selection=base[f"{side}_team"], selection_type=side,
+             line=None, odds_american=price, direct_draftkings_checkout_verified=False,
+             provider_updated_at_utc="2026-11-04T18:50:00+00:00",
+             received_at_utc="2026-11-04T18:53:00+00:00")
+        for side, price in (("home", -115), ("away", 105))])
+
+
+def native(snap=None):
     return {
         "stage": "challenger_001_prospective_research_only",
         "event_id": EVENT, "market": "nba_moneyline", "selection": "home",
         "model_version": "challenger-001-nba-home-moneyline-v1",
         "model_sha256": "a" * 64,
+        "source_snapshot_sha256": snapshot_digest(snap if snap is not None else snapshot()),
         "scored_at_utc": "2026-11-04T19:00:00+00:00",
         "snapshot_utc": "2026-11-04T18:55:00+00:00",
         "research_probability_home_win": .58,
@@ -58,10 +77,13 @@ class BridgeTests(unittest.TestCase):
         self.assertFalse(report["calibration_evidence_file_created"])
 
     def test_native_format_is_staged_but_never_calibration_ready(self):
-        queue, report = stage_review_queue([linked()], [native()], as_of=NOW)
+        queue, report = stage_review_queue([linked()], [native()], as_of=NOW, snapshots=[snapshot()])
         self.assertEqual(len(queue), 1)
         item = queue[0]
         self.assertEqual(item["native_forecast_value_claimed"], .58)
+        self.assertEqual(report["native_forecast_quote_final_research_links"], 1)
+        self.assertEqual(item["archived_moneyline_quote_pair_research_only"]["home_american"], -115)
+        self.assertFalse(item["archived_moneyline_quote_pair_research_only"]["direct_draftkings_checkout_verified"])
         self.assertFalse(item["independent_outcome_verified"])
         self.assertFalse(item["model_output_before_event_verified"])
         self.assertFalse(item["eligible_for_calibration"])
@@ -114,7 +136,7 @@ class BridgeTests(unittest.TestCase):
         f = deepcopy(native())
         f["independent_outcome_verified"] = True
         f["model_output_before_event_verified"] = True
-        queue, report = stage_review_queue([linked()], [f], as_of=NOW)
+        queue, report = stage_review_queue([linked()], [f], as_of=NOW, snapshots=[snapshot()])
         self.assertEqual(len(queue), 1)
         self.assertFalse(queue[0]["independent_outcome_verified"])
         self.assertFalse(queue[0]["model_output_before_event_verified"])
@@ -124,6 +146,39 @@ class BridgeTests(unittest.TestCase):
         queue, report = stage_review_queue([linked()], [native(), native()], as_of=NOW)
         self.assertFalse(queue)
         self.assertEqual(report["rejected"]["duplicate_native_event"], 1)
+
+    def test_snapshot_digest_cannot_be_substituted(self):
+        different = snapshot()
+        different["odds_observations"][0]["odds_american"] = -125
+        queue, report = stage_review_queue([linked()], [native()], as_of=NOW, snapshots=[different])
+        self.assertFalse(queue)
+        self.assertEqual(report["rejected"]["missing_exact_original_forecast_snapshot"], 1)
+
+    def test_result_for_different_team_cannot_link(self):
+        result = linked()
+        result["home_team"] = "San Antonio Spurs"
+        queue, report = stage_review_queue([result], [native()], as_of=NOW, snapshots=[snapshot()])
+        self.assertFalse(queue)
+        self.assertEqual(report["rejected"]["original_snapshot_outcome_identity_or_time_mismatch"], 1)
+
+    def test_stale_unpaired_conflicting_and_late_prices_never_link(self):
+        for problem in ("stale", "unpaired", "conflicting", "late"):
+            with self.subTest(problem=problem):
+                snap = snapshot()
+                if problem == "stale":
+                    for price in snap["odds_observations"]:
+                        price["provider_updated_at_utc"] = "2026-11-04T18:44:00+00:00"
+                elif problem == "unpaired":
+                    snap["odds_observations"].pop()
+                elif problem == "conflicting":
+                    snap["odds_observations"].append(dict(snap["odds_observations"][0], odds_american=-130))
+                else:
+                    snap["odds_observations"][0]["provider_updated_at_utc"] = "2026-11-04T19:01:00+00:00"
+                rows, report = stage_review_queue([linked()], [native(snap)], as_of=NOW, snapshots=[snap])
+                self.assertEqual(len(rows), 1)
+                self.assertIsNone(rows[0]["archived_moneyline_quote_pair_research_only"])
+                self.assertEqual(report["native_forecast_quote_final_research_links"], 0)
+                self.assertEqual(report["independently_qualified_calibration_rows"], 0)
 
     def test_missing_sources_write_diagnostic_only(self):
         with TemporaryDirectory() as d:

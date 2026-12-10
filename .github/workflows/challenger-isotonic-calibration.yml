@@ -62,6 +62,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_challenger_isotonic_recalibration.py' -v
           python -m unittest discover -s tests -p 'test_v9_durable_market_ledger.py' -v
           python -m unittest discover -s tests -p 'test_calibration_archive_workflow_contract.py' -v
+          python -m unittest discover -s tests -p 'test_challenger_calibration_evidence_bridge.py' -v
       - name: Recover recent available pregame/outcome artifacts (no sportsbook API)
         shell: bash
         env:
@@ -221,6 +222,7 @@ jobs:
           cal=json.loads(cal_path.read_text()) if cal_path.is_file() else {}
           status=cal.get('status', 'not_executed')
           staged=bridge.get('unqualified_native_forecast_outcome_pairs_staged', 0)
+          price_links=bridge.get('native_forecast_quote_final_research_links', 0)
           qualified=bridge.get('independently_qualified_calibration_rows', 0)
           fitted=cal.get('research_artifacts_written', 0)
           summary_lines=[
@@ -228,6 +230,7 @@ jobs:
               f'- **Actual calibration result:** {status}',
               f'- **Archived native research forecasts:** {bridge.get("native_forecast_rows_seen", 0)}',
               f'- **Joined research-only candidates (not approved):** {staged}',
+              f'- **Exact original forecast, price pair and final links (research only):** {price_links}',
               f'- **Independently qualified bridge rows:** {qualified}',
               f'- **Research calibrators fitted:** {fitted}',
               '- **Champion-001:** unchanged; no certified picks or wagers',

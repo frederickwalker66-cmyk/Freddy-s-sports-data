@@ -10,12 +10,15 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+import hashlib
 import json
 import math
 from pathlib import Path
 import re
 from urllib.parse import urlparse
+
+from challenger_prospective_outcome_validation import norm, validate_snapshot
 
 ALLOWED_MODEL = "challenger-001-nba-home-moneyline-v1"
 ARCHIVED_FORECAST_NAME = "native_challenger_forecasts.jsonl"
@@ -95,13 +98,70 @@ def valid_native(row, now):
     return eid, snapshot, created, float(p)
 
 
-def stage_review_queue(linked_rows, native_rows, baseline_scorecard=None, as_of=None):
+def snapshot_digest(row):
+    # Match the existing native recorder's canonical digest, not a new identity.
+    return hashlib.sha256(json.dumps(
+        row, sort_keys=True, separators=(",", ":"), allow_nan=False
+    ).encode("utf-8")).hexdigest()
+
+
+def paired_moneyline(snap, forecast_time, captured):
+    """Latest unambiguous same-update HOME/AWAY price pair known before scoring."""
+    groups = {}
+    for price in snap.get("odds_observations", []):
+        if (not isinstance(price, dict) or price.get("odds_provider") != "sharpapi_rest"
+                or price.get("market_type") != "moneyline" or price.get("line") is not None
+                or price.get("player_id_research_only") is not None
+                or price.get("direct_draftkings_checkout_verified") is not False):
+            continue
+        side, value = price.get("selection_type"), price.get("odds_american")
+        event = price.get("odds_provider_event_id")
+        if (side not in ("home", "away") or type(value) not in (int, float)
+                or not math.isfinite(value) or abs(value) < 100
+                or type(event) not in (str, int) or not str(event).strip()
+                or norm(price.get("selection")) != norm(snap[f"{side}_team"])):
+            continue
+        try:
+            quoted = utc(price.get("provider_updated_at_utc"))
+            received = utc(price.get("received_at_utc"))
+        except ValueError:
+            continue
+        if not (quoted <= received <= captured <= forecast_time
+                and forecast_time - quoted <= timedelta(minutes=15)):
+            continue
+        sides = groups.setdefault((str(event), quoted), {})
+        sides.setdefault(side, set()).add((value, received))
+    if not groups or len({event for event, _ in groups}) != 1:
+        return None
+    # Do not fall back to an older pair if the latest observation is ambiguous.
+    (event, quoted), sides = max(groups.items(), key=lambda item: item[0][1])
+    if set(sides) != {"home", "away"} or any(len(x) != 1 for x in sides.values()):
+        return None
+    home, home_at = next(iter(sides["home"]))
+    away, away_at = next(iter(sides["away"]))
+    return {"provider": "sharpapi_rest", "provider_event_id": event,
+            "provider_updated_at_utc": quoted.isoformat(),
+            "received_at_utc": max(home_at, away_at).isoformat(),
+            "home_american": home, "away_american": away,
+            "direct_draftkings_checkout_verified": False}
+
+
+def stage_review_queue(linked_rows, native_rows, baseline_scorecard=None, as_of=None,
+                       *, snapshots=()):
     """Link only format-valid research receipts; output ZERO calibration-qualified rows."""
     now = as_of or datetime.now(timezone.utc)
     if now.tzinfo is None:
         raise ValueError("as_of requires timezone")
     now = now.astimezone(timezone.utc)
     rejected = Counter()
+    archived = {}
+    for row in snapshots:
+        try:
+            key, captured = validate_snapshot(row, now)
+            if key[0] == "nba":
+                archived[(key[1], snapshot_digest(row))] = (row, captured)
+        except (AttributeError, ValueError, TypeError, KeyError, OverflowError):
+            rejected["unusable_original_nba_snapshot"] += 1
     linked = {}
     for row in linked_rows:
         try:
@@ -126,6 +186,7 @@ def stage_review_queue(linked_rows, native_rows, baseline_scorecard=None, as_of=
         except (ValueError, TypeError, KeyError, OverflowError):
             rejected["not_native_challenger_forecast_or_bad_receipt"] += 1
     staged = []
+    price_linked = 0
     for event_id, record in sorted(native.items()):
         if record is None:
             continue
@@ -138,6 +199,22 @@ def stage_review_queue(linked_rows, native_rows, baseline_scorecard=None, as_of=
                 utc(game["snapshot_completed_at_utc"]) < start < observed):
             rejected["pregame_forecast_or_result_timing_mismatch"] += 1
             continue
+        original_sha = forecast.get("source_snapshot_sha256")
+        original = (archived.get((event_id, original_sha))
+                    if isinstance(original_sha, str) else None)
+        if original is None:
+            rejected["missing_exact_original_forecast_snapshot"] += 1
+            continue
+        snap, captured = original
+        if (not captured <= snapshot or utc(snap["event_start_utc"]) != start
+                or any(norm(snap[k]) != norm(game[k]) for k in ("home_team", "away_team"))):
+            rejected["original_snapshot_outcome_identity_or_time_mismatch"] += 1
+            continue
+        quote_pair = paired_moneyline(snap, created, captured)
+        if quote_pair is None:
+            rejected["no_fresh_unambiguous_original_moneyline_pair"] += 1
+        else:
+            price_linked += 1
         final = game["published_outcome"]
         # Intentionally NOT a calibrator input: provenance/settlement is only
         # research-stage and the external independent review is absent.
@@ -148,6 +225,8 @@ def stage_review_queue(linked_rows, native_rows, baseline_scorecard=None, as_of=
             "event_id": event_id,
             "native_forecast_value_claimed": p,
             "native_forecast_version_fingerprint_unverified": forecast["model_sha256"],
+            "original_snapshot_sha256_research_only": original_sha,
+            "archived_moneyline_quote_pair_research_only": quote_pair,
             "prediction_timestamp_utc": created.isoformat(),
             "model_snapshot_timestamp_utc": snapshot.isoformat(),
             "event_start_utc": start.isoformat(),
@@ -182,6 +261,8 @@ def stage_review_queue(linked_rows, native_rows, baseline_scorecard=None, as_of=
         "native_forecast_rows_seen": len(native_rows),
         "untrained_fixed_rule_forecasts_excluded": baseline_count,
         "unqualified_native_forecast_outcome_pairs_staged": len(staged),
+        "native_forecast_quote_final_research_links": price_linked,
+        "verified_direct_draftkings_checkout_prices": 0,
         "independently_qualified_calibration_rows": 0,
         "eligible_for_isotonic_fit": False,
         "review_flags_automatically_promoted": False,
@@ -226,7 +307,8 @@ def main(argv=None):
     linked = read_rows(args.archive_root, LINKED_NAME)
     native = read_rows(args.archive_root, ARCHIVED_FORECAST_NAME)
     baseline = read_rows(args.archive_root, BASELINE_SCORECARD_NAME)
-    staged, report = stage_review_queue(linked, native, baseline)
+    snapshots = read_rows(Path(args.archive_root) / "pregame", "prospective_event_evidence.jsonl")
+    staged, report = stage_review_queue(linked, native, baseline, snapshots=snapshots)
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
     (out / "review_queue.jsonl").write_text(
@@ -236,6 +318,8 @@ def main(argv=None):
                                       encoding="utf-8")
     print(json.dumps({"stage": report["stage"], "status": report["status"],
                       "unqualified_review_pairs": len(staged),
+                      "quote_forecast_final_research_links":
+                          report["native_forecast_quote_final_research_links"],
                       "qualified_calibration_rows": 0}, sort_keys=True))
     return 0
 
