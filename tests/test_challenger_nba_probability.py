@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from challenger_nba_probability import (
     BLOCKED, VERSION, digest, main, predict_probability, score_future_event,
-    train_engine, fit,
+    train_engine, fit, choose_ridge, BASELINE_RIDGE,
 )
 
 AS_OF = datetime(2027, 1, 1, tzinfo=timezone.utc)
@@ -113,6 +113,44 @@ class NbaProbabilityEngineTests(unittest.TestCase):
         self.assertEqual(len(tracked.call_args_list[0].args[0]), 208)
         self.assertEqual(model["fit"]["training_rows"], report["chronological_train_games"])
         self.assertEqual(model["holdout_start_utc"], rows[208]["start_utc"])
+
+    def test_consistent_forward_gain_can_select_nondefault_strength(self):
+        rows = [synthetic_game(i) for i in range(210)]
+        for i, row in enumerate(rows):
+            signal = (i % 21 - 10) / 10
+            row["features"] = {"pregame_form_delta": signal}
+            row["outcome"] = int(signal > 0)
+        ridge, report = choose_ridge(rows, ["pregame_form_delta"])
+        self.assertEqual(ridge, 0.03)
+        self.assertEqual(len(report["folds"]), 3)
+        for f in report["folds"]:
+            self.assertLessEqual(f["last_training_outcome_observed_utc"],
+                                 f["earliest_validation_snapshot_utc"])
+        trained, model = train_engine(rows + [
+            dict(synthetic_game(i), features={"pregame_form_delta": (i % 21 - 10)/10},
+                 outcome=int(i % 21 > 10))
+            for i in range(210, 260)], as_of=AS_OF)
+        self.assertEqual(model["ridge_strength"], 0.03)
+        self.assertFalse(trained["same_holdout_incumbent_comparison"]["holdout_used_to_choose_model"])
+
+    def test_holdout_outcomes_cannot_choose_ridge_or_change_model_coefficients(self):
+        rows = [synthetic_game(i) for i in range(260)]
+        r1, m1 = train_engine(rows, as_of=AS_OF)
+        changed = copy.deepcopy(rows)
+        for row in changed[208:]:
+            row["outcome"] = 1-row["outcome"]
+        r2, m2 = train_engine(changed, as_of=AS_OF)
+        self.assertEqual(r1["training_only_model_selection"], r2["training_only_model_selection"])
+        self.assertEqual(m1["fit"], m2["fit"])
+        self.assertEqual(m1["training_only_model_selection_sha256"],
+                         m2["training_only_model_selection_sha256"])
+        self.assertNotEqual(m1["untouched_holdout_evidence_digest"], m2["untouched_holdout_evidence_digest"])
+
+    def test_unsupported_tuning_sample_keeps_original(self):
+        rows = [synthetic_game(i) for i in range(35)]
+        ridge, report = choose_ridge(rows, sorted(rows[0]["features"]))
+        self.assertEqual(ridge, BASELINE_RIDGE)
+        self.assertEqual(report["status"], "kept_incumbent_insufficient_inner_evidence")
 
     def test_old_refitted_model_rejected_even_with_matching_hash(self):
         _, model = train_engine([synthetic_game(i) for i in range(260)], as_of=AS_OF)
