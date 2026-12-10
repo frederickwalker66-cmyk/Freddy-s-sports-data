@@ -513,8 +513,8 @@ jobs:
           assert r['nba_daily_source_days_succeeded']<=r['nba_daily_source_days_attempted']
           for day,digest in r['original_source_sha256_by_day'].items():
             fmt=r['original_source_format_by_day'][day]
-              assert fmt in ('json','html')
-              raw=(root/'nba_date_scoped_original_final_scoreboards'/(day+'.'+fmt)).read_bytes()
+            assert fmt in ('json','html')
+            raw=(root/'nba_date_scoped_original_final_scoreboards'/(day+'.'+fmt)).read_bytes()
             assert hashlib.sha256(raw).hexdigest()==digest
           for item in (root/'nba_original_daily_score_fallback_review.jsonl').read_text().splitlines():
             row=json.loads(item)

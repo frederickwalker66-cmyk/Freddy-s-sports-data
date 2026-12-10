@@ -6,6 +6,8 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 import json
 import hashlib
+import re
+import textwrap
 import unittest
 from urllib.error import HTTPError
 
@@ -66,6 +68,16 @@ class OriginalDailyScoreFallbackTests(unittest.TestCase):
         self.assertEqual(report["certified_challenger_001_predictions"],0)
         self.assertFalse(report["champion_001_modified"])
         self.assertEqual(originals["2026-10-30"]["raw"],data)
+
+    def test_outcome_workflow_python_blocks_compile_after_yaml_dedent(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows"
+                    / "challenger-prospective-outcome-validation.yml")
+        blocks = re.findall(r"python - <<'PY'\n(.*?)\n[ ]+PY(?:\n|$)",
+                            workflow.read_text(), re.S)
+        self.assertTrue(any("original_source_format_by_day" in block for block in blocks))
+        for index, block in enumerate(blocks):
+            with self.subTest(block=index):
+                compile(textwrap.dedent(block), str(workflow), "exec")
 
     def test_public_date_page_rescues_unavailable_scoreboard(self):
         c, p = self.sources()
