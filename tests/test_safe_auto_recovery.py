@@ -1,6 +1,6 @@
 import unittest
 from datetime import datetime, timedelta, timezone
-from research.safe_auto_recovery import plan
+from research.safe_auto_recovery import plan, recover_reports
 
 NOW = datetime(2026, 11, 30, 18, tzinfo=timezone.utc)
 NAME = "Freddy's Picks AI — Prediction Mode (native evidence only)"
@@ -11,6 +11,80 @@ def row(**kw):
              "status": "completed", "conclusion": "failure", "run_attempt": 1}
     value.update(kw)
     return value
+
+READY = "Freddy's Picks AI operational readiness (research-only)"
+ARTIFACT = "freddys-operational-readiness"
+
+
+def report_run(**kw):
+    v = row(name=READY, event="schedule", conclusion="success",
+            path=".github/workflows/freddys-operational-readiness.yml",
+            created_at=(NOW - timedelta(minutes=22)).isoformat(),
+            updated_at=(NOW - timedelta(minutes=15)).isoformat())
+    v.update(kw)
+    return v
+
+
+class ReportRecoveryTests(unittest.TestCase):
+    def exercise(self, artifacts, *, current=None, dry=False, last=None):
+        run = report_run()
+        decisions = plan([run], NOW)
+        calls = []
+        def api(path, method="GET"):
+            calls.append((path, method))
+            if method == "POST":
+                self.assertTrue(path.endswith("/123/rerun"))
+            elif path.endswith("/123/artifacts?per_page=100"):
+                if len(calls) > 1 and last is not None:
+                    return last
+                if isinstance(artifacts, Exception):
+                    raise artifacts
+                return artifacts
+            else:
+                self.assertTrue(path.endswith("/123"))
+                return current if current is not None else run
+        recover_reports(decisions, NOW, send=api, dry_run=dry)
+        return decisions[0]["action"], [method for _, method in calls]
+
+    def test_missing_mandatory_report_is_recreated_once(self):
+        self.assertEqual(self.exercise({"total_count":0,"artifacts":[]}),
+                         ("report_regeneration_requested_once", ["GET","GET","GET","POST"]))
+
+    def test_attempt_two_is_never_retried(self):
+        self.assertEqual(plan([report_run(run_attempt=2)], NOW)[0]["action"], "observe")
+        action, calls = self.exercise({"total_count":0,"artifacts":[]}, current=report_run(run_attempt=2))
+        self.assertEqual(action, "hold_report_run_changed")
+        self.assertNotIn("POST", calls)
+
+    def test_artifact_exists_even_if_model_on_hold_no_retry(self):
+        artifact = {"total_count":1,"artifacts":[
+            {"name":ARTIFACT,"expired":False,"size_in_bytes":256}]}
+        self.assertEqual(self.exercise(artifact), ("observe_report_present", ["GET"]))
+        self.assertEqual(self.exercise({"total_count":0,"artifacts":[]}, last=artifact),
+                         ("observe_report_present", ["GET","GET","GET"]))
+
+    def test_api_failure_and_partial_listing_fail_closed(self):
+        for response in (TimeoutError(), {"total_count":101,"artifacts":[]}, None):
+            with self.subTest(response=response):
+                self.assertEqual(self.exercise(response), ("hold_report_recovery_error", ["GET"]))
+
+    def test_no_dry_run_post_and_no_retry_expired_report(self):
+        self.assertEqual(self.exercise({"total_count":0,"artifacts":[]}, dry=True),
+                         ("dry_run_regenerate_report", ["GET","GET","GET"]))
+        self.assertEqual(self.exercise({"total_count":1,"artifacts":[
+            {"name":ARTIFACT,"expired":True,"size_in_bytes":256}]}),
+                         ("hold_report_unusable", ["GET"]))
+
+    def test_excludes_manual_and_young_and_wrong_workflow_paths(self):
+        for kwargs in ({"event":"workflow_dispatch"},
+                       {"updated_at":(NOW-timedelta(minutes=1)).isoformat()},
+                       {"path":".github/workflows/unrelated.yml"}):
+            self.assertEqual(plan([report_run(**kwargs)], NOW)[0]["action"], "observe")
+
+    def test_does_not_rerun_collectors_for_missing_reports(self):
+        run = report_run(name="Refresh official NBA and MLB source evidence")
+        self.assertEqual(plan([run], NOW)[0]["action"], "observe")
+
 
 class RecoveryTests(unittest.TestCase):
     def test_one_retry_for_fresh_failed_run(self):

@@ -20,7 +20,7 @@ jobs:
           python-version: '3.12'
       - name: Test bounded recovery safety
         run: python -m unittest discover -s tests -p 'test_safe_auto_recovery.py' -v
-      - name: Inspect recent workflows and retry failed jobs at most once
+      - name: Retry eligible failed jobs or regenerate a missing safe report at most once
         env:
           GH_TOKEN: ${{ github.token }}
           AUTO_RECOVERY_DRY_RUN: 'false'
