@@ -9,6 +9,7 @@ No prior historical features are retroactively certified.
 import argparse
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
+from functools import partial
 import hashlib
 import json
 from pathlib import Path
@@ -62,6 +63,7 @@ def planned_history(schedule, now, end_date, regular_days=14,
         for league in LEAGUES
     }
     records, batches, requests = [], [], 0
+    nba_original_receipts = []
     for leagues, days in ((regular, regular_days), (football, football_days)):
         if not leagues:
             continue
@@ -76,6 +78,7 @@ def planned_history(schedule, now, end_date, regular_days=14,
                     row.get("days_ok", -1) + row.get("days_failed", -1) != days):
                 raise ValueError("inconsistent source coverage counters")
             stats[league] = dict(row, skip_reason=None)
+        nba_original_receipts.extend(report.get("nba_original_scoreboard_receipts", []))
         records.extend(batch)
         requests += len(leagues) * days
         batches.append({"leagues": list(leagues), "days": days,
@@ -98,6 +101,7 @@ def planned_history(schedule, now, end_date, regular_days=14,
             if league in active else 0 for league in LEAGUES},
         "daily_requests_maximum": requests,
         "collection_batches": batches,
+        "nba_original_scoreboard_receipts": nba_original_receipts,
         "by_league": stats,
         "total_completed_results": len(records),
         "independently_officially_adjudicated_results": 0,
@@ -497,7 +501,8 @@ def main(argv=None):
                                original_dir=out / "espn_original_schedule_bytes")
     prior_day = date.fromisoformat(day) - timedelta(days=1)
     results, coverage = planned_history(schedule, utc_now, prior_day,
-                                        args.history_days, args.football_history_days)
+                                        args.history_days, args.football_history_days,
+                                        collector=partial(collect, nba_original_dir=out / "espn_original_nba_history"))
     finish = datetime.now(timezone.utc)
     odds = read_jsonl(args.sharp_jsonl)
     official = read_report(args.official_report)
