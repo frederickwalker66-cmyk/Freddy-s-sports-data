@@ -1,0 +1,33 @@
+{
+  "automated_wagers": 0,
+  "bet_ready": false,
+  "captured_at_utc": "2026-12-10T09:42:28.624398+00:00",
+  "certified_positive_ev_bets": 0,
+  "champion_001_modified": false,
+  "forward_games_with_rest_and_form_context": 14,
+  "forward_research_probabilities_recorded_before_tipoff": 14,
+  "future_schedule_events_seen": 14,
+  "github_action_run_id_self_reported": "48517122180",
+  "github_action_sha_self_reported": "0970eda6edb2f8ecaefa14bdbddd069ac2acf35d",
+  "history_collection_started_at_utc": "2026-12-10T09:42:21.571081+00:00",
+  "history_games_retrieved": 221,
+  "hold_reasons": {},
+  "independently_certified_v8_predictions": 0,
+  "independently_verified_draftkings_checkout_odds": 0,
+  "matured_NBA_history_games": 219,
+  "nba_rest_and_form_feature_version": "nba-rest-b2b-last5-last10-research-v1",
+  "original_champion_001_predictions_certified": 0,
+  "original_github_actions_receipt_external_verification": false,
+  "recent_form_features_are_model_inputs_not_fitted_coefficients": true,
+  "research_lane": "v8-nba-elo-forward-research-v0-fixed-k20-ha60",
+  "schedule_original_sha256_local_receipts": {
+    "2026-12-10": "971b6069564b5fc8ef88f054c595055ce3029b7523f52f8691720113ed282db4",
+    "2026-12-11": "323d9d1a73bff215660f6021e17ad33cfd4316f77bab441b121aeb249b705612"
+  },
+  "source_days_attempted": 35,
+  "source_days_failed": 0,
+  "source_days_succeeded": 35,
+  "stage": "v8_elo_genuine_forward_clocktime_research_only",
+  "v8_research_forward_predictions": 14,
+  "warning": "Forecasts recorded before kickoff are research-only in a separate V8 Elo lane. History contains published ESPN scores captured now, and assumes 48h game-result maturity. A local digest and GitHub timestamp are not publisher-signed independent model/source authentication. No independent calibration, injuries or executable sportsbook prices. B2B and last-5/10 form features are saved but not weighted into Elo. Champion-001 shadows=0."
+}
