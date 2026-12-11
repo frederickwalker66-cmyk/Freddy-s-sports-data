@@ -21,6 +21,7 @@ from challenger_nba_probability import (
     train_engine, MIN_TRAIN, MIN_TEST, BLOCKED,
 )
 from challenger_prospective_outcome_validation import instant
+from challenger_nba_matchup_context import VERSION as CONTEXT_VERSION, derive_matchup_features
 
 RECORD = "challenger_original_bytes_feature_lineage_review_only"
 FEATURE_NAMES = (
@@ -117,7 +118,7 @@ def inspect_packet(row, as_of):
     }, None
 
 
-def audit(packets, now=None, *, qualified_history=None):
+def audit(packets, now=None, *, qualified_history=None, probability_quality=False, context_version=None):
     clock = now or datetime.now(timezone.utc)
     if not isinstance(clock, datetime) or clock.tzinfo is None:
         raise ValueError("timezone_aware_clock_required")
@@ -204,7 +205,7 @@ def audit(packets, now=None, *, qualified_history=None):
     if qualified_history is not None:
         if not isinstance(qualified_history, list):
             raise ValueError("distinct_reviewed_training_history_must_be_list")
-        native_report, fitted = train_engine(qualified_history, as_of=clock)
+        native_report, fitted = train_engine(qualified_history, as_of=clock, probability_quality=probability_quality, context_version=context_version)
         report["native_research_training_report"] = native_report
         report["native_research_model_fitted"] = fitted is not None
         report["status"] = ("FITTED_UNVERIFIED_RESEARCH_ONLY"
@@ -266,6 +267,11 @@ def market_feature_review(rows, clock, *, prospective=False):
                 raise ValueError("ticket_or_unknown_provenance")
             if any(k not in features for k in required):
                 raise ValueError("missing_market_features")
+            # Exact allowlist protects every lane from odds, postgame labels and split leakage.
+            if set(features) != set(required):
+                raise ValueError("unexpected_market_features")
+            if "line" in features:
+                raise ValueError("line_must_come_from_explicit_market_contract")
             for key in required:
                 value = features[key]
                 if key in ("component_distributions", "covariance"):
@@ -283,6 +289,8 @@ def market_feature_review(rows, clock, *, prospective=False):
                     raise ValueError("invalid_player_feature_range")
             if market == "player_combo":
                 validate_combo_covariance(features)
+            if row.get("context_version") is not None:
+                derive_matchup_features(row, market=market)
             counts[market + "_schema_screened"] += 1
         except (KeyError, TypeError, ValueError, OverflowError, AttributeError):
             counts["rejected"] += 1
@@ -299,6 +307,8 @@ def main(argv=None):
     p.add_argument("--output-dir", default="v8_results/nba_training_intake")
     p.add_argument("--market-review-history", help="Separate market research JSONL; schema screening only")
     p.add_argument("--market-train", action="store_true", help="Fit explicitly supplied review-attested market history, research only")
+    p.add_argument("--probability-quality", action="store_true", help="Opt into existing Challenger walk-forward calibrated research fit")
+    p.add_argument("--matchup-context", action="store_true", help="Use versioned contextual research rows only")
     args = p.parse_args(argv)
     if args.market_train and not args.market_review_history:
         p.error("--market-train requires --market-review-history")
@@ -311,7 +321,8 @@ def main(argv=None):
                 "historical_published_results.jsonl"):
             raise ValueError("unsafe_or_unreviewed_native_training_file")
         qualified = [json.loads(s) for s in source.read_text(encoding="utf-8").splitlines() if s.strip()]
-    rows, report, model = audit(packets, qualified_history=qualified)
+    context_version = CONTEXT_VERSION if args.matchup_context else None
+    rows, report, model = audit(packets, qualified_history=qualified, probability_quality=args.probability_quality, context_version=context_version)
     market_rows = []
     if args.market_review_history:
         source = Path(args.market_review_history)
@@ -330,7 +341,7 @@ def main(argv=None):
         if len(contracts) > 100:
             raise ValueError("market_contract_budget_exceeded")
         for market, contract in contracts:
-            result, fitted = train_market(market_rows, market, contract)
+            result, fitted = train_market(market_rows, market, contract, probability_quality=args.probability_quality, context_version=context_version)
             report["market_probability_training"]["contracts"].append(result)
             if fitted is not None:
                 market_models.append(fitted)
