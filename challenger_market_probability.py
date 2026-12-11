@@ -89,7 +89,7 @@ def train_market(rows, market, contract, now=None, *, probability_quality=False)
                     trained_at_utc=now.isoformat(), lane="Challenger-001",
                     training_digest=digest(train), holdout_digest=digest(test),
                     qualified_for_real_money_wagers=False,
-                    champion_001_modified=False, **quality)
+                    champion_001_modified=False)
     if probability_quality:
         artifact["probability_quality_version"] = QUALITY_VERSION
         artifact["calibration"] = calibration
@@ -157,4 +157,4 @@ def score_future_market(model, candidate, now=None):
                 market=model["market"], contract=model["contract"], line=line,
                 american_odds=odds, model_sha256=sha, scored_at_utc=now.isoformat(),
                 certified_prediction=False, bet_ready=False, wager_stake=0,
-                champion_001_modified=False)
+                champion_001_modified=False, **quality)
