@@ -87,6 +87,27 @@ class ProspectiveTests(unittest.TestCase):
         self.assertEqual(report["verified_historical_training_examples"], 0)
         self.assertEqual(report["certified_champion_001_predictions"], 0)
 
+    def test_nba_moneyline_requires_one_current_main_quote_on_each_side(self):
+        h = dict(odds(), record_type="pregame_odds_observation",
+                 is_player_prop=False, is_alternate_line=False, is_main_line=True,
+                 odds_decimal=1 + 100 / 130)
+        a = dict(h, selection_type="away", selection="Cleveland Cavaliers",
+                 odds_american=110, odds_decimal=2.1)
+        def result(rows):
+            _, report = build(schedule(), [], rows, None, NOW)
+            gate = report["nba_moneyline_research_readiness"]
+            self.assertFalse(gate["direct_draftkings_checkout_verified"])
+            self.assertFalse(gate["bet_ready"])
+            return gate["status_by_espn_event_id"]["401001"]
+        self.assertEqual(result([h, a]), "paired_aggregator_only")
+        self.assertEqual(result([h]), "missing_side")
+        self.assertEqual(result([h, a, a]), "duplicate_side")
+        self.assertEqual(result([h, dict(a, event_id="sharp:other")]), "ambiguous_provider_events")
+        self.assertEqual(result([h, dict(a, is_main_line=False)]), "missing_side")
+        self.assertEqual(result([h, dict(a, recorded_at="2026-10-29T21:30:00Z")]), "inconsistent_pair")
+        self.assertEqual(result([h, dict(a, timestamp="2026-10-29T21:00:00Z",
+                                         recorded_at="2026-10-29T21:02:00Z")]), "missing_side")
+
     def test_post_start_quotes_and_pregame_snapshot_rejected(self):
         a = odds()
         a["recorded_at"] = "2026-10-30T00:00:01Z"
