@@ -169,3 +169,27 @@ def count_distribution(bank, fit_model, candidate, features, *, draws=20000):
             "over_probability_research":over,"under_probability_research":under,
             "mean":sum(k*n for k,n in counts.items())/draws,
             "calibrated":False,"joint_parlay_probability":None}
+
+
+def count_holdout_diagnostics(bank, fit_model, holdout):
+    """Untouched holdout evaluation of the discrete diagnostic, never a release gate."""
+    pairs=[]
+    abs_errors=[]
+    for row in holdout:
+        count=row.get("observed_count")
+        if row.get("count_outcome_reviewed") is not True or type(count) is not int or not 0<=count<=300:
+            continue
+        if row.get("count_side") not in ("over","under"):
+            continue
+        label=int(count>row["line"]) if row["count_side"]=="over" else int(count<row["line"])
+        if label!=row["outcome"]:
+            continue
+        dist=count_distribution(bank,fit_model,row,row["features"],draws=2000)
+        if dist is None:
+            continue
+        pairs.append((dist[row["count_side"]+"_probability_research"],label))
+        abs_errors.append(abs(dist["mean"]-count))
+    return {"eligible_holdout_rows":len(pairs),"total_holdout_rows":len(holdout),
+            "probability_diagnostics":diagnostics(pairs),
+            "count_mean_absolute_error":sum(abs_errors)/len(abs_errors) if abs_errors else None,
+            "calibrated":False,"holdout_used_for_fit":False}
