@@ -20,6 +20,7 @@ from zoneinfo import ZoneInfo
 from historical_outcomes import collect, parse_time
 from independent_schedule_review import SOURCES, ingest_schedule, download_json_original
 from challenger_schedule_crosswalk import MAX_START_DISAGREEMENT_SECONDS
+from challenger_moneyline_market_baseline import inspect_quote, MAX_PAIR_TIMESTAMP_SKEW_SECONDS, MAX_OVERROUND
 
 LEAGUES = tuple(SOURCES)
 MAX_HISTORY_DAYS = 35
@@ -241,6 +242,37 @@ def team_form(history, team, game_start, scan):
             "historical_original_publication_times_verified": False}
 
 
+def nba_moneyline_pair_status(quotes):
+    """Classify exact, already-matched research quotes; never certify checkout."""
+    if not quotes:
+        return "no_matched_moneyline"
+    groups = defaultdict(list)
+    for row in quotes:
+        parsed, _ = inspect_quote(row)
+        if parsed and row.get("is_main_line") is True:
+            groups[(row["source"], row["event_id"])].append(parsed)
+    if not groups:
+        return "no_confirmed_provider_main_market"
+    if len(groups) != 1:
+        return "ambiguous_provider_events"
+    items = next(iter(groups.values()))
+    sides = {side: [q for q in items if q["raw"]["selection_type"] == side]
+             for side in ("home", "away")}
+    if any(len(v) > 1 for v in sides.values()):
+        return "duplicate_side"
+    if any(not v for v in sides.values()):
+        return "missing_side"
+    h, a = sides["home"][0], sides["away"][0]
+    if (h["start"] != a["start"]
+            or any(h["raw"].get(k) != a["raw"].get(k) for k in ("home_team", "away_team"))
+            or abs((h["quote"] - a["quote"]).total_seconds()) > MAX_PAIR_TIMESTAMP_SKEW_SECONDS
+            or abs((h["received"] - a["received"]).total_seconds()) > MAX_PAIR_TIMESTAMP_SKEW_SECONDS):
+        return "inconsistent_pair"
+    if not 1 <= h["implied"] + a["implied"] <= MAX_OVERROUND:
+        return "inconsistent_pair"
+    return "paired_aggregator_only"
+
+
 def build(snapshot, history, odds, official, now, coverage=None):
     if now.tzinfo is None:
         raise ValueError("capture time must include timezone")
@@ -299,6 +331,7 @@ def build(snapshot, history, odds, official, now, coverage=None):
     # 60-second clock gate as the historical crosswalk. A near-time mismatch is
     # diagnostic evidence, NOT permission to accept a different event ID.
     matched_quotes = defaultdict(list)
+    nba_moneylines = defaultdict(list)
     unmatched_reasons = Counter()
     mismatch_examples = []
     mismatch_unique_events = {}
@@ -371,6 +404,8 @@ def build(snapshot, history, odds, official, now, coverage=None):
                 })
             continue
         matched = matches[0][0]
+        if matched["league"] == "nba" and q["market_type"] == "moneyline":
+            nba_moneylines[str(matched["provider_game_id"])].append(q)
         matched_quotes[(matched["league"], str(matched["provider_game_id"]))].append({
             "odds_provider": q["source"], "odds_provider_event_id": q["event_id"],
             "market_type": q["market_type"], "selection": q["selection"],
@@ -435,6 +470,16 @@ def build(snapshot, history, odds, official, now, coverage=None):
             "archived_draftkings_labeled_odds_observations":
                 sum(len(x["odds_observations"]) for x in records if x["league"] == l),
         } for l in LEAGUES},
+        "nba_moneyline_research_readiness": {
+            "status_by_espn_event_id": {
+                x["espn_schedule_event_id"]: nba_moneyline_pair_status(
+                    nba_moneylines[x["espn_schedule_event_id"]])
+                for x in records if x["league"] == "nba"
+            },
+            "old_archive_rows_rejected_all_leagues": dropped["archive_quote_stale_at_snapshot"],
+            "direct_draftkings_checkout_verified": False,
+            "bet_ready": False,
+        },
         "quote_rows_received": len(odds), "quote_rows_valid_asof_scan": len(valid_quotes),
         "quotes_rejected_or_unlinked": dict(sorted(dropped.items())),
         "event_match_rejections_by_cause": dict(sorted(unmatched_reasons.items())),
