@@ -4,7 +4,7 @@ import math
 import json
 from pathlib import Path
 from challenger_probability_quality import (VERSION as QUALITY_VERSION, walk_forward,
-    holdout_calibration, calibrate, market_comparison, count_bank, count_distribution)
+    holdout_calibration, calibrate, market_comparison, count_bank, count_distribution, count_holdout_diagnostics)
 from challenger_nba_probability import fit, holdout_metrics, valid_digest, digest, predict_probability
 from challenger_prospective_outcome_validation import instant
 from v8_nba_training_intake import market_feature_review
@@ -96,6 +96,7 @@ def train_market(rows, market, contract, now=None, *, probability_quality=False)
         if market in ("player_prop", "player_combo"):
             artifact["count_bank"] = count_bank(train, names)
             report["review_attested_count_bank_rows"] = len(artifact["count_bank"]["rows"])
+            report["untouched_holdout_count_distribution"] = count_holdout_diagnostics(artifact["count_bank"], model, test)
     artifact["artifact_sha256"] = digest(artifact)
     return report, artifact
 
