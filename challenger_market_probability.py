@@ -1,11 +1,15 @@
 """Challenger market research fitting; no certification or deployment."""
 from datetime import datetime, timezone, timedelta
 import math
+import json
+from pathlib import Path
+from challenger_probability_quality import (VERSION as QUALITY_VERSION, walk_forward,
+    holdout_calibration, calibrate, market_comparison, count_bank, count_distribution)
 from challenger_nba_probability import fit, holdout_metrics, valid_digest, digest, predict_probability
 from challenger_prospective_outcome_validation import instant
 from v8_nba_training_intake import market_feature_review
 
-def train_market(rows, market, contract, now=None):
+def train_market(rows, market, contract, now=None, *, probability_quality=False):
     """Fit one fixed market contract (statistic, side, settlement convention).
     Half-point lines only; review attestations are not independent proof.
     """
@@ -14,6 +18,10 @@ def train_market(rows, market, contract, now=None):
                   certified_predictions=0, champion_001_modified=False)
     if market not in ("spread", "total", "player_prop", "player_combo") or not contract:
         raise ValueError("invalid market contract")
+    if probability_quality:
+        report["probability_quality_version"] = QUALITY_VERSION
+        required = set(json.loads(Path(__file__).with_name(
+            "challenger_market_learning_policy.json").read_text(encoding="utf-8"))["markets"][market])
     accepted = []
     seen = set()
     for row in rows:
@@ -40,6 +48,8 @@ def train_market(rows, market, contract, now=None):
         if not isinstance(event, str) or not event or event in seen:
             raise ValueError("missing or duplicate event; one row per event per contract")
         seen.add(event)
+        if probability_quality and set(row["features"]) != required:
+            continue
         features = dict(row["features"])
         if market == "player_combo":
             means = features.pop("component_distributions")
@@ -67,12 +77,25 @@ def train_market(rows, market, contract, now=None):
         return report, None
     model = fit(train,names)
     report["metrics"] = holdout_metrics(model,test)
+    calibration = None
+    if probability_quality:
+        report["walk_forward"], calibration = walk_forward(train, names, fit, predict_probability)
+        if calibration is None:
+            report["blocker"] = "insufficient_walk_forward_calibration_evidence"
+            return report, None
+        report["untouched_holdout_calibration"] = holdout_calibration(model, test, calibration, predict_probability)
     report["status"] = "FITTED_UNVERIFIED_RESEARCH_ONLY"
     artifact = dict(market=market, contract=contract, fit=model,
                     trained_at_utc=now.isoformat(), lane="Challenger-001",
                     training_digest=digest(train), holdout_digest=digest(test),
                     qualified_for_real_money_wagers=False,
-                    champion_001_modified=False)
+                    champion_001_modified=False, **quality)
+    if probability_quality:
+        artifact["probability_quality_version"] = QUALITY_VERSION
+        artifact["calibration"] = calibration
+        if market in ("player_prop", "player_combo"):
+            artifact["count_bank"] = count_bank(train, names)
+            report["review_attested_count_bank_rows"] = len(artifact["count_bank"]["rows"])
     artifact["artifact_sha256"] = digest(artifact)
     return report, artifact
 
@@ -107,12 +130,26 @@ def score_future_market(model, candidate, now=None):
         raise ValueError("half-point line required")
     if type(odds) is not int or not 100 <= abs(odds) <= 100000:
         raise ValueError("invalid American odds")
+    if model.get("probability_quality_version"):
+        if model["probability_quality_version"] != QUALITY_VERSION or not model.get("calibration"):
+            raise ValueError("unknown or missing probability calibration")
+        required = set(json.loads(Path(__file__).with_name(
+            "challenger_market_learning_policy.json").read_text(encoding="utf-8"))["markets"][model["market"]])
+        if set(candidate["features"]) != required:
+            raise ValueError("unexpected market features")
     features = dict(candidate["features"])
     if model["market"] == "player_combo":
         features["combo_mean"] = sum(features.pop("component_distributions"))
         features["combo_variance"] = sum(map(sum,features.pop("covariance")))
     features["line"] = line
-    p = predict_probability(model["fit"],features)
+    raw = predict_probability(model["fit"],features)
+    p = calibrate(raw, model.get("calibration")) if model.get("probability_quality_version") else raw
+    quality = {}
+    if model.get("probability_quality_version"):
+        quality = dict(raw_research_probability=raw, calibration=QUALITY_VERSION,
+                       **market_comparison(candidate, p))
+        quality["count_distribution_research_only"] = count_distribution(
+            model.get("count_bank"), model["fit"], candidate, features)
     decimal = 1 + (odds/100 if odds>0 else 100/abs(odds))
     return dict(status="HOLD", research_probability=p, break_even=1/decimal,
                 research_ev=p*decimal-1, positive_research_ev=(p*decimal-1)>0,
