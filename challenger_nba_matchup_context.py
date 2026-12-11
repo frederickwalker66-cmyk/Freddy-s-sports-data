@@ -10,7 +10,7 @@ import re
 
 from challenger_prospective_outcome_validation import instant
 
-VERSION = "nba_rest_defense_position_v1"
+VERSION = "nba_rest_defense_position_v2"
 ET = ZoneInfo("America/New_York")
 POSITIONS = ("PG", "SG", "SF", "PF", "C")
 PLAYER_MARKETS = ("player_prop", "player_combo")
@@ -79,6 +79,56 @@ def team_context(block, team_id, snapshot, start, event_id):
     }
 
 
+def validate_position_rates(block, snapshot):
+    """Require comparable, review-attested five-position rate numerators and denominators.
+
+    This screens an external evidence contract, not the authenticity of its
+    source bytes or a claim that projected positions are confirmed. The
+    source must not backfill current roster positions into historical games.
+    """
+    require(block.get("position_basis") == "historical_game_specific_single_position"
+            and block.get("target_position_basis") == "pregame_role_reviewed"
+            and block.get("fallback_position_assignments") == 0
+            and type(block.get("fallback_position_assignments")) is int
+            and block.get("multi_position_double_counting") is False
+            and block.get("assignment_coverage_complete") is True,
+            "incompatible or incomplete historical position assignments")
+    require(block.get("rate_method") == "sum_stat_per_100_opponent_offensive_possessions"
+            and block.get("denominator_basis") == "reviewed_actual_possessions"
+            and block.get("league_team_count") == 30
+            and type(block.get("league_team_count")) is int,
+            "incompatible possession basis or incomplete league baseline")
+    for key in ("assignment_source_sha256", "league_baseline_source_sha256",
+                "possession_source_sha256"):
+        require(isinstance(block.get(key), str) and re.fullmatch(r"[0-9a-f]{64}", block[key]),
+                "missing position or possession source digest")
+    window_start = instant(block.get("window_start_utc"))
+    window_end = instant(block.get("window_end_utc"))
+    require(window_start < window_end <= instant(block["as_of_utc"]) <= snapshot,
+            "invalid historical position window")
+    require(block.get("baseline_window_start_utc") == block.get("window_start_utc")
+            and block.get("baseline_window_end_utc") == block.get("window_end_utc")
+            and block.get("baseline_rate_method") == block.get("rate_method")
+            and block.get("baseline_position_basis") == block.get("position_basis"),
+            "incomparable league baseline")
+    sample = block["sample_games"]
+    league_sample = block.get("league_sample_team_games")
+    require(type(sample) is int and 5 <= sample <= 10000
+            and type(league_sample) is int and sample <= league_sample <= 300000,
+            "invalid positional sample counts")
+    rates = []
+    for prefix, games in (("opponent", sample), ("league", league_sample)):
+        total = number(block.get(prefix+"_stat_total"), 0, 300*games)
+        poss = number(block.get(prefix+"_offensive_possessions"), 60*games, 200*games)
+        rate = 100*total/poss
+        declared = number(block.get(prefix+"_allowed"), 0, 300)
+        require(math.isclose(rate, declared, rel_tol=1e-9, abs_tol=0.000001),
+                "position rate does not reconcile to totals and possessions")
+        rates.append(rate)
+    require(rates[1] > 0, "zero league baseline")
+    return rates
+
+
 def derive_matchup_features(row, *, market):
     """Use identical feature derivation in retrospective training and live scoring."""
     require(row.get("context_version") == VERSION, "unsupported matchup schema")
@@ -91,6 +141,8 @@ def derive_matchup_features(row, *, market):
             and team != opp, "missing matchup identity")
     require(isinstance(context, dict) and context.get("event_id") == event_id,
             "matchup event mismatch")
+    require({team, opp} == {row.get("home_team_id"), row.get("away_team_id")},
+            "matchup teams must match event home and away identities")
     if market == "moneyline":
         require(team == row.get("home_team_id") and opp == row.get("away_team_id"),
                 "moneyline context must be home oriented")
@@ -125,8 +177,7 @@ def derive_matchup_features(row, *, market):
         require(p.get("unit") == "stat_per_100_possessions"
                 and type(p.get("sample_games")) is int and p["sample_games"] >= 5,
                 "missing comparable positional defense sample")
-        rate = number(p.get("opponent_allowed"), 0, 300)
-        league_rate = number(p.get("league_allowed"), 0.01, 300)
+        rate, league_rate = validate_position_rates(p, snapshot)
         out["ctx_positional_allowed_ratio"] = rate / league_rate
         out["ctx_position_sample_games"] = number(p["sample_games"], 5, 10000)
         out.update({"ctx_position_" + pos: int(pos == position) for pos in POSITIONS})
