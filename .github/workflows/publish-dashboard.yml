@@ -9,7 +9,6 @@ on:
       - "Freddy's Picks AI V8 — NBA + NFL Games & Player Props Sharp Edge (one click)"
       - "Challenger-001 original eight-sport schedule preflight (research only)"
       - "Freddy's Picks AI — Prediction Mode (native evidence only)"
-      - "SportsGameOdds NBA NFL MLB research — manual capped intake"
     types: [completed]
     branches: [main]
   # Refresh the public dashboard after a completed Sharp Edge/schedule audit;
@@ -292,53 +291,13 @@ jobs:
               if r['market'].get('price_evidence_state') != 'RECENT_AGGREGATOR_REFERENCE_ONLY_NO_CHECKOUT':
                   summary.write(f"- **HOLD:** Market evidence state: {r['market'].get('price_evidence_state', 'UNKNOWN')}\n")
           PY
-      - name: Reuse latest successful DraftKings reference archive (no provider calls)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p docs/data dashboard_inputs/sgo
-          # Never publish an old reference as current; browser also checks timestamps.
-          echo '{"status":"NO_RECENT_CAPTURE_HOLD","live_lines":[],"certified_take_count":0,"draftkings_checkout_verified":false}' > docs/data/draftkings.json
-          for rid in $(gh run list --repo "$GITHUB_REPOSITORY" --workflow sportsgameodds-research.yml --branch main --status success --event workflow_dispatch --limit 8 --json databaseId --jq '.[].databaseId' || true); do
-            [[ "$rid" =~ ^[0-9]+$ ]] || continue
-            if gh run download "$rid" --repo "$GITHUB_REPOSITORY" --name "sgo-draftkings-research-$rid" --dir dashboard_inputs/sgo >/dev/null 2>&1; then
-              candidate="dashboard_inputs/sgo/validation_sgo/draftkings_live_reference_board.json"
-              if [[ -s "$candidate" ]]; then
-                python - "$candidate" <<'PY'
-          import json,sys
-          from datetime import datetime,timezone
-          from pathlib import Path
-          p=Path(sys.argv[1]); data=json.loads(p.read_text())
-          assert data.get("certified_take_count")==0
-          assert data.get("draftkings_checkout_verified") is False
-          now=datetime.now(timezone.utc)
-          valid=[]
-          for row in data.get("live_lines",[])[:20]:
-              try:
-                  captured=datetime.fromisoformat(row["captured_timestamp_utc"].replace("Z","+00:00"))
-                  quote=datetime.fromisoformat(row["quote_timestamp_utc"].replace("Z","+00:00"))
-                  if captured.tzinfo and quote.tzinfo and 0 <= (now-captured).total_seconds() <= 120 and 0 <= (now-quote).total_seconds() <= 120 and row.get("decision")=="HOLD":
-                      valid.append(row)
-              except (ValueError,KeyError,TypeError): pass
-          data["live_lines"]=valid
-          data["status"]="FRESH_PROVIDER_REFERENCES_HOLD" if valid else "CAPTURE_STALE_HOLD"
-          Path("docs/data/draftkings.json").write_text(json.dumps(data,sort_keys=True,indent=2),encoding="utf-8")
-          PY
-                echo "Reused source archive from run $rid; no provider requests."
-                break
-              fi
-            fi
-            rm -rf dashboard_inputs/sgo/*
-          done
       - name: Commit research-only dashboard data to main for GitHub Pages
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/data/dashboard.json docs/data/draftkings.json
+          git add docs/data/dashboard.json
           if git diff --cached --quiet; then
             echo "Public dashboard snapshot unchanged."
           else

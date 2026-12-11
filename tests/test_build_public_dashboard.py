@@ -10,6 +10,19 @@ from scripts.build_public_dashboard import build, read_report
 NOW = datetime(2026, 11, 14, 21, 0, tzinfo=timezone.utc)
 
 
+class RetiredDashboardFeedTests(unittest.TestCase):
+    def test_checkout_section_does_not_read_or_publish_retired_odds_feed(self):
+        root = Path(__file__).resolve().parent.parent
+        html = (root / "docs/index.html").read_text()
+        js = (root / "docs/app.js").read_text()
+        workflow = (root / ".github/workflows/publish-dashboard.yml").read_text()
+        self.assertIn("HOLD: No verified DraftKings checkout prices.", html)
+        self.assertNotIn("draftkings.json", js)
+        self.assertNotIn("sportsgameodds-research.yml", workflow)
+        self.assertNotIn("SportsGameOdds NBA NFL MLB research", workflow)
+        self.assertNotIn("docs/data/draftkings.json", workflow)
+
+
 def live(at=NOW):
     return {
         "source_status": "ESPN_SCOREBOARD_OBSERVED",

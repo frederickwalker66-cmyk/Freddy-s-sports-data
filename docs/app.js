@@ -651,34 +651,3 @@ $("terminal-density").addEventListener("click",()=>{
 
 refresh();
 setInterval(refresh, 60000);
-
-
-async function refreshDraftKingsWatch(){
-  const target=document.getElementById("dk-line-watch");
-  if(!target)return;
-  try{
-    const response=await fetch("data/draftkings.json?at="+Date.now(),{cache:"no-store"});
-    if(!response.ok)throw new Error("feed unavailable");
-    const feed=await response.json();
-    const rows=Array.isArray(feed.live_lines)?feed.live_lines:[];
-    const now=Date.now();
-    const fresh=rows.filter(row=>{
-      const captured=Date.parse(row.captured_timestamp_utc);
-      const quote=Date.parse(row.quote_timestamp_utc);
-      return row.decision==="HOLD"&&row.quote_kind==="THIRD_PARTY_REFERENCE_NOT_EXECUTABLE_CHECKOUT"&&
-        Number.isFinite(captured)&&Number.isFinite(quote)&&
-        now>=captured&&now-captured<=120000&&now>=quote&&now-quote<=120000;
-    });
-    if(!fresh.length){
-      target.textContent="HOLD — No DraftKings-labeled reference prices verified fresh within 120 seconds. Run the existing capped SportsGameOdds capture to refresh.";
-      return;
-    }
-    target.innerHTML='<div style="overflow-x:auto"><table style="width:100%;text-align:left;border-spacing:12px"><thead><tr><th>Game</th><th>Market</th><th>Selection</th><th>Line</th><th>DK-labeled odds</th><th>Quote UTC</th><th>Decision</th></tr></thead><tbody>'+
-      fresh.slice(0,20).map(row=>'<tr><td>'+escapeHtml(String(row.matchup||""))+'</td><td>'+escapeHtml(String(row.market||""))+'</td><td>'+escapeHtml(String(row.selection||""))+'</td><td>'+escapeHtml(String(row.line??"—"))+'</td><td>'+escapeHtml(String(row.draftkings_labeled_american_odds??"—"))+'</td><td>'+escapeHtml(String(row.quote_timestamp_utc||""))+'</td><td>HOLD</td></tr>').join("")+
-      '</tbody></table></div><p>SportsGameOdds reference only · not executable checkout · native EV unavailable.</p>';
-  }catch(error){
-    target.textContent="HOLD — DraftKings reference feed unavailable.";
-  }
-}
-refreshDraftKingsWatch();
-setInterval(refreshDraftKingsWatch,60000);
