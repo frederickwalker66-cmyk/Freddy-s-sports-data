@@ -6,21 +6,21 @@
   "certified_champion_001_shadows": 0,
   "certified_positive_ev_bets": 0,
   "champion_001_modified": false,
-  "generated_at_utc": "2026-12-10T09:03:48.208109+00:00",
-  "graded_research_games": 203,
+  "generated_at_utc": "2026-12-11T07:15:41.090520+00:00",
+  "graded_research_games": 213,
   "last_synchronization": {
-    "due_forecast_rows_checked": 0,
-    "later_repeated_forecasts_ignored": 219,
-    "new_ESPN_binary_research_outcomes": 0,
+    "due_forecast_rows_checked": 10,
+    "later_repeated_forecasts_ignored": 223,
+    "new_ESPN_binary_research_outcomes": 10,
     "new_NFL_ties_excluded_from_binary_grading": 0,
     "new_conflicting_event_ids_quarantined": 0,
-    "new_original_forecasts": 4,
-    "original_source_receipt_files_saved": 6
+    "new_original_forecasts": 0,
+    "original_source_receipt_files_saved": 0
   },
   "matured_date_queries_deferred_due_to_budget": 0,
   "original_game_identity_conflicts_quarantined": 0,
   "original_saved_forecasts": 231,
-  "pending_48h": 28,
+  "pending_48h": 18,
   "published_NFL_ties_excluded": 0,
   "research_model_scorecards_including_insufficient_samples": [
     {
@@ -28,11 +28,11 @@
       "market_betting_ready": false,
       "model": "v8-nhl-elo-forward-v0-k16-ha35",
       "model_independently_calibrated": false,
-      "original_forward_ESPN_games_graded": 203,
+      "original_forward_ESPN_games_graded": 213,
       "rank_eligible_after_50": true,
-      "research_Brier": 0.25462126,
-      "research_direction_accuracy": 0.492611,
-      "research_log_loss": 0.70281684
+      "research_Brier": 0.25307193,
+      "research_direction_accuracy": 0.497653,
+      "research_log_loss": 0.69964641
     }
   ],
   "research_ranked_models_after_50": [
@@ -41,11 +41,11 @@
       "market_betting_ready": false,
       "model": "v8-nhl-elo-forward-v0-k16-ha35",
       "model_independently_calibrated": false,
-      "original_forward_ESPN_games_graded": 203,
+      "original_forward_ESPN_games_graded": 213,
       "rank_eligible_after_50": true,
-      "research_Brier": 0.25462126,
-      "research_direction_accuracy": 0.492611,
-      "research_log_loss": 0.70281684
+      "research_Brier": 0.25307193,
+      "research_direction_accuracy": 0.497653,
+      "research_log_loss": 0.69964641
     }
   ],
   "source_research_receipts": {
