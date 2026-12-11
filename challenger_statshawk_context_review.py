@@ -72,6 +72,55 @@ def box_totals(box, game):
     return teams
 
 
+def review_positions(path, games, boxes, observed):
+    """Check separately observed listed starting slots; never infer on-court defense."""
+    if not path.exists():
+        return {"matched_player_rows":0,"games":0,"training_eligible":False}
+    require(path.is_file() and not path.is_symlink() and path.stat().st_size<1000000,
+            "unsafe position review packet")
+    raw=path.read_text(encoding="utf-8")
+    p=json.loads(raw)
+    require(p.get("record_type")=="nba_game_position_cross_source_review_only"
+            and p.get("qualified_for_training") is False and p.get("bet_ready") is False
+            and p.get("certified_prediction") is False
+            and p.get("champion_001_modified") is False
+            and p.get("source_publication_timestamp_authenticated") is False,
+            "unsafe position review packet")
+    # Date-only source observation cannot establish a precise pregame timestamp.
+    require(p["observed_date"]<=observed.astimezone(ET).date().isoformat(),
+            "position review from later date")
+    seen=set()
+    matched=[]
+    for row in p["games"]:
+        key=row["event_id"]
+        g=games[key]
+        b,sha=boxes[key]
+        require(key not in seen and g["status"]=="final" and instant(g["kickoff"])<observed,
+                "invalid historical position event")
+        require(instant(g["kickoff"]).astimezone(ET).date().isoformat()==row["date"],
+                "position event date mismatch")
+        require(row["team_id"]==b["away"]["team_id"] and row["team_score"]==b["away"]["score"]
+                and row["opponent_score"]==b["home"]["score"],"position event score mismatch")
+        require(len(row["players"])==5 and {x["position"] for x in row["players"]}=={"PG","SG","SF","PF","C"},
+                "incomplete or duplicate starting slots")
+        require(len({x["person_id"] for x in row["players"]})==5,"duplicate player identity")
+        for player in row["players"]:
+            candidates=[x for x in b["players"] if x["person_id"]==player["person_id"]
+                        and x["team_id"]==row["team_id"]]
+            require(len(candidates)==1,"position player identity mismatch")
+            actual=candidates[0]
+            measures=[x["measures"] for x in actual["phases"] if x["phase"]=="basketball_player_game"]
+            require(actual["player_name"]==player["name"] and len(measures)==1
+                    and all(measures[0][k]==player[k] for k in ("pts","reb","ast")),
+                    "position source box-score mismatch")
+            matched.append({"event_id":key,"person_id":player["person_id"],"position":player["position"]})
+        seen.add(key)
+    return {"matched_player_rows":len(matched),"games":len(seen),"rows":matched,
+            "review_packet_sha256":raw_digest(raw),"position_scope":"listed starting slot only",
+            "training_eligible":False,"defender_assignment_verified":False,
+            "league_positional_rate_available":False}
+
+
 def audit(root, date, event_id, capture_completed_at):
     observed=instant(capture_completed_at)
     schedule_packets=[load_packet(root/f"{date}-schedule-part{i}.json","schedule") for i in (1,2,3)]
@@ -116,6 +165,7 @@ def audit(root, date, event_id, capture_completed_at):
         require(record["team_id"]==data["team_id"] and data["team_id"] not in rosters,
                 "invalid roster identity")
         rosters[data["team_id"]]=(data,raw_digest(raw))
+    position_review=review_positions(root/f"{date}-position-review.json",games,boxes,observed)
     output=[]
     for side in ("home","away"):
         tid=target[side+"_team_id"]
@@ -159,7 +209,7 @@ def audit(root, date, event_id, capture_completed_at):
     return {"status":"HOLD","record_type":"nba_context_source_review_only",
         "event_id":event_id,"capture_completed_at_self_reported_utc":observed.isoformat(),
         "start_utc":start.isoformat(),"schedule_dates_captured":len(days),
-        "schedule_response_sha256":days,"teams":output,
+        "schedule_response_sha256":days,"teams":output,"historical_position_source_review":position_review,
         "rest_advantage_home_days":output[0]["rest_days_calendar"]-output[1]["rest_days_calendar"],
         "tipoff_interval_advantage_home_hours":output[0]["hours_since_prior_tip"]-output[1]["hours_since_prior_tip"],
         "draftkings_quote_count":len(quotes["items"]),"quote_response_sha256":raw_digest(roster["odds_raw_response"]),
