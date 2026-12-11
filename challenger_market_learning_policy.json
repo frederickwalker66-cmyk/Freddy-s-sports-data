@@ -82,7 +82,7 @@
     "champion_001_modified": false
   },
   "matchup_context": {
-    "version": "nba_rest_defense_position_v1",
+    "version": "nba_rest_defense_position_v2",
     "status": "opt_in_research_runtime_on_candidate_branch",
     "enabled_markets": [
       "moneyline",
@@ -91,7 +91,7 @@
       "player_prop",
       "player_combo"
     ],
-    "input": "matchup_context with exact event/team/opponent IDs, source timestamps and hashes, complete 14-day schedule coverage, prior settled games, team defensive rating per 100 possessions, and for player markets reviewed roster position and contract-specific allowed stat per 100 possessions",
+    "input": "Versioned pregame event/team/player evidence with separate historical game-specific position assignments and matched possession-normalized league baseline; incompatible sources remain review-only.",
     "calendar": "America/New_York schedule date; elapsed hours measured between tipoffs, not actual recovery time",
     "minimum_defensive_sample_games": 5,
     "source_snapshot_max_age_hours": 24,
@@ -100,7 +100,27 @@
     "missing_evidence": "HOLD",
     "independently_authenticated": false,
     "automatic_source_ingestion": false,
-    "champion_001_modified": false
+    "champion_001_modified": false,
+    "position_source_gate": {
+      "position_basis": "historical_game_specific_single_position",
+      "target_basis": "pregame_role_reviewed",
+      "denominator": "reviewed actual opponent offensive possessions",
+      "league_baseline": "same method, same date window, 30 teams, reconciled totals and denominators",
+      "source_hashes_required": [
+        "assignment",
+        "league baseline",
+        "possessions"
+      ],
+      "reject": [
+        "present-day roster fallback",
+        "fantasy multi-position eligibility",
+        "G/F/C only",
+        "per-game denominator",
+        "partial league baseline",
+        "unreconciled rates"
+      ],
+      "source_review_attestations_are_not_independent_authentication": true
+    }
   },
   "unified_research": {
     "activation": "--probability-quality --matchup-context",
