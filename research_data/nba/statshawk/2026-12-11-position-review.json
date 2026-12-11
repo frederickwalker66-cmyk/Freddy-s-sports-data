@@ -1,0 +1,117 @@
+{
+  "record_type": "nba_game_position_cross_source_review_only",
+  "provider": "RealGM published box-score positions; NBA official result; StatsHawk identity/stat reconciliation",
+  "observed_date": "2026-12-11",
+  "source_publication_timestamp_authenticated": false,
+  "position_definition": "third-party listed historical starting slot; not possession-level role or defender assignment",
+  "games": [
+    {
+      "event_id": "cst_06h4jr80f9we37n1d0r4q6ncnm",
+      "nba_game_id": "0022601229",
+      "date": "2026-12-08",
+      "team_id": "team_06fj8tzvc1xe19f98jyngn3spw",
+      "team_score": 111,
+      "opponent_score": 97,
+      "source_url": "https://basketball.realgm.com/nba/boxscore/2026-12-08/Boston-at-Atlanta/546776",
+      "official_result_url": "https://www.nba.com/game/bos-vs-atl-0022601229",
+      "players": [
+        {
+          "person_id": "per_06fhk48zxxt051wykx8emdfmm8",
+          "name": "Derrick White",
+          "position": "PG",
+          "pts": 16,
+          "reb": 1,
+          "ast": 5
+        },
+        {
+          "person_id": "per_06fhk48zxnsz19ae84k8k29y8w",
+          "name": "Jordan Walsh",
+          "position": "SG",
+          "pts": 2,
+          "reb": 0,
+          "ast": 0
+        },
+        {
+          "person_id": "per_06fhk49e21tc7fypjzf7jp111w",
+          "name": "Paul George",
+          "position": "SF",
+          "pts": 9,
+          "reb": 5,
+          "ast": 3
+        },
+        {
+          "person_id": "per_06fhk48zx1x412vv6scg2a69w0",
+          "name": "Jayson Tatum",
+          "position": "PF",
+          "pts": 33,
+          "reb": 10,
+          "ast": 3
+        },
+        {
+          "person_id": "per_06fhk48zwdrq59xvnerprb4vsc",
+          "name": "Neemias Queta",
+          "position": "C",
+          "pts": 8,
+          "reb": 6,
+          "ast": 3
+        }
+      ]
+    },
+    {
+      "event_id": "cst_06h4kv0m71st381pp2kkbvvzd0",
+      "nba_game_id": "0022601230",
+      "date": "2026-12-08",
+      "team_id": "team_06fj8v00h5y911b7ax66r7sx5w",
+      "team_score": 109,
+      "opponent_score": 91,
+      "source_url": "https://basketball.realgm.com/nba/boxscore/2026-12-08/San-Antonio-at-Memphis/546777",
+      "official_result_url": "https://www.nba.com/game/sas-vs-mem-0022601230",
+      "players": [
+        {
+          "person_id": "per_06fhk49hb5xy76c1qge7mcgr4w",
+          "name": "De'Aaron Fox",
+          "position": "PG",
+          "pts": 13,
+          "reb": 4,
+          "ast": 7
+        },
+        {
+          "person_id": "per_06fhk49hbxzh394r1m62zc12em",
+          "name": "Dylan Harper",
+          "position": "SG",
+          "pts": 5,
+          "reb": 1,
+          "ast": 0
+        },
+        {
+          "person_id": "per_06fhk49ha9v351q2pf5b15vw34",
+          "name": "Stephon Castle",
+          "position": "SF",
+          "pts": 20,
+          "reb": 4,
+          "ast": 4
+        },
+        {
+          "person_id": "per_06fhk49hfnr3321rt3v1kbv2dr",
+          "name": "Devin Vassell",
+          "position": "PF",
+          "pts": 16,
+          "reb": 3,
+          "ast": 5
+        },
+        {
+          "person_id": "per_06fhk49hg9sx70jkha6tfwfkqg",
+          "name": "Victor Wembanyama",
+          "position": "C",
+          "pts": 35,
+          "reb": 14,
+          "ast": 1
+        }
+      ]
+    }
+  ],
+  "qualified_for_training": false,
+  "certified_prediction": false,
+  "bet_ready": false,
+  "champion_001_modified": false
+}
