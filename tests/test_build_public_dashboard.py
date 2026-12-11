@@ -2,6 +2,8 @@
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+import shutil
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -21,6 +23,33 @@ class RetiredDashboardFeedTests(unittest.TestCase):
         self.assertNotIn("sportsgameodds-research.yml", workflow)
         self.assertNotIn("SportsGameOdds NBA NFL MLB research", workflow)
         self.assertNotIn("docs/data/draftkings.json", workflow)
+
+
+class DashboardMarketVisibilityTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "Node.js required for browser helper test")
+    def test_market_classifier_and_freshness_share_one_gate(self):
+        app = (Path(__file__).resolve().parent.parent / "docs/app.js").read_text()
+        helpers = app[app.index("const terminalMarketKinds ="):app.index("function terminalGameTable(data)")]
+        script = r"""
+const assert = require("node:assert/strict");
+const now = Date.parse("2026-12-11T13:36:00Z");
+const row = {category:"game",market:"total_points",quote_observed_at_utc:"2026-12-11T13:30:00Z",
+ event_start_et:"2026-12-11T20:00:00-05:00",bookmaker_checkout_verified:false,
+ bet_ready:false,native_model_probability:null};
+assert.equal(terminalMarketKind(row),"total");
+assert.equal(terminalMarketKind({...row,market:"unrelated"}),null);
+assert.equal(terminalMarketKind({...row,category:"combo"}),"combo");
+const test = (...rows)=>terminalFreshProviderRows({fresh_provider_markets:{leagues:{nba:{rows}}}},"nba",now);
+assert.equal(test(row,{...row,category:"combo"},{...row,category:"prop"}).length,3);
+assert.equal(test({...row,quote_observed_at_utc:"2026-12-11T12:35:59Z",category:"prop"}).length,0);
+assert.equal(test({...row,quote_observed_at_utc:"2026-12-11T13:36:01Z"}).length,0);
+assert.equal(test({...row,event_start_et:"2026-12-11T13:36:00Z",category:"combo"}).length,0);
+assert.equal(test({...row,native_model_probability:0.8}).length,0);
+assert.equal(test({...row,bookmaker_checkout_verified:true,bet_ready:true}).length,0);
+"""
+        run = subprocess.run(["node", "-"], input=helpers + script, text=True, capture_output=True, timeout=10)
+        self.assertEqual(run.returncode, 0, run.stderr)
+
 
 
 def live(at=NOW):
