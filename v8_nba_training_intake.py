@@ -309,7 +309,15 @@ def main(argv=None):
     p.add_argument("--market-train", action="store_true", help="Fit explicitly supplied review-attested market history, research only")
     p.add_argument("--probability-quality", action="store_true", help="Opt into existing Challenger walk-forward calibrated research fit")
     p.add_argument("--matchup-context", action="store_true", help="Use versioned contextual research rows only")
+    p.add_argument("--statshawk-context-capture-root", type=Path, help="Existing review-only source capture archive")
+    p.add_argument("--statshawk-context-date")
+    p.add_argument("--statshawk-context-event")
+    p.add_argument("--statshawk-capture-completed-at", help="Self-reported completion upper bound, not independent proof")
     args = p.parse_args(argv)
+    context_args = (args.statshawk_context_capture_root, args.statshawk_context_date,
+                    args.statshawk_context_event, args.statshawk_capture_completed_at)
+    if any(context_args) and not all(context_args):
+        p.error("all four StatsHawk context capture arguments are required together")
     if args.market_train and not args.market_review_history:
         p.error("--market-train requires --market-review-history")
     packets, paths = load_review_packets(args.original_review_dir)
@@ -330,6 +338,10 @@ def main(argv=None):
             raise ValueError("unsafe_market_review_file")
         market_rows = [json.loads(line) for line in source.read_text(encoding="utf-8").splitlines() if line.strip()]
     report["market_feature_review"] = market_feature_review(market_rows, datetime.now(timezone.utc))
+    if all(context_args):
+        from challenger_statshawk_context_review import audit as audit_statshawk_context
+        report["statshawk_context_source_review"] = audit_statshawk_context(*context_args)
+        # The review packet is only diagnostic: never appended to reviewed histories.
     report["market_probability_training"] = {"status": "HOLD", "attempted": args.market_train, "contracts": []}
     market_models = []
     if args.market_train:
