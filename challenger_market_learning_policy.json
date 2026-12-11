@@ -119,7 +119,54 @@
         "partial league baseline",
         "unreconciled rates"
       ],
-      "source_review_attestations_are_not_independent_authentication": true
+      "source_review_attestations_are_not_independent_authentication": true,
+      "aggregate_runtime": {
+        "module": "challenger_nba_position_aggregation.py",
+        "input": "reviewed_position_window plus target_position_role, or existing pre-aggregated block, never both",
+        "contract": "complete 30-team final game manifest; two offense records per game; actual possessions; single historical position per player; reconciled counts; same window league rate weighted by possessions",
+        "markets": [
+          "points",
+          "rebounds",
+          "assists",
+          "threes",
+          "points_rebounds",
+          "points_assists",
+          "rebounds_assists",
+          "pra"
+        ],
+        "real_full_league_window_available": false,
+        "source_authentication": "review attestation only; no certification"
+      },
+      "public_source_screen": {
+        "observed_date": "2026-12-11",
+        "sources": [
+          {
+            "url": "https://nbahouse.net/defense-vs-position?stat=PTS&tf=season",
+            "disposition": "review_only",
+            "reason": "per-game numbers; usual position fallback for bench players"
+          },
+          {
+            "url": "https://statsnext.com/nba/defense-vs-position",
+            "disposition": "review_only",
+            "reason": "coarse G/F/C bins; multi-position exclusions"
+          },
+          {
+            "url": "https://www.statpro.io/stats/nba/defense-vs-position",
+            "disposition": "review_only",
+            "reason": "per-game PRA, not reconciled possession-normalized totals"
+          },
+          {
+            "url": "https://docs.sportquanta.com/api-reference/endpoints/basketball/nba/get-nba-team-dvp/",
+            "disposition": "not_connected",
+            "reason": "paid entitlement; per-game buckets with coarse fallbacks"
+          },
+          {
+            "url": "https://hoopr.sportsdataverse.org/reference/load_nba_stats_game_matchups.html",
+            "disposition": "candidate_separate_review",
+            "reason": "fractional tracked matchup possessions differ from actual team offensive possessions"
+          }
+        ]
+      }
     }
   },
   "unified_research": {
