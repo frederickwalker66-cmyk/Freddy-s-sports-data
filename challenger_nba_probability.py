@@ -191,6 +191,30 @@ def predict_probability(model, features):
     return max(1e-6, min(1 - 1e-6, sigmoid(score)))
 
 
+def high_confidence_holdout(probs, labels):
+    """Fixed, overlapping thresholds for the more likely side; reporting only."""
+    out = []
+    # No threshold is chosen from holdout results or used to promote a pick.
+    for cutoff in (0.65, 0.70, 0.75, 0.80):
+        chosen = [(max(p, 1 - p), (p >= 0.5) == bool(y))
+                  for p, y in zip(probs, labels) if p >= cutoff or p <= 1 - cutoff + 1e-12]
+        n = len(chosen)
+        wins = sum(correct for _, correct in chosen)
+        rate = wins / n if n else None
+        mean = math.fsum(p for p, _ in chosen) / n if n else None
+        out.append({
+            "minimum_predicted_win_probability": cutoff,
+            "games": n,
+            "hits": wins,
+            "holdout_coverage": round(n / len(labels), 6) if labels else None,
+            "observed_hit_rate": round(rate, 6) if n else None,
+            "mean_predicted": round(mean, 6) if n else None,
+            "observed_minus_predicted": round(rate - mean, 6) if n else None,
+            "evidence_status": "none" if not n else "small_sample" if n < 30 else "exploratory",
+        })
+    return out
+
+
 def holdout_metrics(model, test):
     probs = [predict_probability(model, row["features"]) for row in test]
     labels = [row["outcome"] for row in test]
@@ -228,6 +252,7 @@ def holdout_metrics(model, test):
         "beats_prior_brier": brier < base_brier,
         "beats_prior_log_loss": logloss < base_logloss,
         "calibration_bins_exploratory": bins,
+        "high_confidence_win_rates_exploratory": high_confidence_holdout(probs, labels),
     }
 
 
