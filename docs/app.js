@@ -264,6 +264,39 @@ function terminalPublicMarket(g) {
   if(!q||q.direct_checkout_verified!==false)return null;
   return q;
 }
+const terminalMarketKinds = [
+  ["moneyline","Moneylines"], ["point_spread","Spreads"], ["total","Game over/unders"],
+  ["prop","Player props"], ["combo","Player combos"]
+];
+function terminalMarketKind(row) {
+  if(row?.category==="prop" || row?.category==="combo")return row.category;
+  if(row?.category!=="game")return null;
+  if(row.market==="total_points")return "total";
+  return ["moneyline","point_spread"].includes(row.market)?row.market:null;
+}
+function terminalFreshProviderRows(data, league, now=Date.now()) {
+  const rows=data?.fresh_provider_markets?.leagues?.[league]?.rows;
+  return (Array.isArray(rows)?rows:[]).filter(row=>{
+    const quote=Date.parse(row?.quote_observed_at_utc), start=Date.parse(row?.event_start_et);
+    return terminalMarketKind(row)!==null && row.bookmaker_checkout_verified===false
+      && row.bet_ready===false && row.native_model_probability===null
+      && Number.isFinite(quote) && Number.isFinite(start) && start>now
+      && quote<=now && now-quote<=3600000;
+  });
+}
+function terminalMarketOverview(data, selected) {
+  const refs=selected.flatMap(lg=>terminalFreshProviderRows(data,lg));
+  const cards=terminalMarketKinds.map(([kind,label])=>{
+    const count=refs.filter(row=>terminalMarketKind(row)===kind).length;
+    return '<article><span>'+escapeHtml(label)+'</span><strong>'
+      +(count ? String(count)+' recent price sides' : 'No recent price')
+      +'</strong><small>Verified checkout: none · Verified model forecast: none</small></article>';
+  });
+  return terminalBlock("Price vs. prediction", "Selected sports · research only",
+    '<div class="terminal-market-cards">'+cards.join('')+'</div>'
+    +'<div class="terminal-info">Counts are recent DraftKings-labeled aggregator price sides, not picks or paired markets. '
+    +'Public scoreboard lines are shown separately. Player combos are combined stats like PRA; no same-game parlay probability is inferred.</div>');
+}
 function terminalGameTable(data) {
   const lg=terminalState.league;
   const q=($("terminal-search").value||"").trim().toLowerCase();
@@ -338,9 +371,8 @@ function terminalGameTable(data) {
     }
     const changeHtml=changeParts.length?'<div class="terminal-movement"><strong>OBSERVED CHANGE</strong> '
         +escapeHtml(changeParts.join(' · '))+'<small>ESPN retrieved snapshots · not sharp flow or CLV</small></div>':"";
-    const sourceRows=(data.fresh_provider_markets?.leagues?.[sport]?.rows||[])
-      .filter(x=>x.public_game_id===String(g.id)&&x.category==="game"
-        &&terminalAge(x.quote_observed_at_utc)!==null&&terminalAge(x.quote_observed_at_utc)<=60);
+    const sourceRows=terminalFreshProviderRows(data,sport)
+      .filter(x=>x.public_game_id===String(g.id)&&x.category==="game");
     const filteredMarket=sourceRows.filter(x=>x.is_alternate_line!==true).slice(0,8);
     const providerLines=filteredMarket.map(x=>{
       const label=x.market==="moneyline"?"ML":x.market==="point_spread"?"SPREAD":"TOTAL";
@@ -408,12 +440,10 @@ function terminalProps(data,combos=false) {
   const category=combos?"combo":"prop";
   const title=combos?"Player combos & combined markets":"Player props · overs & unders";
   const search=($("terminal-search").value||"").trim().toLowerCase();
-  const provider=data.fresh_provider_markets||{};
   const cards=selected.map(lg=>{
-    const league=provider.leagues?.[lg]||{};
     const conf=terminalGroups[lg]||{props:[],combos:[]};
     const examples=combos?conf.combos:conf.props;
-    const sourceRows=(Array.isArray(league.rows)?league.rows:[]).filter(x=>x.category===category);
+    const sourceRows=terminalFreshProviderRows(data,lg).filter(x=>x.category===category);
     const rows=sourceRows.filter(x=>(
       [lg,x.player,x.home,x.away,x.market,x.market_label].join(" ").toLowerCase().includes(search)));
     const label=leagueInfo.find(i=>i[0]===lg)?.[2]||lg.toUpperCase();
@@ -433,8 +463,8 @@ function terminalProps(data,combos=false) {
     });
     const explain=rows.length>35?
       '<div class="terminal-info">Showing first 35 of '+rows.length+' source-stamped quotes. Select this sport or search a player to narrow results.</div>':"";
-    const sourceState=league.status==="RECENT_AGGREGATOR_QUOTES_NOT_CHECKOUT"
-      ? rows.length+' market sides captured'
+    const sourceState=sourceRows.length
+      ? rows.length+' recent market sides match this view'
       : 'NO CURRENT PROVIDER QUOTES';
     const marketTable=rows.length
       ?terminalTable(["Player / Game","Market","Over / Under","Odds","Quote age","Decision"],bodyRows)
@@ -477,10 +507,8 @@ function terminalAudit(data) {
   const table=terminalTable(
     ["League","Source quote archive","Quote age","Current game / prop pairs","Source quality","True CLV / sharp flow","Betting"],
     rows);
-  const providerNow=data?.fresh_provider_markets?.leagues||{};
   const extra='<div class="terminal-info"><b>Fresh provider rows by league:</b> '+selected.map(k=>{
-    const o=providerNow[k]||{};
-    return escapeHtml((leagueInfo.find(x=>x[0]===k)?.[2]||k)+': '+String((o.game||0)+(o.prop||0)+(o.combo||0)));
+    return escapeHtml((leagueInfo.find(x=>x[0]===k)?.[2]||k)+': '+String(terminalFreshProviderRows(data,k).length));
   }).join(' · ')+' — all aggregator-only / HOLD. </div>';
   const details= '<div class="terminal-audit-grid">'
     +'<div><span>FROZEN CHAMPION-001</span><strong>Original executable not independently authenticated</strong></div>'
@@ -591,10 +619,8 @@ function renderTerminal() {
   const lineAge=observedAges.length?Math.max(...observedAges):null;
   $("t-games").textContent=displayNum(tracked);
   $("t-market-pairs").textContent=displayNum(refCount);
-  const currentProps=selected.reduce((sum,k)=>{
-    const row=d.fresh_provider_markets?.leagues?.[k]||{};
-    return sum+(row.prop||0)+(row.combo||0);
-  },0);
+  const currentProps=selected.flatMap(k=>terminalFreshProviderRows(d,k))
+    .filter(row=>row.category==="prop"||row.category==="combo").length;
   $("t-prop-pairs").textContent=currentProps?String(currentProps):"N/A";
   $("t-certified").textContent="0";
   $("t-research-age").textContent=modelAge===null?"N/A":modelAge<60?modelAge+"m":(modelAge/60).toFixed(1)+"h";
@@ -611,6 +637,7 @@ function renderTerminal() {
   $("terminal-search").disabled=false;
   $("terminal-search").placeholder=lg==="all"?"Search teams, players, markets…":"Search "+terminalLeague()[2]+" teams or players…";
   const parts=[],tab=terminalState.tab;
+  if(tab==="all")parts.push(terminalMarketOverview(d,selected));
   if(tab==="all"||tab==="games")parts.push(terminalGameTable(d));
   if(tab==="all"||tab==="data")parts.push(terminalData(d));
   if(tab==="all"||tab==="props")parts.push(terminalProps(d));
