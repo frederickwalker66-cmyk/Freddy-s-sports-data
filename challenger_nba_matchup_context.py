@@ -165,6 +165,27 @@ def derive_matchup_features(row, *, market):
     }
     if market in PLAYER_MARKETS:
         p = context.get("position_defense")
+        if "reviewed_position_window" in context:
+            require(p is None, "ambiguous positional evidence")
+            from challenger_nba_position_aggregation import build_position_block
+            role = context.get("target_position_role")
+            require(isinstance(role, dict), "missing reviewed target role")
+            require(all(role.get(k)==row.get(k) for k in
+                        ("event_id","team_id","opponent_team_id","person_id","contract")),
+                    "target role identity mismatch")
+            require(role.get("position_stat") in
+                    ("points","rebounds","assists","threes","points_rebounds",
+                     "points_assists","rebounds_assists","pra")
+                    and row["contract"] in (role["position_stat"]+"_over",role["position_stat"]+"_under"),
+                    "target role statistic must match explicit contract")
+            require(instant(role.get("as_of_utc"))<=snapshot, "future target role")
+            require(start-timedelta(hours=2)<=instant(role.get("as_of_utc")),
+                    "stale target role")
+            require(isinstance(role.get("source_sha256"),str)
+                    and re.fullmatch(r"[0-9a-f]{64}",role["source_sha256"]),
+                    "missing target role source digest")
+            p=build_position_block(context["reviewed_position_window"],
+                dict(role,snapshot_utc=row["snapshot_utc"]), role["position_stat"])
         captured = evidence(p, snapshot)
         position = p.get("position")
         require(isinstance(row.get("person_id"), str) and row["person_id"]
