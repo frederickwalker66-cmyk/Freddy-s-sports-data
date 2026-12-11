@@ -61,5 +61,24 @@
     "minimum_positive_ev_required": true,
     "profit_boost_changes_probability": false,
     "stake_shadow_only": 0
+  },
+  "probability_quality": {
+    "version": "challenger_probability_quality_v1",
+    "activation": "--probability-quality",
+    "scope": [
+      "nba_moneyline",
+      "spread",
+      "total",
+      "player_prop",
+      "player_combo"
+    ],
+    "fit": "existing Challenger fit; fixed incumbent ridge for consistent chronological OOF",
+    "calibration": "three chronological training-only folds, minimum 60 OOF examples and 10 of each class, regularized monotone Platt, untouched outer holdout raw and calibrated Brier/log loss/reliability",
+    "devig": "matched contemporaneous complementary DraftKings quote; proportional two-way normalization only; compare to research probability but use actual offered price for EV",
+    "count_distribution": "exact person and contract, observed integer count with settlement review, minimum 30 historical neighbors, 20,000 seeded empirical resamples, discrete mass and holdout diagnostics; no joint SGP probabilities or automatic replacement of calibrated binary estimate",
+    "missing_evidence": "HOLD",
+    "external_review_required": true,
+    "production_deployed": false,
+    "champion_001_modified": false
   }
 }
