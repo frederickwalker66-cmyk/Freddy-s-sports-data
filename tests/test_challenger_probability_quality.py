@@ -142,7 +142,24 @@ def contextual(row):
         position_defense=dict(source_sha256=SHA,as_of_utc=snap.isoformat(),
             person_id=row["person_id"],team_id="home",opponent_team_id="away",
             position="SG",contract=row["contract"],roster_position_reviewed=True,
-            unit="stat_per_100_possessions",sample_games=12,opponent_allowed=24,league_allowed=20))
+            unit="stat_per_100_possessions",sample_games=12, opponent_allowed=24, league_allowed=20,
+                     position_basis="historical_game_specific_single_position",
+                     target_position_basis="pregame_role_reviewed",
+                     fallback_position_assignments=0, multi_position_double_counting=False,
+                     assignment_coverage_complete=True,
+                     rate_method="sum_stat_per_100_opponent_offensive_possessions",
+                     denominator_basis="reviewed_actual_possessions", league_team_count=30,
+                     assignment_source_sha256=SHA, league_baseline_source_sha256=SHA,
+                     possession_source_sha256=SHA,
+                     window_start_utc=(snap-timedelta(days=30)).isoformat(),
+                     window_end_utc=(snap-timedelta(days=1)).isoformat(),
+                     baseline_window_start_utc=(snap-timedelta(days=30)).isoformat(),
+                     baseline_window_end_utc=(snap-timedelta(days=1)).isoformat(),
+                     baseline_rate_method="sum_stat_per_100_opponent_offensive_possessions",
+                     baseline_position_basis="historical_game_specific_single_position",
+                     league_sample_team_games=360, opponent_stat_total=288,
+                     opponent_offensive_possessions=1200, league_stat_total=7200,
+                     league_offensive_possessions=36000))
     return row
 
 
