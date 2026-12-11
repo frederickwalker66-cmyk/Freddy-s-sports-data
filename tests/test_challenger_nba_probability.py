@@ -9,8 +9,23 @@ from unittest.mock import patch
 
 from challenger_nba_probability import (
     BLOCKED, VERSION, digest, main, predict_probability, score_future_event,
-    train_engine, fit, choose_ridge, BASELINE_RIDGE,
+    train_engine, fit, choose_ridge, high_confidence_holdout, BASELINE_RIDGE,
 )
+
+class HighConfidenceHoldoutTests(unittest.TestCase):
+    def test_counts_both_sides_and_does_not_claim_accuracy_in_empty_tiers(self):
+        rows = high_confidence_holdout([0.75, 0.25, 0.30, 0.51], [1, 1, 0, 1])
+        self.assertEqual([x["games"] for x in rows], [3, 3, 2, 0])
+        self.assertEqual([x["hits"] for x in rows], [2, 2, 1, 0])
+        self.assertEqual(rows[2]["observed_hit_rate"], 0.5)
+        self.assertEqual(rows[2]["holdout_coverage"], 0.5)
+        self.assertEqual(rows[2]["mean_predicted"], 0.75)
+        self.assertEqual(rows[2]["observed_minus_predicted"], -0.25)
+        self.assertEqual(rows[2]["evidence_status"], "small_sample")
+        self.assertIsNone(rows[3]["observed_hit_rate"])
+        self.assertIsNone(rows[3]["mean_predicted"])
+        self.assertIsNone(high_confidence_holdout([], [])[0]["holdout_coverage"])
+
 
 AS_OF = datetime(2027, 1, 1, tzinfo=timezone.utc)
 
