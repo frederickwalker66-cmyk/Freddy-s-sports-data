@@ -61,5 +61,53 @@
     "minimum_positive_ev_required": true,
     "profit_boost_changes_probability": false,
     "stake_shadow_only": 0
+  },
+  "probability_quality": {
+    "version": "challenger_probability_quality_v1",
+    "activation": "--probability-quality",
+    "scope": [
+      "nba_moneyline",
+      "spread",
+      "total",
+      "player_prop",
+      "player_combo"
+    ],
+    "fit": "existing Challenger fit; fixed incumbent ridge for consistent chronological OOF",
+    "calibration": "three chronological training-only folds, minimum 60 OOF examples and 10 of each class, regularized monotone Platt, untouched outer holdout raw and calibrated Brier/log loss/reliability",
+    "devig": "matched contemporaneous complementary DraftKings quote; proportional two-way normalization only; compare to research probability but use actual offered price for EV",
+    "count_distribution": "exact person and contract, observed integer count with settlement review, minimum 30 historical neighbors, 20,000 seeded empirical resamples, discrete mass and holdout diagnostics; no joint SGP probabilities or automatic replacement of calibrated binary estimate",
+    "missing_evidence": "HOLD",
+    "external_review_required": true,
+    "production_deployed": false,
+    "champion_001_modified": false
+  },
+  "matchup_context": {
+    "version": "nba_rest_defense_position_v1",
+    "status": "opt_in_research_runtime_on_candidate_branch",
+    "enabled_markets": [
+      "moneyline",
+      "spread",
+      "total",
+      "player_prop",
+      "player_combo"
+    ],
+    "input": "matchup_context with exact event/team/opponent IDs, source timestamps and hashes, complete 14-day schedule coverage, prior settled games, team defensive rating per 100 possessions, and for player markets reviewed roster position and contract-specific allowed stat per 100 possessions",
+    "calendar": "America/New_York schedule date; elapsed hours measured between tipoffs, not actual recovery time",
+    "minimum_defensive_sample_games": 5,
+    "source_snapshot_max_age_hours": 24,
+    "comparison": "baseline without contextual features on identical chronological holdout; never promote based on this holdout",
+    "legacy_rows": "separate context_version cohort; no silent imputation",
+    "missing_evidence": "HOLD",
+    "independently_authenticated": false,
+    "automatic_source_ingestion": false,
+    "champion_001_modified": false
+  },
+  "unified_research": {
+    "activation": "--probability-quality --matchup-context",
+    "legacy_features": "exact allowlist in every market cohort",
+    "same_engine": true,
+    "production_deployed": false,
+    "champion_001_modified": false,
+    "independent_review_required": true
   }
 }
