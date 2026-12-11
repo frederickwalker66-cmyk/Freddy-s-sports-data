@@ -26,6 +26,17 @@ class StatsHawkContextReviewTests(unittest.TestCase):
             self.assertIsNotNone(team["estimated_def_rating_per_100"])
             self.assertIsNone(team["historical_position_defense"])
 
+    def test_historical_position_review_is_not_defense_certification(self):
+        result=audit(ROOT,DATE,EVENT,OBSERVED)
+        positions=result["historical_position_source_review"]
+        self.assertEqual(positions["matched_player_rows"],10)
+        self.assertEqual(positions["games"],2)
+        self.assertFalse(positions["training_eligible"])
+        self.assertFalse(positions["defender_assignment_verified"])
+        self.assertFalse(positions["league_positional_rate_available"])
+        self.assertTrue(all(t["historical_position_defense"] is None for t in result["teams"]))
+        self.assertFalse(result["bet_ready"])
+
     def test_posttipoff_capture_rejected(self):
         with self.assertRaises(ValueError):
             audit(ROOT,DATE,EVENT,"2026-12-12T02:00:00Z")
