@@ -32,7 +32,7 @@ def window():
         reviewed_complete_game_manifest=True,reviewed_actual_possessions=True,historical_positions_reviewed=True,
         position_basis="historical_game_specific_single_position",fallback_position_assignments=0,
         manifest_source_sha256=SHA,assignment_source_sha256=SHA,possession_source_sha256=SHA,
-        league_team_ids=TEAMS,expected_final_event_ids=[g["event_id"] for g in games],games=games)
+        league_team_ids=list(TEAMS),expected_final_event_ids=[g["event_id"] for g in games],games=games)
 
 def candidate():
     return dict(event_id="future",person_id="player",team_id="0",opponent_team_id="15",
