@@ -313,6 +313,7 @@ def main(argv=None):
     p.add_argument("--statshawk-context-date")
     p.add_argument("--statshawk-context-event")
     p.add_argument("--statshawk-capture-completed-at", help="Self-reported completion upper bound, not independent proof")
+    p.add_argument("--joint-parlay-review", type=Path, help="Explicit matched outcome evidence, research only")
     args = p.parse_args(argv)
     context_args = (args.statshawk_context_capture_root, args.statshawk_context_date,
                     args.statshawk_context_event, args.statshawk_capture_completed_at)
@@ -342,6 +343,16 @@ def main(argv=None):
         from challenger_statshawk_context_review import audit as audit_statshawk_context
         report["statshawk_context_source_review"] = audit_statshawk_context(*context_args)
         # The review packet is only diagnostic: never appended to reviewed histories.
+    if args.joint_parlay_review:
+        from challenger_joint_parlay_review import review_joint
+        source = args.joint_parlay_review
+        if not source.is_file() or source.is_symlink() or source.stat().st_size > MAX_FILE_BYTES:
+            raise ValueError("unsafe_joint_review_file")
+        evidence = json.loads(source.read_text(encoding="utf-8"))
+        if instant(evidence["snapshot_utc"]) > datetime.now(timezone.utc):
+            raise ValueError("future_joint_review_snapshot")
+        report["joint_parlay_review"] = review_joint(evidence["legs"], evidence["matched_history"],
+                                                     evidence["snapshot_utc"])
     report["market_probability_training"] = {"status": "HOLD", "attempted": args.market_train, "contracts": []}
     market_models = []
     if args.market_train:
