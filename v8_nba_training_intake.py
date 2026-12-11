@@ -266,6 +266,13 @@ def market_feature_review(rows, clock, *, prospective=False):
                 raise ValueError("ticket_or_unknown_provenance")
             if any(k not in features for k in required):
                 raise ValueError("missing_market_features")
+            # Only policy-defined pregame features enter the existing fitter.
+            # Unknown columns may contain odds, betting splits or postgame labels.
+            # Reject rather than silently dropping them or learning their signal.
+            if set(features) != set(required):
+                raise ValueError("unexpected_market_features")
+            if "line" in features:
+                raise ValueError("line_must_come_from_explicit_market_contract")
             for key in required:
                 value = features[key]
                 if key in ("component_distributions", "covariance"):
