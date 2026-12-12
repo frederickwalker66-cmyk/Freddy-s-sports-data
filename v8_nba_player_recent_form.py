@@ -209,3 +209,85 @@ def build_player_form(box_rows, targets, as_of_utc, *, corroborated_rows=None):
             "actual_consecutive_appearance_coverage_verified": False,
             "corroboration_is_independent_authentication": False,
             "certified_positive_ev_bets": 0}
+
+
+def matchup_form_review(candidate, context_features, readiness):
+    """Bind the existing form builder to the current reviewed matchup.
+    Diagnostic only: no fitted feature changes, arbitrary multipliers or
+    interpretation of observed sample size as consecutive-game coverage.
+    """
+    def hold(reason):
+        return {"status": "HOLD", "blocker": reason, "probability_replaced": False}
+    market = candidate.get("market")
+    if market not in ("player_prop", "player_combo"):
+        return {"status": "NOT_APPLICABLE"}
+    if not context_features:
+        return hold("missing_versioned_matchup_context")
+    if readiness.get("status") != "REVIEW_ATTESTED_ONLY":
+        return hold("missing_player_readiness")
+    block = candidate.get("player_form_evidence")
+    if not isinstance(block, dict):
+        return hold("missing_player_form_evidence")
+    try:
+        reject_untrusted_quantitative_evidence(block)
+        if any(block.get(k) != candidate.get(k) or not isinstance(block.get(k), str)
+               or not block[k] for k in ("event_id", "person_id", "team_id", "opponent_team_id", "contract")):
+            return hold("form_matchup_identity_mismatch")
+        if block.get("identity_crosswalk_reviewed") is not True:
+            return hold("missing_player_identity_crosswalk")
+        for key in ("espn_event_id", "espn_player_id", "espn_team_id", "nba_person_id"):
+            if not isinstance(block.get(key), str) or not block[key].isdecimal():
+                return hold("missing_provider_identity")
+        crosswalk_hash = block.get("identity_crosswalk_sha256")
+        if not isinstance(crosswalk_hash, str) or len(crosswalk_hash) != 64 or any(c not in "0123456789abcdef" for c in crosswalk_hash):
+            return hold("missing_identity_crosswalk_digest")
+        snap = parse_time(candidate["snapshot_utc"])
+        if not snap-timedelta(hours=24) <= parse_time(block["as_of_utc"]) <= snap:
+            return hold("stale_or_future_form_review")
+        boxes, corroboration = block["box_rows"], block["corroborated_rows"]
+        if not isinstance(boxes, list) or not isinstance(corroboration, list) or not 1 <= len(boxes) <= 40 or len(corroboration)>40:
+            return hold("invalid_form_evidence_budget")
+        if any(r.get("player_id") != block["espn_player_id"] or r.get("event_id") == block["espn_event_id"] for r in boxes):
+            return hold("historical_player_or_target_event_mismatch")
+        if any(r.get("espn_player_id") != block["espn_player_id"] or r.get("nba_official_person_id") != block["nba_person_id"]
+               or r.get("espn_event_id") == block["espn_event_id"] for r in corroboration):
+            return hold("corroborated_person_identity_mismatch")
+        form = build_player_form(boxes, [{"player_id":block["espn_player_id"],
+            "espn_event_id":block["espn_event_id"], "start_utc":candidate["start_utc"]}],
+            block["as_of_utc"], corroborated_rows=corroboration)
+        player = form["players"][block["espn_event_id"]+":"+block["espn_player_id"]]
+        stat, side = candidate["contract"].rsplit("_",1)
+        if side not in ("over","under"):
+            return hold("unsupported_form_contract")
+        combo_alias = {"pra":"pra", "points_rebounds":"pr", "points_assists":"pa",
+                       "rebounds_assists":"ra", "stocks":"stocks"}
+        single_alias = {"points":"points", "rebounds":"rebounds", "assists":"assists",
+                        "threes":"threes_made", "steals":"steals", "blocks":"blocks"}
+        def summarize(window):
+            if not window["full_window"]:
+                return None
+            if market == "player_combo" and stat in combo_alias:
+                return window["two_source_combo_statistics_same_selected_games"][combo_alias[stat]]["mean"]
+            if market == "player_prop" and stat in single_alias:
+                return window["two_source_averages_same_selected_games"][single_alias[stat]]
+            return None
+        w5,w10 = player["player_last5"],player["player_last10"]
+        v5,v10 = summarize(w5),summarize(w10)
+        if v5 is None or v10 is None:
+            return hold("incomplete_same_player_corroborated_form")
+        values = candidate["features"]
+        if market == "player_prop" and (abs(values["last_5"]-v5)>.001 or abs(values["last_10"]-v10)>.001):
+            return hold("model_form_feature_mismatch")
+        return {"status":"REVIEW_ATTESTED_MATCHUP_DIAGNOSTIC_ONLY",
+                "contract":candidate["contract"], "last5_observed_mean":v5, "last10_observed_mean":v10,
+                "last5_source_events":w5["source_game_event_ids"], "last10_source_events":w10["source_game_event_ids"],
+                "observed_form_difference":round(v5-v10,3), "projected_minutes":values["minutes"],
+                "projected_usage":values["usage"], "opponent_defensive_rating":context_features["ctx_opponent_def_rating"],
+                "positional_allowed_ratio":context_features["ctx_positional_allowed_ratio"],
+                "team_back_to_back":context_features["ctx_team_back_to_back"],
+                "rest_advantage_days":context_features["ctx_rest_advantage_days"],
+                "actual_consecutive_appearance_coverage_verified":False,
+                "independent_authentication":False, "probability_replaced":False,
+                "pace_integrated":False, "bet_ready":False}
+    except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
+        return hold("invalid_player_form_or_matchup_evidence")
