@@ -3,7 +3,7 @@ from datetime import datetime, timezone, timedelta
 import math
 import json
 from pathlib import Path
-from challenger_nba_matchup_context import VERSION as CONTEXT_VERSION, derive_matchup_features
+from challenger_nba_matchup_context import VERSION as CONTEXT_VERSION, derive_matchup_features, pace_possession_review
 from challenger_probability_quality import (VERSION as QUALITY_VERSION, walk_forward,
     holdout_calibration, calibrate, market_comparison, count_bank, count_distribution, count_holdout_diagnostics)
 from challenger_nba_probability import fit, holdout_metrics, valid_digest, digest, predict_probability
@@ -297,6 +297,7 @@ def score_future_market(model, candidate, now=None):
     sensitivity = player_scenario_sensitivity(model, candidate, features, readiness, now=now)
     from v8_nba_player_recent_form import matchup_form_review
     form_matchup = matchup_form_review(candidate, {k:v for k,v in features.items() if k.startswith("ctx_")}, readiness)
+    pace_review = pace_possession_review(candidate, market=model["market"], context_features={k:v for k,v in features.items() if k.startswith("ctx_")})
     decimal = 1 + (odds/100 if odds>0 else 100/abs(odds))
     return dict(status="HOLD", research_probability=p, break_even=1/decimal,
                 research_ev=p*decimal-1, positive_research_ev=(p*decimal-1)>0,
@@ -305,4 +306,4 @@ def score_future_market(model, candidate, now=None):
                 american_odds=odds, model_sha256=sha, scored_at_utc=now.isoformat(),
                 certified_prediction=False, bet_ready=False, wager_stake=0,
                 champion_001_modified=False, player_readiness=readiness,
-                player_scenario_sensitivity=sensitivity, player_form_matchup_review=form_matchup, **quality)
+                player_scenario_sensitivity=sensitivity, player_form_matchup_review=form_matchup, pace_possession_review=pace_review, **quality)
