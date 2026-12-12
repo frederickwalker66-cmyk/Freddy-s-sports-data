@@ -295,6 +295,8 @@ def score_future_market(model, candidate, now=None):
         quality["context_version"] = model["context_version"]
     readiness = player_readiness_review(candidate, now=now)
     sensitivity = player_scenario_sensitivity(model, candidate, features, readiness, now=now)
+    from v8_nba_player_recent_form import matchup_form_review
+    form_matchup = matchup_form_review(candidate, {k:v for k,v in features.items() if k.startswith("ctx_")}, readiness)
     decimal = 1 + (odds/100 if odds>0 else 100/abs(odds))
     return dict(status="HOLD", research_probability=p, break_even=1/decimal,
                 research_ev=p*decimal-1, positive_research_ev=(p*decimal-1)>0,
@@ -303,4 +305,4 @@ def score_future_market(model, candidate, now=None):
                 american_odds=odds, model_sha256=sha, scored_at_utc=now.isoformat(),
                 certified_prediction=False, bet_ready=False, wager_stake=0,
                 champion_001_modified=False, player_readiness=readiness,
-                player_scenario_sensitivity=sensitivity, **quality)
+                player_scenario_sensitivity=sensitivity, player_form_matchup_review=form_matchup, **quality)
