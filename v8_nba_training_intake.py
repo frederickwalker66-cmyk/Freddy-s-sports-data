@@ -317,8 +317,9 @@ def main(argv=None):
     p.add_argument("--forward-review-dir", type=Path, help="Separate research forecast archive")
     p.add_argument("--capture-market-forecast", type=Path, help="Explicit model and prospective candidate JSON")
     p.add_argument("--reviewed-market-outcomes", type=Path, help="Separate review-attested exact settlement JSONL")
+    p.add_argument("--reviewed-closing-quotes", type=Path, help="Review-attested same-contract closing prices JSONL")
     args = p.parse_args(argv)
-    if (args.capture_market_forecast or args.reviewed_market_outcomes) and not args.forward_review_dir:
+    if (args.capture_market_forecast or args.reviewed_market_outcomes or args.reviewed_closing_quotes) and not args.forward_review_dir:
         p.error("forward review directory required")
 
     context_args = (args.statshawk_context_capture_root, args.statshawk_context_date,
@@ -380,7 +381,9 @@ def main(argv=None):
         records = [json.loads(read_review_file(file)) for file in files]
         outcomes = [json.loads(line) for line in read_review_file(args.reviewed_market_outcomes).splitlines()
                     if line.strip()] if args.reviewed_market_outcomes else []
-        report["market_forward_review"] = grade(records, outcomes)
+        closing_quotes = [json.loads(line) for line in read_review_file(args.reviewed_closing_quotes).splitlines()
+                          if line.strip()] if args.reviewed_closing_quotes else []
+        report["market_forward_review"] = grade(records, outcomes, closing_quotes=closing_quotes)
         # Forward records and results remain separate from all training input.
     report["market_probability_training"] = {"status": "HOLD", "attempted": args.market_train, "contracts": []}
     market_models = []
