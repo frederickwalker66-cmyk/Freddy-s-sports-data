@@ -46,6 +46,18 @@ class SportsDataioNbaFinalSourceTests(unittest.TestCase):
         self.assertEqual(r["direct_draftkings_checkout_quotes_verified"],0)
         self.assertEqual(originals["2026-10-30"]["raw"],bytes_)
 
+    def test_explicit_scrambled_marker_quarantines_even_matching_final(self):
+        for marker in ("Scrambled", " scrambled ", "SCRAMBLED"):
+            with self.subTest(marker=marker):
+                payload = dict(original(), LastPlay=marker)
+                rows, report, _ = corroborate([case()], NOW, "key",
+                    lambda d,k:raw([payload]))
+                self.assertEqual(rows[0]["crosscheck_status"],
+                                 "provider_scrambled_data_quarantined")
+                self.assertIsNone(rows[0]["sportsdataio_published_score"])
+                self.assertEqual(report["third_party_published_final_score_agreements_research_only"], 0)
+                self.assertEqual(report["native_training_qualified_games"], 0)
+
     def test_espn_provider_score_disagreement_is_quarantined(self):
         rows,r,_=corroborate([case()],NOW,"key",lambda d,k:raw([original(home=111)]))
         self.assertEqual(rows[0]["crosscheck_status"],
