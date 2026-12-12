@@ -1,17 +1,18 @@
 """Bounded, fail-closed recovery for existing GitHub Actions workflows."""
 import json
 import os
-import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-ALLOWED = {
-    "Freddy's Picks AI — Prediction Mode (native evidence only)",
-    "Freddy's Picks AI operational readiness (research-only)",
-    "Freddy's Picks AI V8 — One Command (phone + laptop)",
-    "Refresh official NBA and MLB source evidence",
-    "Freddy's Picks AI — Option B NBA Prediction Training",
+# Exact workflow identity is required; names alone aren't unique.
+RETRY_PATHS = {
+    "Freddy's Picks AI — Prediction Mode (native evidence only)": "prediction-mode.yml",
+    "Freddy's Picks AI operational readiness (research-only)": "freddys-operational-readiness.yml",
+    "Freddy's Picks AI V8 — One Command (phone + laptop)": "v8-one-command.yml",
+    "Refresh official NBA and MLB source evidence": "refresh-nba-mlb-evidence.yml",
 }
+# Option B probes a metered provider, so never retry it automatically.
+SAFE_EVENTS = {"schedule", "workflow_run", "push", "workflow_dispatch"}
 # Only read-only workflows with a mandatory, predictable artifact can receive
 # an entire-run recovery. No collectors, provider calls, or release workflows.
 REPORT_RECOVERY = {
@@ -19,6 +20,10 @@ REPORT_RECOVERY = {
         ".github/workflows/freddys-operational-readiness.yml", "freddys-operational-readiness"),
     "Challenger-001 daily isotonic research calibration": (
         ".github/workflows/challenger-isotonic-calibration.yml", "challenger-isotonic-research-{id}"),
+}
+TARGET_PATHS = {
+    **RETRY_PATHS,
+    **{name: path.rsplit("/", 1)[1] for name, (path, _) in REPORT_RECOVERY.items()},
 }
 API = "https://api.github.com"
 REPO = os.environ["GITHUB_REPOSITORY"]
@@ -77,14 +82,15 @@ def plan(runs, now):
     decisions = []
     for run in runs:
         name = run.get("name")
-        if ((name not in ALLOWED and name not in REPORT_RECOVERY)
-                or name in seen or run.get("head_branch") != "main"):
+        if (name not in TARGET_PATHS or name in seen or run.get("head_branch") != "main"
+                or run.get("path") != ".github/workflows/" + TARGET_PATHS[name]):
             continue
         seen.add(name)
         record = {"workflow": name, "run_id": run.get("id"), "action": "observe"}
         try:
             created = datetime.fromisoformat(run["created_at"].replace("Z", "+00:00"))
-            if (name in ALLOWED and run.get("status") == "completed"
+            if (name in RETRY_PATHS and run.get("event") in SAFE_EVENTS
+                    and run.get("status") == "completed"
                     and run.get("conclusion") == "failure"
                     and type(run.get("run_attempt")) is int and run.get("run_attempt") == 1
                     and type(run.get("id")) is int and run["id"] > 0
@@ -135,24 +141,57 @@ def recover_reports(decisions, now, *, dry_run, send=request):
             item["error_type"] = type(exc).__name__
 
 
+def inspect_targets(now, *, send=request):
+    """Check the latest main run of every exact workflow, even in a busy repo."""
+    decisions = []
+    base = "/repos/" + REPO + "/actions/workflows/"
+    for name, filename in TARGET_PATHS.items():
+        record = {"workflow": name, "run_id": None}
+        try:
+            rows = send(base + filename + "/runs?branch=main&per_page=1")["workflow_runs"]
+            if not isinstance(rows, list) or len(rows) > 1:
+                raise ValueError("invalid_workflow_runs")
+            if not rows:
+                record["action"] = "observe_no_main_run"
+            else:
+                planned = plan(rows, now)
+                if len(planned) == 1 and planned[0]["workflow"] == name:
+                    record = planned[0]
+                else:
+                    record["action"] = "hold_workflow_identity_unverified"
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            record.update(action="hold_workflow_lookup_error", error_type=type(exc).__name__)
+        decisions.append(record)
+    return decisions
+
+
+def retry_failed_jobs(decisions, now, *, dry_run, send=request):
+    base = "/repos/" + REPO + "/actions/runs/"
+    for item in decisions:
+        if item["action"] != "retry_failed_jobs_once":
+            continue
+        path = base + str(item["run_id"])
+        try:
+            current = plan([send(path)], now)
+            if (len(current) != 1 or current[0]["run_id"] != item["run_id"]
+                    or current[0]["workflow"] != item["workflow"]
+                    or current[0]["action"] != "retry_failed_jobs_once"):
+                item["action"] = "hold_failed_run_changed"
+            elif dry_run:
+                item["action"] = "dry_run_retry"
+            else:
+                send(path + "/rerun-failed-jobs", method="POST")
+                item["action"] = "retry_requested"
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            item.update(action="hold_retry_error", error_type=type(exc).__name__)
+
+
 def main():
     now = datetime.now(timezone.utc)
-    result = request("/repos/" + REPO + "/actions/runs?branch=main&per_page=100")
-    decisions = plan(result.get("workflow_runs", []), now)
+    decisions = inspect_targets(now)
     dry_run = os.getenv("AUTO_RECOVERY_DRY_RUN", "false").lower() == "true"
     recover_reports(decisions, now, dry_run=dry_run)
-    for item in decisions:
-        if item["action"] == "retry_failed_jobs_once":
-            if dry_run:
-                item["action"] = "dry_run_retry"
-                continue
-            try:
-                request("/repos/" + REPO + "/actions/runs/"
-                        + str(item["run_id"]) + "/rerun-failed-jobs", method="POST")
-                item["action"] = "retry_requested"
-            except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as exc:
-                item["action"] = "hold_retry_error"
-                item["error_type"] = type(exc).__name__
+    retry_failed_jobs(decisions, now, dry_run=dry_run)
     output = {"generated_utc": now.isoformat(), "mode": "safe_auto_recovery",
               "champion_001_modified": False, "certification_overridden": False,
               "decisions": decisions}
