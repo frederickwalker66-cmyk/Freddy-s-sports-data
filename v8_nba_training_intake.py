@@ -352,7 +352,7 @@ def main(argv=None):
         if instant(evidence["snapshot_utc"]) > datetime.now(timezone.utc):
             raise ValueError("future_joint_review_snapshot")
         report["joint_parlay_review"] = review_joint(evidence["legs"], evidence["matched_history"],
-                                                     evidence["snapshot_utc"])
+                                                     evidence["snapshot_utc"], quote=evidence.get("quote"))
     report["market_probability_training"] = {"status": "HOLD", "attempted": args.market_train, "contracts": []}
     market_models = []
     if args.market_train:
