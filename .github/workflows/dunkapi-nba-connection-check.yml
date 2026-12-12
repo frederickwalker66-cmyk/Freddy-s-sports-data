@@ -1,0 +1,69 @@
+name: DunkAPI NBA private connection check
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_one_day:
+        description: "Authorize one historical date request (10 DunkAPI credits)"
+        type: boolean
+        default: false
+        required: true
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_one_day
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Authenticate and count research candidates (no raw export)
+        env:
+          DUNKAPI_API_KEY: ${{ secrets.DUNKAPI_API_KEY }}
+        run: |
+          python - <<'PY'
+          import json, os, urllib.request, urllib.error
+          from scripts.dunkapi_nba_history import candidate
+          key = os.environ.get("DUNKAPI_API_KEY", "").strip()
+          if not key:
+              raise SystemExit("HOLD: DUNKAPI_API_KEY missing")
+          day = "2026-11-20"
+          req = urllib.request.Request(
+              "https://mcp.dunkapi.com/v1/get_odds",
+              data=json.dumps({"league":"nba","date":day}).encode(),
+              headers={"Content-Type":"application/json","x-api-key":key},
+              method="POST")
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          try:
+              with urllib.request.build_opener(NoRedirect()).open(req, timeout=45) as res:
+                  payload = json.load(res)
+              games = payload["data"]["games"]
+              if not isinstance(games, list):
+                  raise ValueError()
+              dated = [g for g in games if isinstance(g, dict) and g.get("date") == day]
+              candidates = {r["game_id"] for g in dated if (r := candidate(g)) is not None}
+          except urllib.error.HTTPError as e:
+              raise SystemExit(f"HOLD: provider HTTP {e.code}; no retry") from None
+          except Exception:
+              raise SystemExit("HOLD: connection or response validation failed; no retry") from None
+          report = {"date": day, "authenticated": True,
+                    "games_returned_for_date": len(dated),
+                    "candidate_unique_ids": len(candidates),
+                    "independently_qualified": 0,
+                    "training_executed": False,
+                    "champion_modified": False}
+          print(json.dumps(report))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              out.write("## DunkAPI aggregate connection check\n\n")
+              for k, v in report.items():
+                  out.write(f"- {k}: {v}\n")
+              out.write("\nNo raw odds retained or published. This is not training qualification.\n")
+          if not candidates:
+              raise SystemExit("HOLD: no complete strict pre-schedule candidates")
+          PY
