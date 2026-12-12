@@ -226,6 +226,7 @@ def compare_player_rows(espn, official, crosscheck):
                 "espn_event_id": crosscheck["espn_research_event_id"],
                 "nba_official_game_id": crosscheck["official_nba_game_id"],
                 "team_side": side, "player_name": e["player_name"],
+                "espn_team_id": e["team_id"],
                 "espn_player_id": e["player_id"],
                 "nba_official_person_id": matched["official_player_id"] if matched else None,
                 "espn_did_not_play": e["did_not_play"],
