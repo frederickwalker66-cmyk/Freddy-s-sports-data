@@ -21,6 +21,7 @@ from challenger_nba_probability import (
     train_engine, MIN_TRAIN, MIN_TEST, BLOCKED,
 )
 from challenger_prospective_outcome_validation import instant
+from challenger_sportsdataio_ingestion_trust import reject_untrusted_quantitative_evidence
 from challenger_nba_matchup_context import VERSION as CONTEXT_VERSION, derive_matchup_features
 
 RECORD = "challenger_original_bytes_feature_lineage_review_only"
@@ -254,6 +255,7 @@ def market_feature_review(rows, clock, *, prospective=False):
     for row in rows:
         counts["received"] += 1
         try:
+            reject_untrusted_quantitative_evidence(row)
             market = row["market"]
             required = policy["markets"][market]
             features = row["features"]
