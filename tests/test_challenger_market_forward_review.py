@@ -70,5 +70,35 @@ class ForwardReviewTests(unittest.TestCase):
                 capture({}, dict(candidate, postgame_ticket=True), root)
 
 
+    def test_clv_same_line_and_no_training(self):
+        row = dict(self.row, unboosted_price_reviewed=True)
+        del row["record_sha256"]
+        row["record_sha256"] = digest(row)
+        quote = dict(forecast_sha256=row["record_sha256"], identity=self.ident,
+                     sportsbook="DraftKings", closing_quote_reviewed=True,
+                     last_available_pregame_quote_reviewed=True, unboosted_price=True,
+                     quote_sha256="f"*64, captured_at_utc="2026-12-11T23:59:00Z",
+                     american_odds=-130)
+        out = grade([row], [], now=self.now, closing_quotes=[quote])
+        metric = out["closing_price_review"]["by_model_market"][0]
+        self.assertAlmostEqual(metric["mean_decimal_price_clv"], (1+100/110)/(1+100/130)-1)
+        self.assertEqual(metric["positive_clv_rate"], 1)
+        self.assertEqual(out["weekly_recalibration_readiness"]["status"], "HOLD")
+        self.assertEqual(out["weekly_recalibration_readiness"]["independently_graded_predictions"], 0)
+        self.assertFalse(out["weekly_recalibration_readiness"]["forward_evaluation_used_for_fit"])
+        for key, value in [("identity", dict(self.ident, line=40.5)),
+                           ("captured_at_utc","2026-12-12T00:01:00Z"),
+                           ("unboosted_price",False),
+                           ("last_available_pregame_quote_reviewed",False)]:
+            with self.subTest(key=key):
+                bad = dict(quote, **{key:value})
+                result = grade([row], [], now=self.now, closing_quotes=[bad])
+                self.assertEqual(result["closing_price_review"]["by_model_market"], [])
+        conflict = dict(quote, american_odds=-140)
+        result = grade([row], [], now=self.now, closing_quotes=[quote, conflict])
+        self.assertEqual(result["counts"]["conflicting_closing_quotes"], 1)
+        self.assertEqual(result["closing_price_review"]["by_model_market"], [])
+
+
 if __name__ == "__main__":
     unittest.main()
