@@ -113,6 +113,63 @@ jobs:
           else
             echo 'No qualified model and/or future candidate; prediction remains HOLD.' >> "$GITHUB_STEP_SUMMARY"
           fi
+      - name: Train existing Challenger market cohorts from separately reviewed evidence
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NBA_MARKET_HISTORY_RUN_ID: ${{ vars.NBA_MARKET_HISTORY_RUN_ID }}
+          NBA_MARKET_HISTORY_SHA256: ${{ vars.NBA_MARKET_HISTORY_SHA256 }}
+        run: |
+          set -euo pipefail
+          out="challenger_results/nba_probability/market_intake"
+          if [[ -z "$NBA_MARKET_HISTORY_RUN_ID" && -z "$NBA_MARKET_HISTORY_SHA256" ]]; then
+            python v8_nba_training_intake.py --output-dir "$out"
+            echo 'Market training: HOLD — reviewed market history not configured.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            [[ "$NBA_MARKET_HISTORY_RUN_ID" =~ ^[0-9]+$ && "$NBA_MARKET_HISTORY_SHA256" =~ ^[a-f0-9]{64}$ ]] || exit 1
+            tmp="$(mktemp -d)"
+            trap 'rm -rf "$tmp"' EXIT
+            gh run download "$NBA_MARKET_HISTORY_RUN_ID" --repo "$GITHUB_REPOSITORY" --name nba-reviewed-market-history --dir "$tmp"
+            history="$tmp/nba_reviewed_market_history.jsonl"
+            [[ -f "$history" && ! -L "$history" ]] || exit 1
+            [[ "$(stat -c%s "$history")" -le 15000000 ]] || exit 1
+            printf '%s  %s\n' "$NBA_MARKET_HISTORY_SHA256" "$history" | sha256sum --check --status
+            python v8_nba_training_intake.py --market-review-history "$history" --market-train \
+              --probability-quality --matchup-context --output-dir "$out"
+          fi
+      - name: Verify weekly market research output remains isolated
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from challenger_nba_probability import digest
+          root=Path("challenger_results/nba_probability/market_intake")
+          report=json.loads((root/"NBA_RESEARCH_INTAKE.json").read_text())
+          assert report["original_champion_001_modified"] is False
+          assert report["certified_champion_001_predictions"] == 0
+          assert report["certified_challenger_001_predictions"] == 0
+          assert report["bet_ready"] is False
+          market=report["market_probability_training"]
+          models=root/"NBA_UNVERIFIED_MARKET_MODELS.json"
+          if models.exists():
+              assert market["status"] == "FITTED_UNVERIFIED_RESEARCH_ONLY"
+              for model in json.loads(models.read_text()):
+                  check=dict(model)
+                  sha=check.pop("artifact_sha256")
+                  assert digest(check)==sha
+                  assert model["lane"]=="Challenger-001"
+                  assert model["qualified_for_real_money_wagers"] is False
+                  assert model["champion_001_modified"] is False
+                  assert model["probability_quality_version"]
+                  assert model["context_version"]
+          else:
+              assert market["status"] == "HOLD"
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:
+              f.write("## Weekly market research intake\n\n")
+              f.write("Status: "+market["status"]+"\n\n")
+              f.write("Market contracts reviewed: "+str(len(market["contracts"]))+"\n\n")
+              f.write("Research only. No certified forecasts or automatic wagers.\n")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: option-b-nba-training-report
