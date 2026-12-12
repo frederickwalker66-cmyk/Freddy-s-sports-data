@@ -1,12 +1,13 @@
 import unittest
 from datetime import datetime, timedelta, timezone
-from research.safe_auto_recovery import plan, recover_reports
+from research.safe_auto_recovery import TARGET_PATHS, inspect_targets, plan, recover_reports, retry_failed_jobs
 
 NOW = datetime(2026, 11, 30, 18, tzinfo=timezone.utc)
 NAME = "Freddy's Picks AI — Prediction Mode (native evidence only)"
 
 def row(**kw):
     value = {"name": NAME, "id": 123, "head_branch": "main",
+             "path": ".github/workflows/prediction-mode.yml", "event": "schedule",
              "created_at": (NOW - timedelta(minutes=5)).isoformat(),
              "status": "completed", "conclusion": "failure", "run_attempt": 1}
     value.update(kw)
@@ -79,10 +80,13 @@ class ReportRecoveryTests(unittest.TestCase):
         for kwargs in ({"event":"workflow_dispatch"},
                        {"updated_at":(NOW-timedelta(minutes=1)).isoformat()},
                        {"path":".github/workflows/unrelated.yml"}):
-            self.assertEqual(plan([report_run(**kwargs)], NOW)[0]["action"], "observe")
+            decisions = plan([report_run(**kwargs)], NOW)
+            self.assertEqual([r["action"] for r in decisions],
+                             [] if "path" in kwargs else ["observe"])
 
     def test_does_not_rerun_collectors_for_missing_reports(self):
-        run = report_run(name="Refresh official NBA and MLB source evidence")
+        run = report_run(name="Refresh official NBA and MLB source evidence",
+                         path=".github/workflows/refresh-nba-mlb-evidence.yml")
         self.assertEqual(plan([run], NOW)[0]["action"], "observe")
 
 
@@ -104,6 +108,46 @@ class RecoveryTests(unittest.TestCase):
 
     def test_latest_per_workflow_only(self):
         self.assertEqual(len(plan([row(id=2), row(id=1)], NOW)), 1)
+
+class TargetedRecoveryTests(unittest.TestCase):
+    def test_direct_lookup_for_each_allowlisted_workflow(self):
+        calls = []
+        def api(path):
+            calls.append(path)
+            if "/prediction-mode.yml/" in path:
+                return {"workflow_runs": [row()]}
+            if "/v8-one-command.yml/" in path:
+                raise TimeoutError()
+            return {"workflow_runs": []}
+        decisions = {item["workflow"]: item for item in inspect_targets(NOW, send=api)}
+        self.assertEqual(len(calls), len(TARGET_PATHS))
+        self.assertTrue(all(path.endswith("/runs?branch=main&per_page=1") for path in calls))
+        self.assertEqual(decisions[NAME]["action"], "retry_failed_jobs_once")
+        self.assertIn("hold_workflow_lookup_error", [d["action"] for d in decisions.values()])
+        self.assertNotIn("option-b-nba-training", " ".join(calls))
+
+    def test_wrong_path_and_pull_request_never_retried(self):
+        self.assertEqual(plan([row(path=".github/workflows/unrelated.yml")], NOW), [])
+        self.assertEqual(plan([row(event="pull_request")], NOW)[0]["action"], "observe")
+
+    def test_recheck_then_retry_only_once_and_never_in_dry_run(self):
+        for payload, dry, expected, methods in (
+                (row(), False, "retry_requested", ["GET", "POST"]),
+                (row(), True, "dry_run_retry", ["GET"]),
+                (row(run_attempt=2), False, "hold_failed_run_changed", ["GET"]),
+                (row(conclusion="success"), False, "hold_failed_run_changed", ["GET"]),
+                (row(id=999), False, "hold_failed_run_changed", ["GET"])):
+            with self.subTest(payload=payload, dry=dry):
+                decisions = plan([row()], NOW)
+                calls = []
+                def api(path, method="GET"):
+                    calls.append(method)
+                    self.assertTrue(path.endswith("/123" if method == "GET" else "/123/rerun-failed-jobs"))
+                    return payload
+                retry_failed_jobs(decisions, NOW, dry_run=dry, send=api)
+                self.assertEqual(decisions[0]["action"], expected)
+                self.assertEqual(calls, methods)
+
 
 if __name__ == "__main__":
     unittest.main()
