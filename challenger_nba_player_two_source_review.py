@@ -257,6 +257,8 @@ def compare_one(crosscheck, espn_bytes, nba_bytes, observed):
     espn_rows = parse_summary(a, crosscheck["espn_research_event_id"],
                               observed.astimezone(timezone.utc).isoformat())
     competition = a["header"]["competitions"][0]
+    if instant(competition.get("date")) != instant(crosscheck["official_nba_start_utc"]):
+        raise ValueError("espn_boxscore_start_mismatch")
     espn_ids = {}
     for side in ("home", "away"):
         matches = [x for x in competition["competitors"]
@@ -268,6 +270,11 @@ def compare_one(crosscheck, espn_bytes, nba_bytes, observed):
             raise ValueError("missing_espn_team_id")
         if nba_team_name(team.get("displayName")) != nba_team_name(crosscheck[side+"_team"]):
             raise ValueError("mismatched_espn_game_team")
+        score = matches[0].get("score")
+        if isinstance(score, str) and score.isdecimal():
+            score = int(score)
+        if type(score) is not int or score != crosscheck["espn_published_score"][side]:
+            raise ValueError("espn_boxscore_final_score_mismatch")
         espn_ids[side] = str(team["id"])
     if espn_ids["home"] == espn_ids["away"]:
         raise ValueError("same_espn_team_id_both_sides")
