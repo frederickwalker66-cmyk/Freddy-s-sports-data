@@ -2,6 +2,7 @@
 import math
 import random
 from challenger_prospective_outcome_validation import instant
+from challenger_sportsdataio_ingestion_trust import reject_untrusted_quantitative_evidence
 
 
 def review_ticket_quote(quote, keys, event, snapshot):
@@ -10,6 +11,10 @@ def review_ticket_quote(quote, keys, event, snapshot):
         return {"status":"HOLD","blocker":reason,"break_even":None}
     if not isinstance(quote,dict):
         return hold("missing_combined_ticket_quote")
+    try:
+        reject_untrusted_quantitative_evidence(quote)
+    except ValueError:
+        return hold("untrusted_quantitative_quote")
     if quote.get("sportsbook")!="DraftKings" or quote.get("event_id")!=event:
         return hold("ticket_sportsbook_or_event_mismatch")
     contracts=quote.get("contract_keys")
@@ -78,6 +83,8 @@ def review_joint(legs, matched_history, snapshot_utc, *, quote=None):
     snapshot=instant(snapshot_utc)
     if not isinstance(legs,list) or not 2<=len(legs)<=8:
         raise ValueError("two to eight legs required")
+    for leg in legs:
+        reject_untrusted_quantitative_evidence(leg)
     keys=[x["contract_key"] for x in legs]
     if len(set(keys))!=len(keys) or any(not isinstance(k,str) or not k for k in keys):
         raise ValueError("duplicate or missing leg contract")
@@ -101,6 +108,10 @@ def review_joint(legs, matched_history, snapshot_utc, *, quote=None):
     accepted=[]
     seen=set()
     for row in matched_history:
+        try:
+            reject_untrusted_quantitative_evidence(row)
+        except ValueError:
+            continue
         eid=row["event_id"]
         if not isinstance(eid,str) or not eid or eid==target or eid in seen:
             raise ValueError("duplicate or target event in history")
