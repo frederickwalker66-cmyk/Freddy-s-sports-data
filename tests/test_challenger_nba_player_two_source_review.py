@@ -35,9 +35,9 @@ def game_crosscheck(eid="401999001", nba_id="0022600001"):
 def espn_source(eid="401999001", points=28, home_dnp=False, swap_team=False, name="Jayson Tatum"):
     home_id, away_id = "2", "18"
     competitors = [
-        {"homeAway": "home", "team": {"id": home_id,
+        {"homeAway": "home", "score": "111", "team": {"id": home_id,
                                      "displayName": "Boston Celtics"}},
-        {"homeAway": "away", "team": {"id": away_id,
+        {"homeAway": "away", "score": "100", "team": {"id": away_id,
                                      "displayName": "New York Knicks"}},
     ]
     if swap_team:
@@ -122,6 +122,17 @@ class TwoSourceNBAPlayerTests(unittest.TestCase):
     def test_official_game_id_mismatch_hard_rejected(self):
         with self.assertRaisesRegex(ValueError,"identity_or_final"):
             compare_one(game_crosscheck(),espn_source(),nba_source(gameid="0022600002"),NOW)
+
+    def test_espn_game_score_and_clock_must_match_crosscheck(self):
+        for field, value in (("score", "110"), ("score", None), ("date", "2026-11-03T23:00:00Z")):
+            data = json.loads(espn_source())
+            comp = data["header"]["competitions"][0]
+            if field == "date":
+                comp[field] = value
+            else:
+                comp["competitors"][0][field] = value
+            with self.subTest(field=field, value=value), self.assertRaisesRegex(ValueError, "espn_boxscore_"):
+                compare_one(game_crosscheck(), json.dumps(data).encode(), nba_source(), NOW)
 
     def test_wrong_game_score_rejected(self):
         o=json.loads(nba_source())
