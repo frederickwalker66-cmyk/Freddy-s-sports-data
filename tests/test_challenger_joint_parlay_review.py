@@ -34,5 +34,49 @@ class JointReviewTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             review_joint([LEGS[0],LEGS[0]],[],SNAP)
 
+    def test_leave_one_out_and_pairwise_dependence(self):
+        rows=history()
+        # 35 both win, 10 only A wins, 5 both lose.
+        for i in range(35,45):
+            rows[i]["outcomes"]["A"]=1
+        out=review_joint(LEGS,rows,SNAP)
+        self.assertAlmostEqual(out["historical_joint_hit_rate"],.7)
+        self.assertEqual(out["leave_one_out"][0]["leg"],"B")
+        self.assertEqual(out["leave_one_out"][0]["sole_failure_count"],10)
+        self.assertAlmostEqual(out["leave_one_out"][0]["historical_rate_change"],.2)
+        self.assertGreater(out["pairwise_binary_dependence"][0]["phi"],0)
+        self.assertIsNone(out["replacement_ticket_ev"])
+        self.assertTrue(out["repricing_required_for_any_leg_change"])
+
+    def test_effective_boosted_quote_does_not_change_probability(self):
+        quote=dict(sportsbook="DraftKings",event_id="target",
+                   contract_keys=["B","A"],quote_sha256="b"*64,
+                   combined_price_reviewed=True,settlement_terms_reviewed=True,
+                   captured_at_utc="2026-12-11T21:55:00Z",
+                   event_start_utc="2026-12-12T00:00:00Z",
+                   american_odds=4350,price_kind="effective_boosted",
+                   boost_eligibility_reviewed=True)
+        out=review_joint(LEGS,history(),SNAP,quote=quote)
+        self.assertAlmostEqual(out["ticket_quote"]["break_even"],1/44.5)
+        self.assertFalse(out["ticket_quote"]["boost_changes_probability"])
+        self.assertIsNone(out["joint_ev"])
+        self.assertIsNone(out["joint_probability"])
+        self.assertFalse(out["bet_ready"])
+        for key,value in [("contract_keys",["A","A"]),
+                          ("captured_at_utc","2026-12-11T21:00:00Z"),
+                          ("boost_eligibility_reviewed",False),
+                          ("sportsbook","Other"),
+                          ("event_start_utc",SNAP)]:
+            with self.subTest(key=key):
+                invalid=dict(quote,**{key:value})
+                self.assertEqual(review_joint(LEGS,history(),SNAP,quote=invalid)["ticket_quote"]["status"],"HOLD")
+
+    def test_constant_leg_has_no_defined_phi(self):
+        rows=history()
+        for row in rows:
+            row["outcomes"]["A"]=1
+        out=review_joint(LEGS,rows,SNAP)
+        self.assertIsNone(out["pairwise_binary_dependence"][0]["phi"])
+
 if __name__=="__main__":
     unittest.main()
