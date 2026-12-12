@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 
 from challenger_prospective_outcome_validation import instant
+from challenger_sportsdataio_ingestion_trust import reject_untrusted_quantitative_evidence
 from challenger_probability_quality import diagnostics, implied
 
 VERSION = "challenger_market_forward_review_v1"
@@ -112,6 +113,7 @@ def closing_price_review(valid, quotes, now):
     counts = Counter()
     for quote in quotes:
         try:
+            reject_untrusted_quantitative_evidence(quote)
             h = quote["forecast_sha256"]
             row = valid[h]
             if (row.get("unboosted_price_reviewed") is not True
@@ -172,6 +174,7 @@ def grade(records, outcomes, *, now=None, closing_quotes=()):
     counts = Counter()
     for row in records:
         try:
+            reject_untrusted_quantitative_evidence(row)
             h = validate_record(row, now)
             key = digest([{k:v for k,v in row["identity"].items() if k!="selection_id"},row["model_sha256"]])
             if key in seen:
@@ -182,6 +185,7 @@ def grade(records, outcomes, *, now=None, closing_quotes=()):
             counts["invalid_or_duplicate_forecasts"] += 1
     for outcome in outcomes:
         try:
+            reject_untrusted_quantitative_evidence(outcome)
             h = outcome["forecast_sha256"]
             if h not in valid or outcome.get("identity") != valid[h]["identity"]:
                 raise ValueError("outcome identity mismatch")
