@@ -238,5 +238,36 @@
     "production_deployed": false,
     "champion_001_modified": false,
     "missing_evidence": "HOLD"
+  },
+  "forward_market_review": {
+    "status": "opt_in_research_intake_integrated",
+    "capture": "--forward-review-dir DIR --capture-market-forecast JSON",
+    "grading": "--forward-review-dir DIR --reviewed-market-outcomes JSONL",
+    "scope": [
+      "spread",
+      "total",
+      "player_prop",
+      "player_combo"
+    ],
+    "native_challenger_scorer": true,
+    "first_capture_per_exact_contract_and_model": true,
+    "local_exclusive_file_creation_not_tamper_proof": true,
+    "external_timestamp_authentication": false,
+    "exact_outcome_review_required": true,
+    "metrics": [
+      "hit_rate",
+      "mean_forecast",
+      "brier",
+      "log_loss",
+      "reliability_bins",
+      "hypothetical_unit_roi"
+    ],
+    "closing_line_value": "not_implemented",
+    "recalibration_executed": false,
+    "automatic_scheduled_capture": false,
+    "qualified_training_rows": 0,
+    "certified_shadow_predictions": 0,
+    "production_deployed": false,
+    "champion_001_modified": false
   }
 }
