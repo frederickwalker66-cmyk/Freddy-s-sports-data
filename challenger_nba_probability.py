@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 
 from challenger_backtest import sigmoid, source_url, timestamp, validate_record
+from challenger_sportsdataio_ingestion_trust import reject_untrusted_quantitative_evidence
 from challenger_nba_matchup_context import VERSION as CONTEXT_VERSION, derive_matchup_features
 from challenger_probability_quality import (VERSION as QUALITY_VERSION, walk_forward,
     holdout_calibration, calibrate, market_comparison)
@@ -46,6 +47,7 @@ def valid_digest(value):
 
 def qualified_history(row):
     """A recorded review is required, but cannot authenticate itself."""
+    reject_untrusted_quantitative_evidence(row)
     validate_record(row)
     # Free-trial SportsDataIO numerical inputs are never eligible for this
     # hybrid research lane, even if a review flag was set elsewhere.
@@ -431,6 +433,7 @@ def score_future_event(model, candidate, now=None):
     observed = observed.astimezone(timezone.utc)
     if not isinstance(model, dict) or not isinstance(candidate, dict):
         raise ValueError("model and candidate must be objects")
+    reject_untrusted_quantitative_evidence(candidate)
     check = dict(model)
     stored_digest = check.pop("artifact_sha256", None)
     if (not valid_digest(stored_digest) or digest(check) != stored_digest
