@@ -48,6 +48,41 @@ class NBAPlayerFeatureTests(unittest.TestCase):
         other = build_player_form(modified, [target()], ASOF.isoformat())
         self.assertEqual(report["players"], other["players"])
 
+    def test_corroborated_form_and_combos_do_not_fill_missing_games(self):
+        history = [row(day, value=day) for day in range(7,12)]
+        def corroborated(game):
+            return dict(record_type="challenger_nba_player_two_publisher_research_review_only",
+                source_observation_is_postgame=True, qualified_for_player_prop_training=False,
+                historical_bookmaker_prop_settlement_verified=False, certified_prediction=False,
+                bet_ready=False, champion_001_modified=False,
+                crosscheck_status="two_source_player_stats_agree_research_only",
+                espn_did_not_play=False, nba_official_played=True,
+                espn_event_id=game["event_id"], espn_player_id="101", espn_team_id="20",
+                nba_official_person_id="900", event_start_utc=game["event_start_utc"],
+                two_source_observed_at_utc=game["fetched_at_utc"],
+                source_pair_sha256={"espn":"a"*64,"nba":"b"*64},
+                corroborated_stats_research_only={k:game[k] for k in ("points","rebounds","assists")})
+        evidence=[corroborated(g) for g in history]
+        out=build_player_form(history,[target()],ASOF.isoformat(),corroborated_rows=evidence)
+        window=out["players"]["9000:101"]["player_last5"]
+        self.assertEqual(window["combo_statistics_observed_sample"]["pra"]["mean"],22)
+        self.assertAlmostEqual(window["combo_statistics_observed_sample"]["pra"]["sample_stddev"],1.581)
+        self.assertEqual(window["two_source_matching_games"],5)
+        self.assertEqual(window["two_source_combo_statistics_same_selected_games"]["pra"]["mean"],22)
+        self.assertIsNone(window["two_source_averages_same_selected_games"]["minutes"])
+        self.assertFalse(window["actual_consecutive_appearance_coverage_verified"])
+        out=build_player_form(history,[target()],ASOF.isoformat(),corroborated_rows=evidence[:-1])
+        window=out["players"]["9000:101"]["player_last5"]
+        self.assertEqual(window["two_source_matching_games"],4)
+        self.assertIsNone(window["two_source_combo_statistics_same_selected_games"]["pra"]["mean"])
+        bad=dict(evidence[0],two_source_observed_at_utc=(ASOF+timedelta(minutes=1)).isoformat())
+        with self.assertRaisesRegex(ValueError,"not_available_as_of"):
+            build_player_form(history,[target()],ASOF.isoformat(),corroborated_rows=[bad])
+
+    def test_scrambled_rows_cannot_enter_player_form(self):
+        with self.assertRaisesRegex(ValueError,"quarantined"):
+            build_player_form([dict(row(9), feature_provider="SportsDataIO")],[target()],ASOF.isoformat())
+
     def test_missing_or_dnp_does_not_pad_window(self):
         report = build_player_form([row(9), row(10, dnp=True), row(11)],
                                    [target()], ASOF.isoformat())
