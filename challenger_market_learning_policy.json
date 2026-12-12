@@ -299,5 +299,33 @@
     "production_deployed": false,
     "champion_001_modified": false,
     "missing_evidence": "HOLD"
+  },
+  "pace_possession_review": {
+    "status": "research_scorer_diagnostic_only",
+    "markets": [
+      "spread",
+      "total",
+      "player_prop",
+      "player_combo"
+    ],
+    "basis": "reviewed actual offensive and defensive possessions; normalize historical pace to 48 minutes using actual game duration",
+    "minimum_games_per_team": 5,
+    "maximum_games_per_team": 40,
+    "maximum_snapshot_age_hours": 24,
+    "requires": [
+      "same historical window",
+      "reviewed complete game coverage",
+      "exact event and team identity",
+      "source hashes",
+      "final observations before snapshot"
+    ],
+    "reference_method": "arithmetic mean of team pace and arithmetic mean of team offense and opponent defense rates, not a fitted forecast",
+    "historical_large_margin_threshold_points": 20,
+    "future_blowout_probability": null,
+    "player_minutes_adjustment": null,
+    "independent_authentication": false,
+    "production_deployed": false,
+    "fitted_features_changed": false,
+    "champion_001_modified": false
   }
 }
