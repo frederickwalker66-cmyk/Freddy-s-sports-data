@@ -83,6 +83,44 @@ class NBAPlayerFeatureTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"quarantined"):
             build_player_form([dict(row(9), feature_provider="SportsDataIO")],[target()],ASOF.isoformat())
 
+    def test_form_matchup_review_uses_exact_corrobated_windows(self):
+        from v8_nba_player_recent_form import matchup_form_review
+        history=[row(day,value=day) for day in range(2,12)]
+        evidence=[dict(record_type="challenger_nba_player_two_publisher_research_review_only",
+            source_observation_is_postgame=True,qualified_for_player_prop_training=False,
+            historical_bookmaker_prop_settlement_verified=False,certified_prediction=False,
+            bet_ready=False,champion_001_modified=False,
+            crosscheck_status="two_source_player_stats_agree_research_only",
+            espn_did_not_play=False,nba_official_played=True,espn_event_id=g["event_id"],
+            espn_player_id="101",espn_team_id="20",nba_official_person_id="900",
+            event_start_utc=g["event_start_utc"],two_source_observed_at_utc=g["fetched_at_utc"],
+            source_pair_sha256={"espn":"a"*64,"nba":"b"*64},
+            corroborated_stats_research_only={"points":g["points"],"rebounds":8,"assists":5})
+            for g in history]
+        candidate=dict(market="player_prop",contract="points_over",event_id="9000",
+            person_id="900",team_id="20",opponent_team_id="21",
+            snapshot_utc=ASOF.isoformat(),start_utc=TIP.isoformat(),
+            features={"last_5":9,"last_10":6.5,"minutes":32,"usage":25})
+        block={k:candidate[k] for k in ("event_id","person_id","team_id","opponent_team_id","contract")}
+        block.update(identity_crosswalk_reviewed=True,identity_crosswalk_sha256="c"*64,
+            espn_event_id="9000",espn_player_id="101",espn_team_id="20",nba_person_id="900",
+            as_of_utc=ASOF.isoformat(),box_rows=history,corroborated_rows=evidence)
+        candidate["player_form_evidence"]=block
+        ctx=dict(ctx_opponent_def_rating=110,ctx_positional_allowed_ratio=1.05,
+                 ctx_team_back_to_back=0,ctx_rest_advantage_days=1)
+        ready={"status":"REVIEW_ATTESTED_ONLY"}
+        out=matchup_form_review(candidate,ctx,ready)
+        self.assertEqual(out["status"],"REVIEW_ATTESTED_MATCHUP_DIAGNOSTIC_ONLY")
+        self.assertEqual(out["observed_form_difference"],2.5)
+        self.assertFalse(out["probability_replaced"])
+        self.assertFalse(out["actual_consecutive_appearance_coverage_verified"])
+        self.assertEqual(matchup_form_review(candidate,{},ready)["status"],"HOLD")
+        candidate["features"]["last_5"]=20
+        self.assertEqual(matchup_form_review(candidate,ctx,ready)["blocker"],"model_form_feature_mismatch")
+        candidate["features"]["last_5"]=9
+        block["corroborated_rows"]=evidence[:-1]
+        self.assertEqual(matchup_form_review(candidate,ctx,ready)["blocker"],"incomplete_same_player_corroborated_form")
+
     def test_missing_or_dnp_does_not_pad_window(self):
         report = build_player_form([row(9), row(10, dnp=True), row(11)],
                                    [target()], ASOF.isoformat())
