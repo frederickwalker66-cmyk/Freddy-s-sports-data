@@ -103,7 +103,67 @@ def validate_record(row, now):
     return recorded_hash
 
 
-def grade(records, outcomes, *, now=None):
+def closing_price_review(valid, quotes, now):
+    """Same-selection, same-line closing-price CLV; not a fair-value estimate.
+    Closing attestations are research inputs, not independent authentication.
+    """
+    grouped = defaultdict(set)
+    counts = Counter()
+    for quote in quotes:
+        try:
+            h = quote["forecast_sha256"]
+            row = valid[h]
+            if (quote.get("identity") != row["identity"] or quote.get("sportsbook") != "DraftKings"
+                    or quote.get("closing_quote_reviewed") is not True
+                    or quote.get("last_available_pregame_quote_reviewed") is not True
+                    or quote.get("unboosted_price") is not True
+                    or not valid_hash(quote.get("quote_sha256"))):
+                raise ValueError("unreviewed or mismatched closing contract")
+            captured = instant(quote["captured_at_utc"])
+            start = instant(row["start_utc"])
+            if not instant(row["scored_at_utc"]) <= captured < start <= now:
+                raise ValueError("not a later pregame quote")
+            if start - captured > timedelta(minutes=15):
+                raise ValueError("closing quote too early")
+            odds = quote["american_odds"]
+            implied(odds)
+            grouped[h].add((captured, odds))
+        except (ValueError, KeyError, TypeError, OverflowError):
+            counts["invalid_closing_quotes"] += 1
+    buckets = defaultdict(list)
+    for h, row in valid.items():
+        matches = grouped[h]
+        if not matches:
+            counts["missing_closing_quote"] += 1
+            continue
+        # Multiple distinct purported final quotes are ambiguous.
+        if len(matches) != 1:
+            counts["conflicting_closing_quotes"] += 1
+            continue
+        _, odds = next(iter(matches))
+        entry, close = implied(row["american_odds"]), implied(odds)
+        buckets[(row["model_sha256"], row["identity"]["market"])].append(
+            (close / entry - 1, close - entry))
+        counts["review_attested_clv"] += 1
+    return counts, buckets
+
+
+def weekly_readiness(metrics, counts, *, now):
+    """Report evidence status; never fit on the forward evaluation sample."""
+    return dict(status="HOLD", review_as_of_utc=now.isoformat(),
+                review_interval_days=7, minimum_independently_graded_predictions=500,
+                independently_graded_predictions=0,
+                review_attested_binary_results=counts.get("review_attested_graded",0),
+                model_market_cohorts=len(metrics),
+                independently_qualified_training_rows=0,
+                blockers=["independent_forecast_timestamp_authentication_missing",
+                          "independent_outcome_and_price_authentication_missing",
+                          "separate_qualified_chronological_training_and_holdout_required"],
+                forward_evaluation_used_for_fit=False, recalibration_executed=False,
+                schedule_configured=False, champion_001_modified=False)
+
+
+def grade(records, outcomes, *, now=None, closing_quotes=()):
     """Grade exact-contract review attestations; no automatic training or independent claims."""
     now = now or datetime.now(timezone.utc)
     valid, groups, seen = {}, defaultdict(list), set()
@@ -148,6 +208,8 @@ def grade(records, outcomes, *, now=None):
             profit = (1/implied(row["american_odds"])-1) if y else -1
             buckets[(row["model_sha256"],row["identity"]["market"])].append((p,y,profit))
             counts["review_attested_graded"] += 1
+    clv_counts, clv_buckets = closing_price_review(valid, closing_quotes, now)
+    counts.update(clv_counts)
     metrics = []
     for (model, market), rows in sorted(buckets.items()):
         n = len(rows)
@@ -157,7 +219,18 @@ def grade(records, outcomes, *, now=None):
                             unit_stake_hypothetical_roi=sum(v for _,_,v in rows)/n,
                             calibration=diagnostics([(p,y) for p,y,_ in rows]),
                             closing_line_value=None))
+    clv_metrics = []
+    for (model, market), rows in sorted(clv_buckets.items()):
+        n = len(rows)
+        clv_metrics.append(dict(model_sha256=model, market=market, n=n,
+                                mean_decimal_price_clv=sum(v for v,_ in rows)/n,
+                                mean_raw_implied_probability_change=sum(v for _,v in rows)/n,
+                                positive_clv_rate=sum(v>0 for v,_ in rows)/n))
     return dict(status="HOLD", counts=dict(counts), by_model_market=metrics,
+                closing_price_review={"by_model_market":clv_metrics,
+                    "method":"entry_decimal_divided_by_close_decimal_minus_one",
+                    "same_line_only":True,"devigged":False,"independently_authenticated":False},
+                weekly_recalibration_readiness=weekly_readiness(metrics,counts,now=now),
                 valid_forecasts=len(valid), independently_authenticated_predictions=0,
                 independently_graded_predictions=0, training_rows_released=0,
                 recalibration_executed=False, bet_ready=False, champion_001_modified=False)
