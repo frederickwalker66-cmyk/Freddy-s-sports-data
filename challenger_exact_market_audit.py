@@ -40,9 +40,13 @@ def identity(row):
             raise ValueError("moneyline cannot have threshold")
     elif type(line) not in (int, float) or not math.isfinite(line) or line % 1 != .5:
         raise ValueError("binary half-point contract required")
-    if key[1] in ("player_prop", "player_combo") and not row.get("person_id"):
-        raise ValueError("player identifier required")
-    return key + (line, row.get("person_id"))
+    person = row.get("person_id")
+    if key[1] in ("player_prop", "player_combo"):
+        if not isinstance(person, str) or not person.strip():
+            raise ValueError("player identifier required")
+    elif person is not None:
+        raise ValueError("unexpected player identifier")
+    return key + (line, person)
 
 def screen_leg(leg, now):
     """Exact-price comparison, no inference from market odds or hit rates."""
@@ -118,7 +122,7 @@ def audit(legs, ticket_odds=None, joint=None, *, now=None):
     weakest = min(range(len(ps)), key=lambda i: ps[i]) if ps and all(prob(p) for p in ps) else None
     # Explicit joint research claim only; never multiply marginal probabilities.
     joint_ev = None
-    if isinstance(joint, dict) and bounds is not None and not any(i in issues for i in ("invalid_identity","duplicate_exact_selection")):
+    if len(legs) >= 2 and isinstance(joint, dict) and bounds is not None and not any(i in issues for i in ("invalid_identity","duplicate_exact_selection")):
         p = joint.get("probability")
         try:
             d = decimal(ticket_odds)
@@ -141,7 +145,11 @@ def audit(legs, ticket_odds=None, joint=None, *, now=None):
             "champion_001_modified":False, "independent_authentication":False}
 
 def connect(path):
+    path = Path(path).resolve()
+    if any((parent / ".git").exists() for parent in (path.parent, *path.parents)):
+        raise ValueError("private ledger must be outside Git repository")
     db = sqlite3.connect(path)
+    db.execute("PRAGMA foreign_keys = ON")
     db.execute("CREATE TABLE IF NOT EXISTS forecasts (id TEXT PRIMARY KEY, captured TEXT NOT NULL, payload TEXT NOT NULL)")
     db.execute("CREATE TABLE IF NOT EXISTS grades (id TEXT PRIMARY KEY REFERENCES forecasts(id), observed TEXT NOT NULL, payload TEXT NOT NULL)")
     return db
