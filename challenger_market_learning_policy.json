@@ -278,5 +278,26 @@
       "schedule_configured": false,
       "independent_authentication_missing": true
     }
+  },
+  "player_form_matchup_review": {
+    "status": "research_scorer_diagnostic_only",
+    "requires": [
+      "versioned_matchup_context",
+      "review_attested_player_readiness",
+      "exact_event_person_team_opponent_contract_crosswalk",
+      "source_pair_hashes",
+      "ten_observed_appearances_with_matching_contract_stat",
+      "form_available_as_of_candidate_snapshot"
+    ],
+    "max_form_review_age_hours": 24,
+    "consecutive_game_coverage_verified": false,
+    "independent_authentication": false,
+    "fitted_features_changed": false,
+    "baseline_probability_replaced": false,
+    "pace_integrated": false,
+    "live_ingestion": false,
+    "production_deployed": false,
+    "champion_001_modified": false,
+    "missing_evidence": "HOLD"
   }
 }
