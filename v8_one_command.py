@@ -25,6 +25,7 @@ from research.sharp_edge_source_readiness import audit as audit_sharp_edge_sourc
 from research.universal_sharp_edge_board import build_universal_board
 from research.sharp_edge_certification_gap import assess as assess_sharp_edge_certification_gap
 from research.pregame_five_gate import run as run_pregame_five_gate
+from challenger_exact_market_audit import audit as exact_market_audit
 from research.trusted_provider_gateway import readiness as trusted_source_readiness
 from research.sportsdataio_nba_probe import probe as sportsdataio_nba_probe
 from v8_source_cadence_watchdog import evaluate as source_health
@@ -611,6 +612,7 @@ def main(argv=None):
     p.add_argument("--edge-input", help="Optional JSONL of external research forecasts and quotes")
     p.add_argument("--sportsdataio-nba-probe", action="store_true", help="Query configured SportsDataIO NBA odds, players, and injury endpoints; no certified bets")
     p.add_argument("--trusted-source-readiness", action="store_true", help="Check explicitly configured authenticated provider endpoints; never certifies EV")
+    p.add_argument("--exact-market-input", help="Optional private exact-market ticket JSON; research only")
     p.add_argument("--pregame-input", help="Optional local pregame five-gate snapshot JSON (untrusted, HOLD-only)")
     p.add_argument("--sharp-archive-dir", help="Downloaded existing SharpAPI run artifacts; no API calls")
     p.add_argument("--sgo-archive-dir", help="Downloaded existing SportsGameOdds run artifacts; no API calls")
@@ -734,6 +736,17 @@ def main(argv=None):
         snapshot = json.loads(pregame_path.read_text(encoding="utf-8"))
     pregame = run_pregame_five_gate(snapshot)
     report["pregame_five_gate"] = pregame
+    exact_input = {"legs": []}
+    if args.exact_market_input:
+        exact_path = Path(args.exact_market_input)
+        if not exact_path.is_file() or exact_path.is_symlink() or exact_path.stat().st_size > 2_000_000:
+            raise ValueError("unsafe_exact_market_input")
+        exact_input = json.loads(exact_path.read_text(encoding="utf-8"))
+    exact = exact_market_audit(exact_input["legs"], exact_input.get("ticket_odds"), exact_input.get("joint"))
+    report["exact_market_pregame_audit"] = exact
+    exact_path = Path(args.output_dir) / "EXACT_MARKET_PREGAME_AUDIT.json"
+    exact_path.parent.mkdir(parents=True, exist_ok=True)
+    exact_path.write_text(json.dumps(exact, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     from v8_confidence_risk import confidence_report
     report["probability_first_risk"] = confidence_report()
     output_path = Path(args.output_dir) / "PREGAME_FIVE_GATE_REPORT.json"
