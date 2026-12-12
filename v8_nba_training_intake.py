@@ -314,7 +314,13 @@ def main(argv=None):
     p.add_argument("--statshawk-context-event")
     p.add_argument("--statshawk-capture-completed-at", help="Self-reported completion upper bound, not independent proof")
     p.add_argument("--joint-parlay-review", type=Path, help="Explicit matched outcome evidence, research only")
+    p.add_argument("--forward-review-dir", type=Path, help="Separate research forecast archive")
+    p.add_argument("--capture-market-forecast", type=Path, help="Explicit model and prospective candidate JSON")
+    p.add_argument("--reviewed-market-outcomes", type=Path, help="Separate review-attested exact settlement JSONL")
     args = p.parse_args(argv)
+    if (args.capture_market_forecast or args.reviewed_market_outcomes) and not args.forward_review_dir:
+        p.error("forward review directory required")
+
     context_args = (args.statshawk_context_capture_root, args.statshawk_context_date,
                     args.statshawk_context_event, args.statshawk_capture_completed_at)
     if any(context_args) and not all(context_args):
@@ -353,6 +359,29 @@ def main(argv=None):
             raise ValueError("future_joint_review_snapshot")
         report["joint_parlay_review"] = review_joint(evidence["legs"], evidence["matched_history"],
                                                      evidence["snapshot_utc"], quote=evidence.get("quote"))
+    if args.forward_review_dir:
+        from challenger_market_forward_review import capture, grade
+        def read_review_file(source):
+            if not source.is_file() or source.is_symlink() or source.stat().st_size > MAX_FILE_BYTES:
+                raise ValueError("unsafe_forward_review_input")
+            return source.read_text(encoding="utf-8")
+        root = args.forward_review_dir
+        if root.is_symlink():
+            raise ValueError("unsafe_forward_review_directory")
+        if args.capture_market_forecast:
+            evidence = json.loads(read_review_file(args.capture_market_forecast))
+            record = capture(evidence["model"], evidence["candidate"], root)
+            report["forward_capture_sha256"] = record["record_sha256"]
+        if not root.is_dir():
+            raise ValueError("missing_forward_review_directory")
+        files = sorted(root.glob("*.json"))
+        if len(files) > MAX_ROWS:
+            raise ValueError("too_many_forward_records")
+        records = [json.loads(read_review_file(file)) for file in files]
+        outcomes = [json.loads(line) for line in read_review_file(args.reviewed_market_outcomes).splitlines()
+                    if line.strip()] if args.reviewed_market_outcomes else []
+        report["market_forward_review"] = grade(records, outcomes)
+        # Forward records and results remain separate from all training input.
     report["market_probability_training"] = {"status": "HOLD", "attempted": args.market_train, "contracts": []}
     market_models = []
     if args.market_train:
