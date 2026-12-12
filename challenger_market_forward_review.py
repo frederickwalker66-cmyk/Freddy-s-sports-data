@@ -58,6 +58,7 @@ def capture(model, candidate, directory):
                   feature_snapshot_sha256=candidate["feature_snapshot_sha256"],
                   odds_snapshot_sha256=candidate["odds_snapshot_sha256"],
                   american_odds=candidate["american_odds"], sportsbook="DraftKings",
+                  unboosted_price_reviewed=candidate.get("unboosted_price_reviewed") is True,
                   research_probability=p, player_readiness=forecast.get("player_readiness"),
                   candidate_sha256=digest(candidate), wager_stake=0, bet_ready=False,
                   certified_prediction=False, qualified_for_training=False,
@@ -113,7 +114,8 @@ def closing_price_review(valid, quotes, now):
         try:
             h = quote["forecast_sha256"]
             row = valid[h]
-            if (quote.get("identity") != row["identity"] or quote.get("sportsbook") != "DraftKings"
+            if (row.get("unboosted_price_reviewed") is not True
+                    or quote.get("identity") != row["identity"] or quote.get("sportsbook") != "DraftKings"
                     or quote.get("closing_quote_reviewed") is not True
                     or quote.get("last_available_pregame_quote_reviewed") is not True
                     or quote.get("unboosted_price") is not True
