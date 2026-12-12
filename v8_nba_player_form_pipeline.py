@@ -38,6 +38,9 @@ def _report(status, **fields):
         "future_player_targets_staged_unverified_roster": 0,
         "players_with_complete_last5": 0,
         "players_with_complete_last10": 0,
+        "window_counts_measure_observed_appearances_not_verified_consecutive_coverage": True,
+        "players_with_two_source_all_last5_core_stats": 0,
+        "players_with_two_source_all_last10_core_stats": 0,
         "score_history_source": "ESPN published scoreboard research only",
         "player_history_source": "ESPN historical summary research only",
         "new_research_snapshot_not_original_elo_forecast": True,
@@ -55,7 +58,7 @@ def _report(status, **fields):
 
 def run_player_form_research(history_path, scheduled_games, output_dir, *,
                              coverage=None, max_summaries=MAX_SUMMARIES,
-                             fetcher=fetch_summary, clock=None):
+                             fetcher=fetch_summary, clock=None, corroborated_rows=None):
     """Capture safe player averages or explicitly report unavailable.
 
     A historical boxscore must match an ESPN scoreboard event ID and both
@@ -184,7 +187,7 @@ def run_player_form_research(history_path, scheduled_games, output_dir, *,
     if len(target_map) > MAX_CANDIDATES:
         raise ValueError("NBA_player_form_candidate_budget_exceeded")
     model = build_player_form(box_rows, list(target_map.values()),
-                              captured_at.isoformat())
+                              captured_at.isoformat(), corroborated_rows=corroborated_rows)
     forms = model["players"]
     name_by_id = {}
     for row in box_rows:
@@ -208,6 +211,8 @@ def run_player_form_research(history_path, scheduled_games, output_dir, *,
         future_player_targets_staged_unverified_roster=len(player_views),
         players_with_complete_last5=sum(p["player_last5"]["full_window"] for p in player_views),
         players_with_complete_last10=sum(p["player_last10"]["full_window"] for p in player_views),
+        players_with_two_source_all_last5_core_stats=sum(p["player_last5"]["full_window"] and all(p["player_last5"]["two_source_averages_same_selected_games"][k] is not None for k in ("points","rebounds","assists")) for p in player_views),
+        players_with_two_source_all_last10_core_stats=sum(p["player_last10"]["full_window"] and all(p["player_last10"]["two_source_averages_same_selected_games"][k] is not None for k in ("points","rebounds","assists")) for p in player_views),
         source_errors_by_exception_class=dict(sorted(errors.items())),
         source_history_events_considered=len(history),
         history_summaries_budget=max_summaries,
@@ -236,12 +241,12 @@ def _save(out, report, players):
         f"**Historical summary requests:** {report['historical_summaries_attempted']} "
         f"(validated {report['historical_summaries_validated']})",
         f"**Unverified current-roster player targets:** {len(players)}",
-        f"**Complete last-5 / last-10 windows:** "
+        f"**Observed sample-size last-5 / last-10 windows (coverage not independently verified):** "
         f"{report['players_with_complete_last5']} / {report['players_with_complete_last10']}",
         "**Not live roster verification, independent player-model probabilities, "
         "betting +EV, verified CLV, or confirmed prop lines. Never bet from this table.**",
         "| Historical player label (NOT verified active today) | Upcoming ESPN event | "
-        "Last 5 / last 10 matured appearances | Last 5 P/R/A/3PM | Last 10 P/R/A/3PM |",
+        "Last 5 / last 10 observed matured appearances | Last 5 P/R/A/3PM | Last 10 P/R/A/3PM |",
         "|---|---|---:|---|---|",
     ]
     for p in players[:80]:
