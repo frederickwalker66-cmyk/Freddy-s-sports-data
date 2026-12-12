@@ -169,6 +169,74 @@ def player_readiness_review(candidate, *, now):
             "independent_authentication": False}
 
 
+def player_scenario_sensitivity(model, candidate, features, readiness, *, now):
+    """Stress test the incumbent fit with reviewed minutes/usage scenarios.
+    
+    No invented scenario weights, no new engine, no probability substitution.
+    Combo scenarios require explicit component means and covariance, not
+    proportional scaling of a stat line. Not a calibrated predictive interval.
+    """
+    def hold(reason):
+        return {"status": "HOLD", "blocker": reason, "calibrated_interval": False}
+    market = candidate.get("market")
+    if market not in ("player_prop", "player_combo"):
+        return {"status": "NOT_APPLICABLE"}
+    if readiness.get("status") != "REVIEW_ATTESTED_ONLY":
+        return hold("player_readiness_not_reviewed")
+    block = candidate.get("player_scenario_evidence")
+    if not isinstance(block, dict):
+        return hold("missing_reviewed_scenario_evidence")
+    if any(block.get(k) != candidate.get(k) for k in ("event_id", "person_id", "contract")):
+        return hold("scenario_identity_mismatch")
+    if not valid_digest(block.get("source_sha256")) or block.get("teammate_usage_reviewed") is not True:
+        return hold("missing_scenario_or_teammate_usage_review")
+    try:
+        observed = instant(block["as_of_utc"])
+        if not now-timedelta(minutes=30) <= observed <= instant(candidate["snapshot_utc"]):
+            return hold("stale_or_future_scenario_evidence")
+        scenarios = block["scenarios"]
+        if not isinstance(scenarios, dict) or set(scenarios) != {"low", "base", "high"}:
+            return hold("three_exact_scenarios_required")
+        keys = {"minutes", "usage"}
+        if market == "player_combo":
+            keys |= {"component_distributions", "covariance"}
+        original = candidate["features"]
+        if scenarios["base"] != {k: original[k] for k in keys}:
+            return hold("base_scenario_mismatch")
+        probabilities = {}
+        for label in ("low", "base", "high"):
+            scenario = scenarios[label]
+            if not isinstance(scenario, dict) or set(scenario) != keys:
+                return hold("invalid_scenario_feature_allowlist")
+            expected = candidate["player_readiness_evidence"]["minutes_" + ("mean" if label == "base" else label)]
+            minutes = scenario["minutes"]
+            if type(minutes) not in (float, int) or not math.isclose(minutes, expected, rel_tol=0, abs_tol=.01):
+                return hold("scenario_minutes_mismatch")
+            revised = dict(original, **scenario)
+            if market_feature_review([dict(candidate, features=revised)], now, prospective=True)["counts"].get(market+"_schema_screened") != 1:
+                return hold("scenario_schema_rejected")
+            if market == "player_combo" and len(revised["component_distributions"]) != len(original["component_distributions"]):
+                return hold("scenario_component_count_mismatch")
+            x = dict(features, minutes=minutes, usage=scenario["usage"])
+            if market == "player_combo":
+                x["combo_mean"] = sum(scenario["component_distributions"])
+                x["combo_variance"] = sum(map(sum, scenario["covariance"]))
+            raw = predict_probability(model["fit"], x)
+            p = calibrate(raw, model.get("calibration")) if model.get("probability_quality_version") else raw
+            if not math.isfinite(p) or not 0 <= p <= 1:
+                return hold("invalid_scenario_score")
+            probabilities[label] = p
+        return {"status": "REVIEW_ATTESTED_SENSITIVITY_ONLY",
+                "scenario_research_scores": probabilities,
+                "min_score": min(probabilities.values()), "max_score": max(probabilities.values()),
+                "score_range": max(probabilities.values())-min(probabilities.values()),
+                "scenario_weights": None, "mixture_probability": None,
+                "calibrated_interval": False, "independent_authentication": False,
+                "baseline_probability_replaced": False}
+    except (KeyError, ValueError, TypeError, OverflowError, AttributeError):
+        return hold("invalid_scenario_evidence")
+
+
 def score_future_market(model, candidate, now=None):
     """Prospective research only; no release or wagering authorization."""
     now = now or datetime.now(timezone.utc)
@@ -225,6 +293,8 @@ def score_future_market(model, candidate, now=None):
             model.get("count_bank"), model["fit"], candidate, features)
     if model.get("context_version"):
         quality["context_version"] = model["context_version"]
+    readiness = player_readiness_review(candidate, now=now)
+    sensitivity = player_scenario_sensitivity(model, candidate, features, readiness, now=now)
     decimal = 1 + (odds/100 if odds>0 else 100/abs(odds))
     return dict(status="HOLD", research_probability=p, break_even=1/decimal,
                 research_ev=p*decimal-1, positive_research_ev=(p*decimal-1)>0,
@@ -232,4 +302,5 @@ def score_future_market(model, candidate, now=None):
                 market=model["market"], contract=model["contract"], line=line,
                 american_odds=odds, model_sha256=sha, scored_at_utc=now.isoformat(),
                 certified_prediction=False, bet_ready=False, wager_stake=0,
-                champion_001_modified=False, player_readiness=player_readiness_review(candidate, now=now), **quality)
+                champion_001_modified=False, player_readiness=readiness,
+                player_scenario_sensitivity=sensitivity, **quality)
