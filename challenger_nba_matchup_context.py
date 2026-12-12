@@ -241,7 +241,8 @@ def pace_possession_review(row, *, market, context_features):
         def summarize(team_block, team_id):
             require(isinstance(team_block,dict) and team_block.get("team_id")==team_id,
                     "pace_team_identity_mismatch")
-            evidence(team_block,captured)
+            team_captured=evidence(team_block,captured)
+            require(end <= team_captured, "team_pace_window_not_observed")
             games=team_block.get("games")
             require(isinstance(games,list) and 5<=len(games)<=40,"insufficient_pace_sample")
             ids=set()
@@ -254,7 +255,7 @@ def pace_possession_review(row, *, market, context_features):
                         "invalid_or_duplicate_pace_game")
                 ids.add(key)
                 tip,final=instant(g["start_utc"]),instant(g["final_observed_utc"])
-                require(begin<=tip<end and tip<final<=captured,"postgame_or_future_pace_leakage")
+                require(begin<=tip<end and tip<final<=team_captured,"postgame_or_future_pace_leakage")
                 duration=g.get("duration_minutes")
                 require(type(duration) is int and 48<=duration<=78 and (duration-48)%5==0,
                         "invalid_regulation_or_overtime_duration")
