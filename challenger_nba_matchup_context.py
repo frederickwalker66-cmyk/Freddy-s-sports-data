@@ -203,3 +203,85 @@ def derive_matchup_features(row, *, market):
         out["ctx_position_sample_games"] = number(p["sample_games"], 5, 10000)
         out.update({"ctx_position_" + pos: int(pos == position) for pos in POSITIONS})
     return out
+
+
+def pace_possession_review(row, *, market, context_features):
+    """Auditable pregame pace/efficiency reference, not a fitted forecast.
+
+    Both teams use the same reviewed actual possession definition and window.
+    Overtime is normalized to 48 minutes. Historical blowouts are descriptive,
+    not a probability of a future blowout or a fixed reduction to player minutes.
+    """
+    def hold(reason):
+        return {"status":"HOLD","blocker":reason,"probability_replaced":False}
+    if market not in ("spread","total","player_prop","player_combo"):
+        return {"status":"NOT_APPLICABLE"}
+    if not context_features:
+        return hold("missing_versioned_matchup_context")
+    try:
+        from challenger_sportsdataio_ingestion_trust import reject_untrusted_quantitative_evidence
+        block = row.get("pace_possession_evidence")
+        if not isinstance(block,dict):
+            return hold("missing_pace_possession_evidence")
+        reject_untrusted_quantitative_evidence(block)
+        snapshot, start = instant(row["snapshot_utc"]), instant(row["start_utc"])
+        require(snapshot < start, "invalid_target_clock")
+        require(all(isinstance(row.get(k),str) and row[k] and block.get(k)==row[k]
+                    for k in ("event_id","team_id","opponent_team_id","contract")),
+                "pace_identity_mismatch")
+        require(row["team_id"] != row["opponent_team_id"], "duplicate_target_team")
+        captured = evidence(block,snapshot)
+        require(start-timedelta(hours=24)<=captured, "stale_pace_evidence")
+        begin,end = instant(block["window_start_utc"]),instant(block["window_end_utc"])
+        require(begin < end <= captured and begin >= start-timedelta(days=60)
+                and end >= start-timedelta(days=7), "invalid_pace_window")
+        require(block.get("possession_basis")=="reviewed_actual_team_possessions"
+                and block.get("complete_game_coverage_reviewed") is True,
+                "incompatible_possession_basis_or_coverage")
+        def summarize(team_block, team_id):
+            require(isinstance(team_block,dict) and team_block.get("team_id")==team_id,
+                    "pace_team_identity_mismatch")
+            evidence(team_block,captured)
+            games=team_block.get("games")
+            require(isinstance(games,list) and 5<=len(games)<=40,"insufficient_pace_sample")
+            ids=set()
+            minutes=off=defn=points=allowed=blowouts=0
+            for g in games:
+                require(isinstance(g,dict),"invalid_pace_game")
+                key=g.get("event_id")
+                require(isinstance(key,str) and key and key!=row["event_id"] and key not in ids
+                        and g.get("team_id")==team_id and g.get("status")=="final",
+                        "invalid_or_duplicate_pace_game")
+                ids.add(key)
+                tip,final=instant(g["start_utc"]),instant(g["final_observed_utc"])
+                require(begin<=tip<end and tip<final<=captured,"postgame_or_future_pace_leakage")
+                duration=g.get("duration_minutes")
+                require(type(duration) is int and 48<=duration<=78 and (duration-48)%5==0,
+                        "invalid_regulation_or_overtime_duration")
+                op,dp=g.get("offensive_possessions"),g.get("defensive_possessions")
+                require(all(type(v) is int and 50<=v<=220 for v in (op,dp))
+                        and abs(op-dp)<=5,"invalid_actual_possession_counts")
+                pf,pa=g.get("points_for"),g.get("points_against")
+                require(all(type(v) is int and 0<=v<=250 for v in (pf,pa)) and pf!=pa,
+                        "invalid_final_points")
+                minutes+=duration;off+=op;defn+=dp;points+=pf;allowed+=pa
+                blowouts+=int(abs(pf-pa)>=20)
+            return {"games":len(games),"pace_per_48":48*(off+defn)/(2*minutes),
+                    "off_rating":100*points/off,"def_rating":100*allowed/defn,
+                    "historical_abs_margin_ge_20_rate":blowouts/len(games)}
+        a=summarize(block["team"],row["team_id"])
+        b=summarize(block["opponent"],row["opponent_team_id"])
+        pace=(a["pace_per_48"]+b["pace_per_48"])/2
+        # Symmetric arithmetic references are deliberately not learned predictions.
+        ar=(a["off_rating"]+b["def_rating"])/2
+        br=(b["off_rating"]+a["def_rating"])/2
+        return {"status":"REVIEW_ATTESTED_PACE_DIAGNOSTIC_ONLY",
+                "team":a,"opponent":b,"regulation_possessions_reference":pace,
+                "regulation_total_points_reference":pace*(ar+br)/100,
+                "regulation_team_margin_reference":pace*(ar-br)/100,
+                "reference_method":"arithmetic_mean_of_reviewed_historical_rates",
+                "future_blowout_probability":None,"player_minutes_adjustment":None,
+                "overtime_probability":None,"probability_replaced":False,
+                "independent_authentication":False,"bet_ready":False}
+    except (ValueError,TypeError,KeyError,AttributeError,OverflowError):
+        return hold("invalid_or_incomplete_pace_evidence")
