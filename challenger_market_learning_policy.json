@@ -199,5 +199,29 @@
     "production_deployed": false,
     "champion_001_modified": false,
     "note": "No new fitted features or learned minutes distribution; live evidence mapping and downstream shortlist enforcement still required. Thirty-minute freshness is a conservative research policy, not empirically optimized."
+  },
+  "player_scenario_sensitivity": {
+    "status": "research_scorer_integrated_diagnostic_only",
+    "scenario_names": [
+      "low",
+      "base",
+      "high"
+    ],
+    "requires": [
+      "review_attested_player_readiness",
+      "fresh_same_player_event_contract_evidence",
+      "reviewed_teammate_usage",
+      "minutes_scenario_matches_readiness",
+      "exact_base_features",
+      "valid_combo_component_means_and_covariance"
+    ],
+    "scenario_weights": null,
+    "mixture_probability": null,
+    "calibrated_interval": false,
+    "baseline_probability_replaced": false,
+    "live_evidence_mapping": false,
+    "production_deployed": false,
+    "champion_001_modified": false,
+    "missing_evidence": "HOLD"
   }
 }
