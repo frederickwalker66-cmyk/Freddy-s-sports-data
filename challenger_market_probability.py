@@ -117,6 +117,58 @@ def train_market(rows, market, contract, now=None, *, probability_quality=False,
     return report, artifact
 
 
+def player_readiness_review(candidate, *, now):
+    """Fail-closed shortlist readiness diagnostics, not a probability model.
+    
+    Evidence fields are review attestations only. This does not authenticate
+    the provider, certify odds, or authorize a wager.
+    """
+    if candidate.get("market") not in ("player_prop", "player_combo"):
+        return {"status": "NOT_APPLICABLE", "shortlist_eligible": None,
+                "blockers": []}
+    blockers = []
+    evidence = candidate.get("player_readiness_evidence")
+    if not isinstance(evidence, dict):
+        return {"status": "HOLD", "shortlist_eligible": False,
+                "blockers": ["missing_player_readiness_evidence"]}
+    for key in ("event_id", "person_id"):
+        if not isinstance(candidate.get(key), str) or not candidate[key] or evidence.get(key) != candidate[key]:
+            blockers.append("player_readiness_identity_mismatch_" + key)
+    if not valid_digest(evidence.get("source_sha256")):
+        blockers.append("missing_player_readiness_source_digest")
+    try:
+        snap = instant(candidate["snapshot_utc"])
+        start = instant(candidate["start_utc"])
+        checked = instant(evidence["availability_checked_at_utc"])
+        projected = instant(evidence["minutes_projected_at_utc"])
+        if not snap <= now < start or not now-timedelta(minutes=30) <= checked <= snap:
+            blockers.append("stale_or_invalid_player_availability")
+        if not now-timedelta(minutes=30) <= projected <= snap:
+            blockers.append("stale_or_invalid_minutes_projection")
+    except (KeyError, ValueError, TypeError, OverflowError):
+        blockers.append("missing_or_invalid_player_readiness_timestamps")
+    if evidence.get("availability") != "confirmed_active":
+        blockers.append("player_not_confirmed_active")
+    if evidence.get("minutes_restriction") != "none_confirmed":
+        blockers.append("minutes_restriction_or_uncertainty")
+    if evidence.get("rotation_reviewed") is not True:
+        blockers.append("rotation_not_reviewed")
+    minutes = (evidence.get("minutes_low"), evidence.get("minutes_mean"),
+               evidence.get("minutes_high"))
+    if (not all(type(v) in (int, float) and math.isfinite(v) and 0 < v <= 73
+                for v in minutes) or not minutes[0] <= minutes[1] <= minutes[2]):
+        blockers.append("invalid_minutes_projection_interval")
+    else:
+        feature_minutes = candidate.get("features", {}).get("minutes")
+        if (type(feature_minutes) not in (int, float) or not math.isfinite(feature_minutes)
+                or not math.isclose(feature_minutes, minutes[1], abs_tol=0.01, rel_tol=0)):
+            blockers.append("minutes_feature_projection_mismatch")
+    return {"status": "HOLD" if blockers else "REVIEW_ATTESTED_ONLY",
+            "shortlist_eligible": False if blockers else None,
+            "blockers": blockers,
+            "independent_authentication": False}
+
+
 def score_future_market(model, candidate, now=None):
     """Prospective research only; no release or wagering authorization."""
     now = now or datetime.now(timezone.utc)
@@ -180,4 +232,4 @@ def score_future_market(model, candidate, now=None):
                 market=model["market"], contract=model["contract"], line=line,
                 american_odds=odds, model_sha256=sha, scored_at_utc=now.isoformat(),
                 certified_prediction=False, bet_ready=False, wager_stake=0,
-                champion_001_modified=False, **quality)
+                champion_001_modified=False, player_readiness=player_readiness_review(candidate, now=now), **quality)
