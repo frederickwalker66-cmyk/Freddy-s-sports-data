@@ -223,5 +223,20 @@
     "production_deployed": false,
     "champion_001_modified": false,
     "missing_evidence": "HOLD"
+  },
+  "parlay_intelligence": {
+    "status": "research_intake_integrated_diagnostics_only",
+    "minimum_matched_review_attested_games": 50,
+    "correlation": "pairwise binary phi; undefined for constant outcomes",
+    "weak_leg": "leave-one-out sole-failure count on identical matched sample; not causal or forward performance",
+    "price_review": "explicit combined DraftKings quote; exact contract keys, event, settlement review, effective boost eligibility and maximum 15-minute age",
+    "boost_changes_probability": false,
+    "joint_probability": null,
+    "joint_ev": null,
+    "replacement_ticket_requires_repricing": true,
+    "independent_quote_authentication": false,
+    "production_deployed": false,
+    "champion_001_modified": false,
+    "missing_evidence": "HOLD"
   }
 }
