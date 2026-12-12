@@ -262,12 +262,21 @@
       "reliability_bins",
       "hypothetical_unit_roi"
     ],
-    "closing_line_value": "not_implemented",
+    "closing_line_value": "research same-line unboosted price comparison, exact contract and closing review required",
     "recalibration_executed": false,
     "automatic_scheduled_capture": false,
     "qualified_training_rows": 0,
     "certified_shadow_predictions": 0,
     "production_deployed": false,
-    "champion_001_modified": false
+    "champion_001_modified": false,
+    "closing_quote_input": "--reviewed-closing-quotes JSONL",
+    "weekly_readiness": {
+      "status": "HOLD",
+      "interval_days": 7,
+      "minimum_independently_graded_predictions": 500,
+      "forward_sample_used_for_fit": false,
+      "schedule_configured": false,
+      "independent_authentication_missing": true
+    }
   }
 }
