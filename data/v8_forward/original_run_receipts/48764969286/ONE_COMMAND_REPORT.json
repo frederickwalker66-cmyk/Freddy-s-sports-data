@@ -1,0 +1,4645 @@
+{
+  "arbitrage_research": null,
+  "betting_readiness": null,
+  "by_league": {
+    "nba": {
+      "completed_published_games": 232,
+      "data_verified_for_model_training": false,
+      "failed_source_days": 0,
+      "research_forecast_count": 9,
+      "status": "genuine_pregame_forecast_research_only",
+      "successful_source_days": 35
+    }
+  },
+  "certification_review": null,
+  "certified_positive_ev_bets": 0,
+  "champion_001_modified": false,
+  "command": "run_nba_forward",
+  "comprehensive_audit": null,
+  "forward_calibration": null,
+  "forward_leaderboard": null,
+  "historical_data_only_not_trainable": false,
+  "historical_end_et": "2026-12-10",
+  "independently_verified_model_predictions": 0,
+  "metrics_health": null,
+  "mixed_market_research": null,
+  "model_training_data_independently_qualified": false,
+  "money_wagered_usd": 0,
+  "nba_always_sharp_edge": null,
+  "nba_five_leg_preflight": null,
+  "nba_forward_grading": null,
+  "nba_forward_research": {
+    "automated_wagers": 0,
+    "bet_ready": false,
+    "captured_at_utc": "2026-12-11T10:35:29.796733+00:00",
+    "certified_positive_ev_bets": 0,
+    "champion_001_modified": false,
+    "forward_games_with_rest_and_form_context": 9,
+    "forward_research_probabilities_recorded_before_tipoff": 9,
+    "future_schedule_events_seen": 9,
+    "github_action_run_id_self_reported": "48764969286",
+    "github_action_sha_self_reported": "779e9f1f19e826d06a5552b2dfaa927e94b5d5c5",
+    "history_collection_started_at_utc": "2026-12-11T10:35:22.086686+00:00",
+    "history_games_retrieved": 232,
+    "hold_reasons": {},
+    "independently_certified_v8_predictions": 0,
+    "independently_verified_draftkings_checkout_odds": 0,
+    "matured_NBA_history_games": 219,
+    "nba_rest_and_form_feature_version": "nba-rest-b2b-last5-last10-research-v1",
+    "original_champion_001_predictions_certified": 0,
+    "original_github_actions_receipt_external_verification": false,
+    "recent_form_features_are_model_inputs_not_fitted_coefficients": true,
+    "research_lane": "v8-nba-elo-forward-research-v0-fixed-k20-ha60",
+    "schedule_original_sha256_local_receipts": {
+      "2026-12-11": "1d08b596785492e824d45f209cfaa8f77445f7e1c5fb44ff20a9ff8200875e26",
+      "2026-12-12": "29b68fb19ed1b32dd8656144c833694812a7bfea92212a445784cf4a23f909a2"
+    },
+    "source_days_attempted": 35,
+    "source_days_failed": 0,
+    "source_days_succeeded": 35,
+    "stage": "v8_elo_genuine_forward_clocktime_research_only",
+    "v8_research_forward_predictions": 9,
+    "warning": "Forecasts recorded before kickoff are research-only in a separate V8 Elo lane. History contains published ESPN scores captured now, and assumes 48h game-result maturity. A local digest and GitHub timestamp are not publisher-signed independent model/source authentication. No independent calibration, injuries or executable sportsbook prices. B2B and last-5/10 form features are saved but not weighted into Elo. Champion-001 shadows=0."
+  },
+  "nba_local_clv_receipt_status": null,
+  "nba_oos_research": null,
+  "nba_prop_capture_readiness": null,
+  "nba_slate_best_bets": null,
+  "nba_training_intake": null,
+  "next_sport_forward_research": null,
+  "nfl_and_player_props_edge_research": null,
+  "nfl_nhl_forward_board": null,
+  "pregame_five_gate": {
+    "counts": {
+      "HOLD": 0,
+      "PASS": 0,
+      "TAKE": 0
+    },
+    "evaluated_at": "2026-12-11T10:35:29.825711+00:00",
+    "requested_sport": "run_nba_forward",
+    "rows": [],
+    "status": "HOLD_UNTIL_TRUSTED_FEEDS_AND_MODEL_RECEIPTS",
+    "warning": "Untrusted snapshot values and flags cannot certify wagers. No bets placed."
+  },
+  "probability_first_risk": {
+    "certified_bets": 0,
+    "champion_modified": false,
+    "historical_backtest_verified": false,
+    "minimum_ev": 0.03,
+    "minimum_probability_by_legs": {
+      "1": 0.75,
+      "2": 0.6,
+      "3": 0.55,
+      "4_to_8": 0.5
+    },
+    "native_probability_verified": false,
+    "parlay_probability_requires_joint_model": true,
+    "reason": "no independently authenticated market-level evidence supplied",
+    "status": "HOLD",
+    "straight_first": true,
+    "version_comparison_verified": false
+  },
+  "probability_sharp_edge_dashboard": {
+    "certified_positive_ev_bets": 0,
+    "champion_001_modified": false,
+    "command": "run_nba_forward",
+    "decision": "RESEARCH_ONLY_HOLD",
+    "last_sharpapi_archived_quote_utc": null,
+    "market_movement_watchlist": [],
+    "market_side_rows": [
+      {
+        "american_odds": null,
+        "break_even_probability_percent": null,
+        "decision": "RESEARCH_ONLY_HOLD",
+        "expected_roi_percent": null,
+        "league": "nba",
+        "line": null,
+        "market": "research_win_forecast",
+        "market_price_movement_percentage_points": null,
+        "matchup": "San Antonio Spurs @ Boston Celtics",
+        "model_edge_percentage_points": null,
+        "model_probability_percent": 52.31,
+        "model_probability_provenance": "uncalibrated_forward_research",
+        "no_vig_market_probability_percent": null,
+        "public_ticket_percent": null,
+        "selection": "home",
+        "sharp_money_handle_percent": null,
+        "source_class": "uncalibrated_original_forward_model_research_only",
+        "source_timestamp_utc": "2026-12-11T10:35:29.796733+00:00",
+        "verified_champion_001_probability_percent": null
+      },
+      {
+        "american_odds": null,
+        "break_even_probability_percent": null,
+        "decision": "RESEARCH_ONLY_HOLD",
+        "expected_roi_percent": null,
+        "league": "nba",
+        "line": null,
+        "market": "research_win_forecast",
+        "market_price_movement_percentage_points": null,
+        "matchup": "San Antonio Spurs @ Boston Celtics",
+        "model_edge_percentage_points": null,
+        "model_probability_percent": 47.69,
+        "model_probability_provenance": "uncalibrated_forward_research",
+        "no_vig_market_probability_percent": null,
+        "public_ticket_percent": null,
+        "selection": "away",
+        "sharp_money_handle_percent": null,
+        "source_class": "uncalibrated_original_forward_model_research_only",
+        "source_timestamp_utc": "2026-12-11T10:35:29.796733+00:00",
+        "verified_champion_001_probability_percent": null
+      },
+      {
+        "american_odds": null,
+        "break_even_probability_percent": null,
+        "decision": "RESEARCH_ONLY_HOLD",
+        "expected_roi_percent": null,
+        "league": "nba",
+        "line": null,
+        "market": "research_win_forecast",
+        "market_price_movement_percentage_points": null,
+        "matchup": "Milwaukee Bucks @ Memphis Grizzlies",
+        "model_edge_percentage_points": null,
+        "model_probability_percent": 70.27,
+        "model_probability_provenance": "uncalibrated_forward_research",
+        "no_vig_market_probability_percent": null,
+        "public_ticket_percent": null,
+        "selection": "home",
+        "sharp_money_handle_percent": null,
+        "source_class": "uncalibrated_original_forward_model_research_only",
+        "source_timestamp_utc": "2026-12-11T10:35:29.796733+00:00",
+        "verified_champion_001_probability_percent": null
+      },
+      {
+        "american_odds": null,
+        "break_even_probability_percent": null,
+        "decision": "RESEARCH_ONLY_HOLD",
+        "expected_roi_percent": null,
+        "league": "nba",
+        "line": null,
+        "market": "research_win_forecast",
+        "market_price_movement_percentage_points": null,
+        "matchup": "Milwaukee Bucks @ Memphis Grizzlies",
+        "model_edge_percentage_points": null,
+        "model_probability_percent": 29.73,
+        "model_probability_provenance": "uncalibrated_forward_research",
+        "no_vig_market_probability_percent": null,
+        "public_ticket_percent": null,
+        "selection": "away",
+        "sharp_money_handle_percent": null,
+        "source_class": "uncalibrated_original_forward_model_research_only",
+        "source_timestamp_utc": "2026-12-11T10:35:29.796733+00:00",
+        "verified_champion_001_probability_percent": null
+      },
+      {
+        "american_odds": null,
+        "break_even_probability_percent": null,
+        "decision": "RESEARCH_ONLY_HOLD",
+        "expected_roi_percent": null,
+        "league": "nba",
+        "line": null,
+        "market": "research_win_forecast",
+        "market_price_movement_percentage_points": null,
+        "matchup": "Charlotte Hornets @ Washington Wizards",
+        "model_edge_percentage_points": null,
+        "model_probability_percent": 61.57,
+        "model_probability_provenance": "uncalibrated_forward_research",
+        "no_vig_market_probability_percent": null,
+        "public_ticket_percent": null,
+        "selection": "home",
+        "sharp_money_handle_percent": null,
+        "source_class": "uncalibrated_original_forward_model_research_only",
+        "source_timestamp_utc": "2026-12-11T10:35:29.796733+00:00",
+        "verified_champion_001_probability_percent": null
+      },
+      {
+        "american_odds": null,
+        "break_even_probability_percent": null,
+        "decision": "RESEARCH_ONLY_HOLD",
+        "expected_roi_percent": null,
+        "league": "nba",
+        "line": null,
+        "market": "research_win_forecast",
+        "market_price_movement_percentage_points": null,
+        "matchup": "Charlotte Hornets @ Washington Wizards",
+        "model_edge_percentage_points": null,
+        "model_probability_percent": 38.43,
+        "model_probability_provenance": "uncalibrated_forward_research",
+        "no_vig_market_probability_percent": null,
+        "public_ticket_percent": null,
+        "selection": "away",
+        "sharp_money_handle_percent": null,
+        "source_class": "uncalibrated_original_forward_model_research_only",
+        "source_timestamp_utc": "2026-12-11T10:35:29.796733+00:00",
+        "verified_champion_001_probability_percent": null
+      },
+      {
+        "american_odds": null,
+        "break_even_probability_percent": null,
+        "decision": "RESEARCH_ONLY_HOLD",
+        "expected_roi_percent": null,
+        "league": "nba",
+        "line": null,
+        "market": "research_win_forecast",
+        "market_price_movement_percentage_points": null,
+        "matchup": "Orlando Magic @ Philadelphia 76ers",
+        "model_edge_percentage_points": null,
+        "model_probability_percent": 57.28,
+        "model_probability_provenance": "uncalibrated_forward_research",
+        "no_vig_market_probability_percent": null,
+        "public_ticket_percent": null,
+        "selection": "home",
+        "sharp_money_handle_percent": null,
+        "source_class": "uncalibrated_original_forward_model_research_only",
+        "source_timestamp_utc": "2026-12-11T10:35:29.796733+00:00",
+        "verified_champion_001_probability_percent": null
+      },
+      {
+        "american_odds": null,
+        "break_even_probability_percent": null,
+        "decision": "RESEARCH_ONLY_HOLD",
+        "expected_roi_percent": null,
+        "league": "nba",
+        "line": null,
+        "market": "research_win_forecast",
+        "market_price_movement_percentage_points": null,
+        "matchup": "Orlando Magic @ Philadelphia 76ers",
+        "model_edge_percentage_points": null,
+        "model_probability_percent": 42.72,
+        "model_probability_provenance": "uncalibrated_forward_research",
+        "no_vig_market_probability_percent": null,
+        "public_ticket_percent": null,
+        "selection": "away",
+        "sharp_money_handle_percent": null,
+        "source_class": "uncalibrated_original_forward_model_research_only",
+        "source_timestamp_utc": "2026-12-11T10:35:29.796733+00:00",
+        "verified_champion_001_probability_percent": null
+      },
+      {
+        "american_odds": null,
+        "break_even_probability_percent": null,
+        "decision": "RESEARCH_ONLY_HOLD",
+        "expected_roi_percent": null,
+        "league": "nba",
+        "line": null,
+        "market": "research_win_forecast",
+        "market_price_movement_percentage_points": null,
+        "matchup": "Golden State Warriors @ Cleveland Cavaliers",
+        "model_edge_percentage_points": null,
+        "model_probability_percent": 55.95,
+        "model_probability_provenance": "uncalibrated_forward_research",
+        "no_vig_market_probability_percent": null,
+        "public_ticket_percent": null,
+        "selection": "home",
+        "sharp_money_handle_percent": null,
+        "source_class": "uncalibrated_original_forward_model_research_only",
+        "source_timestamp_utc": "2026-12-11T10:35:29.796733+00:00",
+        "verified_champion_001_probability_percent": null
+      },
+      {
+        "american_odds": null,
+        "break_even_probability_percent": null,
+        "decision": "RESEARCH_ONLY_HOLD",
+        "expected_roi_percent": null,
+        "league": "nba",
+        "line": null,
+        "market": "research_win_forecast",
+        "market_price_movement_percentage_points": null,
+        "matchup": "Golden State Warriors @ Cleveland Cavaliers",
+        "model_edge_percentage_points": null,
+        "model_probability_percent": 44.05,
+        "model_probability_provenance": "uncalibrated_forward_research",
+        "no_vig_market_probability_percent": null,
+        "public_ticket_percent": null,
+        "selection": "away",
+        "sharp_money_handle_percent": null,
+        "source_class": "uncalibrated_original_forward_model_research_only",
+        "source_timestamp_utc": "2026-12-11T10:35:29.796733+00:00",
+        "verified_champion_001_probability_percent": null
+      },
+      {
+        "american_odds": null,
+        "break_even_probability_percent": null,
+        "decision": "RESEARCH_ONLY_HOLD",
+        "expected_roi_percent": null,
+        "league": "nba",
+        "line": null,
+        "market": "research_win_forecast",
+        "market_price_movement_percentage_points": null,
+        "matchup": "New York Knicks @ Miami Heat",
+        "model_edge_percentage_points": null,
+        "model_probability_percent": 68.76,
+        "model_probability_provenance": "uncalibrated_forward_research",
+        "no_vig_market_probability_percent": null,
+        "public_ticket_percent": null,
+        "selection": "home",
+        "sharp_money_handle_percent": null,
+        "source_class": "uncalibrated_original_forward_model_research_only",
+        "source_timestamp_utc": "2026-12-11T10:35:29.796733+00:00",
+        "verified_champion_001_probability_percent": null
+      },
+      {
+        "american_odds": null,
+        "break_even_probability_percent": null,
+        "decision": "RESEARCH_ONLY_HOLD",
+        "expected_roi_percent": null,
+        "league": "nba",
+        "line": null,
+        "market": "research_win_forecast",
+        "market_price_movement_percentage_points": null,
+        "matchup": "New York Knicks @ Miami Heat",
+        "model_edge_percentage_points": null,
+        "model_probability_percent": 31.24,
+        "model_probability_provenance": "uncalibrated_forward_research",
+        "no_vig_market_probability_percent": null,
+        "public_ticket_percent": null,
+        "selection": "away",
+        "sharp_money_handle_percent": null,
+        "source_class": "uncalibrated_original_forward_model_research_only",
+        "source_timestamp_utc": "2026-12-11T10:35:29.796733+00:00",
+        "verified_champion_001_probability_percent": null
+      },
+      {
+        "american_odds": null,
+        "break_even_probability_percent": null,
+        "decision": "RESEARCH_ONLY_HOLD",
+        "expected_roi_percent": null,
+        "league": "nba",
+        "line": null,
+        "market": "research_win_forecast",
+        "market_price_movement_percentage_points": null,
+        "matchup": "Minnesota Timberwolves @ Phoenix Suns",
+        "model_edge_percentage_points": null,
+        "model_probability_percent": 48.43,
+        "model_probability_provenance": "uncalibrated_forward_research",
+        "no_vig_market_probability_percent": null,
+        "public_ticket_percent": null,
+        "selection": "home",
+        "sharp_money_handle_percent": null,
+        "source_class": "uncalibrated_original_forward_model_research_only",
+        "source_timestamp_utc": "2026-12-11T10:35:29.796733+00:00",
+        "verified_champion_001_probability_percent": null
+      },
+      {
+        "american_odds": null,
+        "break_even_probability_percent": null,
+        "decision": "RESEARCH_ONLY_HOLD",
+        "expected_roi_percent": null,
+        "league": "nba",
+        "line": null,
+        "market": "research_win_forecast",
+        "market_price_movement_percentage_points": null,
+        "matchup": "Minnesota Timberwolves @ Phoenix Suns",
+        "model_edge_percentage_points": null,
+        "model_probability_percent": 51.57,
+        "model_probability_provenance": "uncalibrated_forward_research",
+        "no_vig_market_probability_percent": null,
+        "public_ticket_percent": null,
+        "selection": "away",
+        "sharp_money_handle_percent": null,
+        "source_class": "uncalibrated_original_forward_model_research_only",
+        "source_timestamp_utc": "2026-12-11T10:35:29.796733+00:00",
+        "verified_champion_001_probability_percent": null
+      },
+      {
+        "american_odds": null,
+        "break_even_probability_percent": null,
+        "decision": "RESEARCH_ONLY_HOLD",
+        "expected_roi_percent": null,
+        "league": "nba",
+        "line": null,
+        "market": "research_win_forecast",
+        "market_price_movement_percentage_points": null,
+        "matchup": "Denver Nuggets @ Utah Jazz",
+        "model_edge_percentage_points": null,
+        "model_probability_percent": 50.72,
+        "model_probability_provenance": "uncalibrated_forward_research",
+        "no_vig_market_probability_percent": null,
+        "public_ticket_percent": null,
+        "selection": "home",
+        "sharp_money_handle_percent": null,
+        "source_class": "uncalibrated_original_forward_model_research_only",
+        "source_timestamp_utc": "2026-12-11T10:35:29.796733+00:00",
+        "verified_champion_001_probability_percent": null
+      },
+      {
+        "american_odds": null,
+        "break_even_probability_percent": null,
+        "decision": "RESEARCH_ONLY_HOLD",
+        "expected_roi_percent": null,
+        "league": "nba",
+        "line": null,
+        "market": "research_win_forecast",
+        "market_price_movement_percentage_points": null,
+        "matchup": "Denver Nuggets @ Utah Jazz",
+        "model_edge_percentage_points": null,
+        "model_probability_percent": 49.28,
+        "model_probability_provenance": "uncalibrated_forward_research",
+        "no_vig_market_probability_percent": null,
+        "public_ticket_percent": null,
+        "selection": "away",
+        "sharp_money_handle_percent": null,
+        "source_class": "uncalibrated_original_forward_model_research_only",
+        "source_timestamp_utc": "2026-12-11T10:35:29.796733+00:00",
+        "verified_champion_001_probability_percent": null
+      },
+      {
+        "american_odds": null,
+        "break_even_probability_percent": null,
+        "decision": "RESEARCH_ONLY_HOLD",
+        "expected_roi_percent": null,
+        "league": "nba",
+        "line": null,
+        "market": "research_win_forecast",
+        "market_price_movement_percentage_points": null,
+        "matchup": "Atlanta Hawks @ Portland Trail Blazers",
+        "model_edge_percentage_points": null,
+        "model_probability_percent": 56.27,
+        "model_probability_provenance": "uncalibrated_forward_research",
+        "no_vig_market_probability_percent": null,
+        "public_ticket_percent": null,
+        "selection": "home",
+        "sharp_money_handle_percent": null,
+        "source_class": "uncalibrated_original_forward_model_research_only",
+        "source_timestamp_utc": "2026-12-11T10:35:29.796733+00:00",
+        "verified_champion_001_probability_percent": null
+      },
+      {
+        "american_odds": null,
+        "break_even_probability_percent": null,
+        "decision": "RESEARCH_ONLY_HOLD",
+        "expected_roi_percent": null,
+        "league": "nba",
+        "line": null,
+        "market": "research_win_forecast",
+        "market_price_movement_percentage_points": null,
+        "matchup": "Atlanta Hawks @ Portland Trail Blazers",
+        "model_edge_percentage_points": null,
+        "model_probability_percent": 43.73,
+        "model_probability_provenance": "uncalibrated_forward_research",
+        "no_vig_market_probability_percent": null,
+        "public_ticket_percent": null,
+        "selection": "away",
+        "sharp_money_handle_percent": null,
+        "source_class": "uncalibrated_original_forward_model_research_only",
+        "source_timestamp_utc": "2026-12-11T10:35:29.796733+00:00",
+        "verified_champion_001_probability_percent": null
+      }
+    ],
+    "market_side_rows_total": 18,
+    "market_types_supported": [
+      "moneyline",
+      "point_spread",
+      "total_points",
+      "player_prop"
+    ],
+    "native_model_probability_is_not_no_vig_market_probability": true,
+    "nba_player_prop_archived_paired_markets": 0,
+    "nba_player_prop_game_coverage": [],
+    "nba_player_prop_identity_verified": false,
+    "nba_player_prop_preview_stat_families": [],
+    "nba_player_prop_requested_stat_families": [],
+    "notes": [
+      "Model p% means original model forecast only when actually supplied.",
+      "No-vig market p% and break-even p% come from quoted bookmaker prices, not model predictions.",
+      "Model edge (pp) = model p% minus break-even p%. EV ROI% uses decimal payout and model p.",
+      "Line movement in percentage points is not verified sharp money or bettor handle.",
+      "No betting recommendation without exact-market independently calibrated model, fresh authenticated price, player/game identity and pregame receipt.",
+      "N/A denotes unavailable evidence; it never means a zero-probability event or zero edge."
+    ],
+    "probability_coverage": {
+      "break_even_probability_rows_visible": 0,
+      "no_vig_market_probability_rows_visible": 0,
+      "research_model_probability_rows_visible": 18,
+      "verified_champion_001_probability_rows_visible": 0,
+      "verified_native_model_ev_rows_visible": 0,
+      "visible_market_rows": 18
+    },
+    "report_type": "FREDDYS_UNIVERSAL_PROBABILITY_SHARP_EDGE_RESEARCH_VIEW",
+    "sharp_bettor_handle_percentage": null,
+    "sharp_bettor_handle_percentage_verified": false
+  },
+  "requested_days_per_sport": 35,
+  "requested_leagues": [
+    "nba"
+  ],
+  "research_edge_candidates": [],
+  "research_forward_probability_rows": [
+    {
+      "assumed_result_maturity_hours": 48,
+      "away_team": "San Antonio Spurs",
+      "away_team_espn_id": "24",
+      "bet_ready": false,
+      "certified_prediction": false,
+      "champion_001_modified": false,
+      "champion_001_shadow_certified": false,
+      "espn_event_id": "401909456",
+      "estimated_away_win_probability_research_only": 0.476893166,
+      "forecast_reconstructed_after_game": false,
+      "forecast_recorded_utc": "2026-12-11T10:35:29.796733+00:00",
+      "historical_matured_games_available_at_forecast": 219,
+      "home_team": "Boston Celtics",
+      "home_team_espn_id": "2",
+      "league": "nba",
+      "model_probability_home_win_research_only": 0.523106834,
+      "model_probability_independently_calibrated": false,
+      "model_version": "v8-nba-elo-forward-research-v0-fixed-k20-ha60",
+      "nba_rest_and_recent_form_feature_version": "nba-rest-b2b-last5-last10-research-v1",
+      "nba_rest_and_recent_form_features": {
+        "applied_as_probability_weight": false,
+        "away": {
+          "back_to_back_second_night": false,
+          "days_between_game_dates": 3,
+          "last10": {
+            "available_matured_games": 10,
+            "average_point_margin": 9.9,
+            "average_points_allowed": 108.1,
+            "average_points_scored": 118,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_espn_event_ids": [
+              "401910022",
+              "401910027",
+              "401910045",
+              "401909325",
+              "401909333",
+              "401910052",
+              "401910066",
+              "401910088",
+              "401909451",
+              "401937080"
+            ],
+            "win_rate": 0.8
+          },
+          "last5": {
+            "available_matured_games": 5,
+            "average_point_margin": 10,
+            "average_points_allowed": 111.8,
+            "average_points_scored": 121.8,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_espn_event_ids": [
+              "401910052",
+              "401910066",
+              "401910088",
+              "401909451",
+              "401937080"
+            ],
+            "win_rate": 0.8
+          },
+          "opponent_adjusted_last10": {
+            "available_adjusted_games": 9,
+            "average_opponent_adjusted_margin": null,
+            "complete_window": false,
+            "requested_games": 10,
+            "source_events": [
+              {
+                "event_id": "401910027",
+                "opponent_prior_event_ids": [
+                  "401909972",
+                  "401909300",
+                  "401909980",
+                  "401910000",
+                  "401910013"
+                ]
+              },
+              {
+                "event_id": "401910045",
+                "opponent_prior_event_ids": [
+                  "401909303",
+                  "401909993",
+                  "401910018",
+                  "401909313",
+                  "401910028"
+                ]
+              },
+              {
+                "event_id": "401909325",
+                "opponent_prior_event_ids": [
+                  "401909999",
+                  "401910003",
+                  "401910020",
+                  "401910024",
+                  "401910037"
+                ]
+              },
+              {
+                "event_id": "401909333",
+                "opponent_prior_event_ids": [
+                  "401909986",
+                  "401910005",
+                  "401910017",
+                  "401909313",
+                  "401910044"
+                ]
+              },
+              {
+                "event_id": "401910052",
+                "opponent_prior_event_ids": [
+                  "401909994",
+                  "401910015",
+                  "401910028",
+                  "401910035",
+                  "401909315"
+                ]
+              },
+              {
+                "event_id": "401910066",
+                "opponent_prior_event_ids": [
+                  "401910023",
+                  "401910039",
+                  "401909322",
+                  "401909327",
+                  "401910049"
+                ]
+              },
+              {
+                "event_id": "401910088",
+                "opponent_prior_event_ids": [
+                  "401910012",
+                  "401909308",
+                  "401910039",
+                  "401909329",
+                  "401910057"
+                ]
+              },
+              {
+                "event_id": "401909451",
+                "opponent_prior_event_ids": [
+                  "401910033",
+                  "401909316",
+                  "401909332",
+                  "401910065",
+                  "401910079"
+                ]
+              },
+              {
+                "event_id": "401937080",
+                "opponent_prior_event_ids": [
+                  "401909331",
+                  "401910051",
+                  "401910069",
+                  "401910076",
+                  "401909453"
+                ]
+              }
+            ]
+          },
+          "opponent_adjusted_last5": {
+            "available_adjusted_games": 5,
+            "average_opponent_adjusted_margin": 10.32,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_events": [
+              {
+                "event_id": "401910052",
+                "opponent_prior_event_ids": [
+                  "401909994",
+                  "401910015",
+                  "401910028",
+                  "401910035",
+                  "401909315"
+                ]
+              },
+              {
+                "event_id": "401910066",
+                "opponent_prior_event_ids": [
+                  "401910023",
+                  "401910039",
+                  "401909322",
+                  "401909327",
+                  "401910049"
+                ]
+              },
+              {
+                "event_id": "401910088",
+                "opponent_prior_event_ids": [
+                  "401910012",
+                  "401909308",
+                  "401910039",
+                  "401909329",
+                  "401910057"
+                ]
+              },
+              {
+                "event_id": "401909451",
+                "opponent_prior_event_ids": [
+                  "401910033",
+                  "401909316",
+                  "401909332",
+                  "401910065",
+                  "401910079"
+                ]
+              },
+              {
+                "event_id": "401937080",
+                "opponent_prior_event_ids": [
+                  "401909331",
+                  "401910051",
+                  "401910069",
+                  "401910076",
+                  "401909453"
+                ]
+              }
+            ]
+          },
+          "previous_game_date_et": "2026-12-08",
+          "prior_game_event_id_for_rest_only": "401937080",
+          "rest_days": 2
+        },
+        "champion_001_modified": false,
+        "derived_as_of_utc": "2026-12-11T10:35:29.796733+00:00",
+        "feature_version": "nba-rest-b2b-last5-last10-research-v1",
+        "full_5_and_10_game_windows_required_for_complete_form": true,
+        "home": {
+          "back_to_back_second_night": false,
+          "days_between_game_dates": 3,
+          "last10": {
+            "available_matured_games": 10,
+            "average_point_margin": 4.5,
+            "average_points_allowed": 101.9,
+            "average_points_scored": 106.4,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_espn_event_ids": [
+              "401910015",
+              "401910028",
+              "401910035",
+              "401909315",
+              "401909330",
+              "401910052",
+              "401910065",
+              "401910078",
+              "401909452",
+              "401937079"
+            ],
+            "win_rate": 0.5
+          },
+          "last5": {
+            "available_matured_games": 5,
+            "average_point_margin": 7.4,
+            "average_points_allowed": 105.2,
+            "average_points_scored": 112.6,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_espn_event_ids": [
+              "401910052",
+              "401910065",
+              "401910078",
+              "401909452",
+              "401937079"
+            ],
+            "win_rate": 0.8
+          },
+          "opponent_adjusted_last10": {
+            "available_adjusted_games": 10,
+            "average_opponent_adjusted_margin": 4.04,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_events": [
+              {
+                "event_id": "401910015",
+                "opponent_prior_event_ids": [
+                  "401909938",
+                  "401909957",
+                  "401909970",
+                  "401909980",
+                  "401910001"
+                ]
+              },
+              {
+                "event_id": "401910028",
+                "opponent_prior_event_ids": [
+                  "401909951",
+                  "401909964",
+                  "401909303",
+                  "401909993",
+                  "401910018"
+                ]
+              },
+              {
+                "event_id": "401910035",
+                "opponent_prior_event_ids": [
+                  "401909974",
+                  "401909302",
+                  "401910000",
+                  "401910016",
+                  "401910019"
+                ]
+              },
+              {
+                "event_id": "401909315",
+                "opponent_prior_event_ids": [
+                  "401909991",
+                  "401909996",
+                  "401910012",
+                  "401909309",
+                  "401910031"
+                ]
+              },
+              {
+                "event_id": "401909330",
+                "opponent_prior_event_ids": [
+                  "401909299",
+                  "401909992",
+                  "401910014",
+                  "401909305",
+                  "401910029"
+                ]
+              },
+              {
+                "event_id": "401910052",
+                "opponent_prior_event_ids": [
+                  "401910004",
+                  "401910022",
+                  "401910027",
+                  "401910045",
+                  "401909325"
+                ]
+              },
+              {
+                "event_id": "401910065",
+                "opponent_prior_event_ids": [
+                  "401910016",
+                  "401910025",
+                  "401910033",
+                  "401909316",
+                  "401909332"
+                ]
+              },
+              {
+                "event_id": "401910078",
+                "opponent_prior_event_ids": [
+                  "401909305",
+                  "401910036",
+                  "401909318",
+                  "401910047",
+                  "401910061"
+                ]
+              },
+              {
+                "event_id": "401909452",
+                "opponent_prior_event_ids": [
+                  "401909314",
+                  "401909327",
+                  "401910055",
+                  "401910062",
+                  "401910076"
+                ]
+              },
+              {
+                "event_id": "401937079",
+                "opponent_prior_event_ids": [
+                  "401909330",
+                  "401910056",
+                  "401910070",
+                  "401910085",
+                  "401909450"
+                ]
+              }
+            ]
+          },
+          "opponent_adjusted_last5": {
+            "available_adjusted_games": 5,
+            "average_opponent_adjusted_margin": 13.28,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_events": [
+              {
+                "event_id": "401910052",
+                "opponent_prior_event_ids": [
+                  "401910004",
+                  "401910022",
+                  "401910027",
+                  "401910045",
+                  "401909325"
+                ]
+              },
+              {
+                "event_id": "401910065",
+                "opponent_prior_event_ids": [
+                  "401910016",
+                  "401910025",
+                  "401910033",
+                  "401909316",
+                  "401909332"
+                ]
+              },
+              {
+                "event_id": "401910078",
+                "opponent_prior_event_ids": [
+                  "401909305",
+                  "401910036",
+                  "401909318",
+                  "401910047",
+                  "401910061"
+                ]
+              },
+              {
+                "event_id": "401909452",
+                "opponent_prior_event_ids": [
+                  "401909314",
+                  "401909327",
+                  "401910055",
+                  "401910062",
+                  "401910076"
+                ]
+              },
+              {
+                "event_id": "401937079",
+                "opponent_prior_event_ids": [
+                  "401909330",
+                  "401910056",
+                  "401910070",
+                  "401910085",
+                  "401909450"
+                ]
+              }
+            ]
+          },
+          "previous_game_date_et": "2026-12-08",
+          "prior_game_event_id_for_rest_only": "401937079",
+          "rest_days": 2
+        },
+        "last_game_date_uses_observed_prior_event_only": true,
+        "opponent_adjusted_margin_applied_to_spread_probability": false,
+        "opponent_adjusted_margin_is_reconstructed_context_only": true,
+        "opponent_adjusted_margin_version": "nba-opponent-margin-research-v1",
+        "score_maturity_embargo_hours": 48
+      },
+      "nba_rest_and_recent_form_weighted_into_elo_probability": false,
+      "official_result_verified": false,
+      "outcome": null,
+      "outcome_observed_at_utc": null,
+      "qualifies_for_original_champion_shadow_quota": false,
+      "record_type": "v8_genuine_forward_clocktime_NBA_Elo_research_only",
+      "schedule_original_received_at_utc": "2026-12-11T10:35:29.763617+00:00",
+      "schedule_original_sha256_local_receipt": "1d08b596785492e824d45f209cfaa8f77445f7e1c5fb44ff20a9ff8200875e26",
+      "schedule_source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=20261211&limit=500",
+      "source_original_publisher_signed": false,
+      "stake_usd": 0,
+      "start_utc": "2026-12-12T01:00:00+00:00",
+      "verified_positive_ev": false
+    },
+    {
+      "assumed_result_maturity_hours": 48,
+      "away_team": "Milwaukee Bucks",
+      "away_team_espn_id": "15",
+      "bet_ready": false,
+      "certified_prediction": false,
+      "champion_001_modified": false,
+      "champion_001_shadow_certified": false,
+      "espn_event_id": "401910090",
+      "estimated_away_win_probability_research_only": 0.297323757,
+      "forecast_reconstructed_after_game": false,
+      "forecast_recorded_utc": "2026-12-11T10:35:29.796733+00:00",
+      "historical_matured_games_available_at_forecast": 219,
+      "home_team": "Memphis Grizzlies",
+      "home_team_espn_id": "29",
+      "league": "nba",
+      "model_probability_home_win_research_only": 0.702676243,
+      "model_probability_independently_calibrated": false,
+      "model_version": "v8-nba-elo-forward-research-v0-fixed-k20-ha60",
+      "nba_rest_and_recent_form_feature_version": "nba-rest-b2b-last5-last10-research-v1",
+      "nba_rest_and_recent_form_features": {
+        "applied_as_probability_weight": false,
+        "away": {
+          "back_to_back_second_night": false,
+          "days_between_game_dates": 2,
+          "last10": {
+            "available_matured_games": 10,
+            "average_point_margin": -3.8,
+            "average_points_allowed": 119.6,
+            "average_points_scored": 115.8,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_espn_event_ids": [
+              "401910009",
+              "401910020",
+              "401910023",
+              "401910039",
+              "401909322",
+              "401909327",
+              "401910049",
+              "401910066",
+              "401910080",
+              "401937097"
+            ],
+            "win_rate": 0.4
+          },
+          "last5": {
+            "available_matured_games": 5,
+            "average_point_margin": -3.2,
+            "average_points_allowed": 117.6,
+            "average_points_scored": 114.4,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_espn_event_ids": [
+              "401909327",
+              "401910049",
+              "401910066",
+              "401910080",
+              "401937097"
+            ],
+            "win_rate": 0.6
+          },
+          "opponent_adjusted_last10": {
+            "available_adjusted_games": 9,
+            "average_opponent_adjusted_margin": null,
+            "complete_window": false,
+            "requested_games": 10,
+            "source_events": [
+              {
+                "event_id": "401910020",
+                "opponent_prior_event_ids": [
+                  "401909965",
+                  "401909975",
+                  "401909303",
+                  "401909999",
+                  "401910003"
+                ]
+              },
+              {
+                "event_id": "401910023",
+                "opponent_prior_event_ids": [
+                  "401909961",
+                  "401909976",
+                  "401909985",
+                  "401909997",
+                  "401910010"
+                ]
+              },
+              {
+                "event_id": "401910039",
+                "opponent_prior_event_ids": [
+                  "401909976",
+                  "401909990",
+                  "401910002",
+                  "401910012",
+                  "401909308"
+                ]
+              },
+              {
+                "event_id": "401909322",
+                "opponent_prior_event_ids": [
+                  "401909983",
+                  "401909997",
+                  "401910011",
+                  "401909306",
+                  "401910040"
+                ]
+              },
+              {
+                "event_id": "401909327",
+                "opponent_prior_event_ids": [
+                  "401910004",
+                  "401910013",
+                  "401909308",
+                  "401910029",
+                  "401909314"
+                ]
+              },
+              {
+                "event_id": "401910049",
+                "opponent_prior_event_ids": [
+                  "401910014",
+                  "401909310",
+                  "401910030",
+                  "401910038",
+                  "401909320"
+                ]
+              },
+              {
+                "event_id": "401910066",
+                "opponent_prior_event_ids": [
+                  "401910022",
+                  "401910027",
+                  "401910045",
+                  "401909325",
+                  "401909333"
+                ]
+              },
+              {
+                "event_id": "401910080",
+                "opponent_prior_event_ids": [
+                  "401910024",
+                  "401910034",
+                  "401909319",
+                  "401909326",
+                  "401910056"
+                ]
+              },
+              {
+                "event_id": "401937097",
+                "opponent_prior_event_ids": [
+                  "401910044",
+                  "401909334",
+                  "401910053",
+                  "401910075",
+                  "401910089"
+                ]
+              }
+            ]
+          },
+          "opponent_adjusted_last5": {
+            "available_adjusted_games": 5,
+            "average_opponent_adjusted_margin": -1.92,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_events": [
+              {
+                "event_id": "401909327",
+                "opponent_prior_event_ids": [
+                  "401910004",
+                  "401910013",
+                  "401909308",
+                  "401910029",
+                  "401909314"
+                ]
+              },
+              {
+                "event_id": "401910049",
+                "opponent_prior_event_ids": [
+                  "401910014",
+                  "401909310",
+                  "401910030",
+                  "401910038",
+                  "401909320"
+                ]
+              },
+              {
+                "event_id": "401910066",
+                "opponent_prior_event_ids": [
+                  "401910022",
+                  "401910027",
+                  "401910045",
+                  "401909325",
+                  "401909333"
+                ]
+              },
+              {
+                "event_id": "401910080",
+                "opponent_prior_event_ids": [
+                  "401910024",
+                  "401910034",
+                  "401909319",
+                  "401909326",
+                  "401910056"
+                ]
+              },
+              {
+                "event_id": "401937097",
+                "opponent_prior_event_ids": [
+                  "401910044",
+                  "401909334",
+                  "401910053",
+                  "401910075",
+                  "401910089"
+                ]
+              }
+            ]
+          },
+          "previous_game_date_et": "2026-12-10",
+          "prior_game_event_id_for_rest_only": "401937112",
+          "rest_days": 1
+        },
+        "champion_001_modified": false,
+        "derived_as_of_utc": "2026-12-11T10:35:29.796733+00:00",
+        "feature_version": "nba-rest-b2b-last5-last10-research-v1",
+        "full_5_and_10_game_windows_required_for_complete_form": true,
+        "home": {
+          "back_to_back_second_night": false,
+          "days_between_game_dates": 4,
+          "last10": {
+            "available_matured_games": 10,
+            "average_point_margin": 2.2,
+            "average_points_allowed": 101.9,
+            "average_points_scored": 104.1,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_espn_event_ids": [
+              "401910019",
+              "401910026",
+              "401910036",
+              "401909321",
+              "401909331",
+              "401910051",
+              "401910069",
+              "401910076",
+              "401909453",
+              "401937080"
+            ],
+            "win_rate": 0.5
+          },
+          "last5": {
+            "available_matured_games": 5,
+            "average_point_margin": -5.2,
+            "average_points_allowed": 100,
+            "average_points_scored": 94.8,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_espn_event_ids": [
+              "401910051",
+              "401910069",
+              "401910076",
+              "401909453",
+              "401937080"
+            ],
+            "win_rate": 0.2
+          },
+          "opponent_adjusted_last10": {
+            "available_adjusted_games": 10,
+            "average_opponent_adjusted_margin": 4.18,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_events": [
+              {
+                "event_id": "401910019",
+                "opponent_prior_event_ids": [
+                  "401909942",
+                  "401909959",
+                  "401909974",
+                  "401909302",
+                  "401910000"
+                ]
+              },
+              {
+                "event_id": "401910026",
+                "opponent_prior_event_ids": [
+                  "401909978",
+                  "401909984",
+                  "401909999",
+                  "401910003",
+                  "401910021"
+                ]
+              },
+              {
+                "event_id": "401910036",
+                "opponent_prior_event_ids": [
+                  "401909953",
+                  "401909979",
+                  "401909987",
+                  "401910005",
+                  "401909305"
+                ]
+              },
+              {
+                "event_id": "401909321",
+                "opponent_prior_event_ids": [
+                  "401909304",
+                  "401909987",
+                  "401910006",
+                  "401910022",
+                  "401910025"
+                ]
+              },
+              {
+                "event_id": "401909331",
+                "opponent_prior_event_ids": [
+                  "401910003",
+                  "401910021",
+                  "401910026",
+                  "401910040",
+                  "401909320"
+                ]
+              },
+              {
+                "event_id": "401910051",
+                "opponent_prior_event_ids": [
+                  "401909986",
+                  "401910005",
+                  "401910017",
+                  "401909313",
+                  "401910044"
+                ]
+              },
+              {
+                "event_id": "401910069",
+                "opponent_prior_event_ids": [
+                  "401910023",
+                  "401910037",
+                  "401909317",
+                  "401909328",
+                  "401910050"
+                ]
+              },
+              {
+                "event_id": "401910076",
+                "opponent_prior_event_ids": [
+                  "401910029",
+                  "401909314",
+                  "401909327",
+                  "401910055",
+                  "401910062"
+                ]
+              },
+              {
+                "event_id": "401909453",
+                "opponent_prior_event_ids": [
+                  "401909325",
+                  "401909336",
+                  "401910058",
+                  "401910074",
+                  "401910089"
+                ]
+              },
+              {
+                "event_id": "401937080",
+                "opponent_prior_event_ids": [
+                  "401909333",
+                  "401910052",
+                  "401910066",
+                  "401910088",
+                  "401909451"
+                ]
+              }
+            ]
+          },
+          "opponent_adjusted_last5": {
+            "available_adjusted_games": 5,
+            "average_opponent_adjusted_margin": -1.6,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_events": [
+              {
+                "event_id": "401910051",
+                "opponent_prior_event_ids": [
+                  "401909986",
+                  "401910005",
+                  "401910017",
+                  "401909313",
+                  "401910044"
+                ]
+              },
+              {
+                "event_id": "401910069",
+                "opponent_prior_event_ids": [
+                  "401910023",
+                  "401910037",
+                  "401909317",
+                  "401909328",
+                  "401910050"
+                ]
+              },
+              {
+                "event_id": "401910076",
+                "opponent_prior_event_ids": [
+                  "401910029",
+                  "401909314",
+                  "401909327",
+                  "401910055",
+                  "401910062"
+                ]
+              },
+              {
+                "event_id": "401909453",
+                "opponent_prior_event_ids": [
+                  "401909325",
+                  "401909336",
+                  "401910058",
+                  "401910074",
+                  "401910089"
+                ]
+              },
+              {
+                "event_id": "401937080",
+                "opponent_prior_event_ids": [
+                  "401909333",
+                  "401910052",
+                  "401910066",
+                  "401910088",
+                  "401909451"
+                ]
+              }
+            ]
+          },
+          "previous_game_date_et": "2026-12-08",
+          "prior_game_event_id_for_rest_only": "401937080",
+          "rest_days": 3
+        },
+        "last_game_date_uses_observed_prior_event_only": true,
+        "opponent_adjusted_margin_applied_to_spread_probability": false,
+        "opponent_adjusted_margin_is_reconstructed_context_only": true,
+        "opponent_adjusted_margin_version": "nba-opponent-margin-research-v1",
+        "score_maturity_embargo_hours": 48
+      },
+      "nba_rest_and_recent_form_weighted_into_elo_probability": false,
+      "official_result_verified": false,
+      "outcome": null,
+      "outcome_observed_at_utc": null,
+      "qualifies_for_original_champion_shadow_quota": false,
+      "record_type": "v8_genuine_forward_clocktime_NBA_Elo_research_only",
+      "schedule_original_received_at_utc": "2026-12-11T10:35:29.795378+00:00",
+      "schedule_original_sha256_local_receipt": "29b68fb19ed1b32dd8656144c833694812a7bfea92212a445784cf4a23f909a2",
+      "schedule_source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=20261212&limit=500",
+      "source_original_publisher_signed": false,
+      "stake_usd": 0,
+      "start_utc": "2026-12-12T22:00:00+00:00",
+      "verified_positive_ev": false
+    },
+    {
+      "assumed_result_maturity_hours": 48,
+      "away_team": "Charlotte Hornets",
+      "away_team_espn_id": "30",
+      "bet_ready": false,
+      "certified_prediction": false,
+      "champion_001_modified": false,
+      "champion_001_shadow_certified": false,
+      "espn_event_id": "401910091",
+      "estimated_away_win_probability_research_only": 0.384303799,
+      "forecast_reconstructed_after_game": false,
+      "forecast_recorded_utc": "2026-12-11T10:35:29.796733+00:00",
+      "historical_matured_games_available_at_forecast": 219,
+      "home_team": "Washington Wizards",
+      "home_team_espn_id": "27",
+      "league": "nba",
+      "model_probability_home_win_research_only": 0.615696201,
+      "model_probability_independently_calibrated": false,
+      "model_version": "v8-nba-elo-forward-research-v0-fixed-k20-ha60",
+      "nba_rest_and_recent_form_feature_version": "nba-rest-b2b-last5-last10-research-v1",
+      "nba_rest_and_recent_form_features": {
+        "applied_as_probability_weight": false,
+        "away": {
+          "back_to_back_second_night": false,
+          "days_between_game_dates": 2,
+          "last10": {
+            "available_matured_games": 10,
+            "average_point_margin": -4.1,
+            "average_points_allowed": 111,
+            "average_points_scored": 106.9,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_espn_event_ids": [
+              "401909979",
+              "401909987",
+              "401910005",
+              "401909305",
+              "401910036",
+              "401909318",
+              "401910047",
+              "401910061",
+              "401910078",
+              "401937104"
+            ],
+            "win_rate": 0.1
+          },
+          "last5": {
+            "available_matured_games": 5,
+            "average_point_margin": -0.8,
+            "average_points_allowed": 110,
+            "average_points_scored": 109.2,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_espn_event_ids": [
+              "401909318",
+              "401910047",
+              "401910061",
+              "401910078",
+              "401937104"
+            ],
+            "win_rate": 0.2
+          },
+          "opponent_adjusted_last10": {
+            "available_adjusted_games": 8,
+            "average_opponent_adjusted_margin": null,
+            "complete_window": false,
+            "requested_games": 10,
+            "source_events": [
+              {
+                "event_id": "401910005",
+                "opponent_prior_event_ids": [
+                  "401909294",
+                  "401909946",
+                  "401909952",
+                  "401909971",
+                  "401909986"
+                ]
+              },
+              {
+                "event_id": "401909305",
+                "opponent_prior_event_ids": [
+                  "401909287",
+                  "401909939",
+                  "401909952",
+                  "401909299",
+                  "401909992"
+                ]
+              },
+              {
+                "event_id": "401910036",
+                "opponent_prior_event_ids": [
+                  "401909300",
+                  "401909983",
+                  "401909996",
+                  "401910007",
+                  "401910019"
+                ]
+              },
+              {
+                "event_id": "401909318",
+                "opponent_prior_event_ids": [
+                  "401909984",
+                  "401909995",
+                  "401910011",
+                  "401909309",
+                  "401910032"
+                ]
+              },
+              {
+                "event_id": "401910047",
+                "opponent_prior_event_ids": [
+                  "401909997",
+                  "401910011",
+                  "401909306",
+                  "401910040",
+                  "401909322"
+                ]
+              },
+              {
+                "event_id": "401910061",
+                "opponent_prior_event_ids": [
+                  "401910012",
+                  "401909309",
+                  "401910031",
+                  "401909315",
+                  "401910046"
+                ]
+              },
+              {
+                "event_id": "401910078",
+                "opponent_prior_event_ids": [
+                  "401910028",
+                  "401910035",
+                  "401909315",
+                  "401909330",
+                  "401910052"
+                ]
+              },
+              {
+                "event_id": "401937104",
+                "opponent_prior_event_ids": [
+                  "401910039",
+                  "401909329",
+                  "401910057",
+                  "401910072",
+                  "401910088"
+                ]
+              }
+            ]
+          },
+          "opponent_adjusted_last5": {
+            "available_adjusted_games": 5,
+            "average_opponent_adjusted_margin": -2.72,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_events": [
+              {
+                "event_id": "401909318",
+                "opponent_prior_event_ids": [
+                  "401909984",
+                  "401909995",
+                  "401910011",
+                  "401909309",
+                  "401910032"
+                ]
+              },
+              {
+                "event_id": "401910047",
+                "opponent_prior_event_ids": [
+                  "401909997",
+                  "401910011",
+                  "401909306",
+                  "401910040",
+                  "401909322"
+                ]
+              },
+              {
+                "event_id": "401910061",
+                "opponent_prior_event_ids": [
+                  "401910012",
+                  "401909309",
+                  "401910031",
+                  "401909315",
+                  "401910046"
+                ]
+              },
+              {
+                "event_id": "401910078",
+                "opponent_prior_event_ids": [
+                  "401910028",
+                  "401910035",
+                  "401909315",
+                  "401909330",
+                  "401910052"
+                ]
+              },
+              {
+                "event_id": "401937104",
+                "opponent_prior_event_ids": [
+                  "401910039",
+                  "401909329",
+                  "401910057",
+                  "401910072",
+                  "401910088"
+                ]
+              }
+            ]
+          },
+          "previous_game_date_et": "2026-12-10",
+          "prior_game_event_id_for_rest_only": "401937107",
+          "rest_days": 1
+        },
+        "champion_001_modified": false,
+        "derived_as_of_utc": "2026-12-11T10:35:29.796733+00:00",
+        "feature_version": "nba-rest-b2b-last5-last10-research-v1",
+        "full_5_and_10_game_windows_required_for_complete_form": true,
+        "home": {
+          "back_to_back_second_night": false,
+          "days_between_game_dates": 2,
+          "last10": {
+            "available_matured_games": 10,
+            "average_point_margin": -6.9,
+            "average_points_allowed": 117.1,
+            "average_points_scored": 110.2,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_espn_event_ids": [
+              "401909991",
+              "401909996",
+              "401910012",
+              "401909309",
+              "401910031",
+              "401909315",
+              "401910046",
+              "401910061",
+              "401910086",
+              "401937099"
+            ],
+            "win_rate": 0.4
+          },
+          "last5": {
+            "available_matured_games": 5,
+            "average_point_margin": -10.6,
+            "average_points_allowed": 119.8,
+            "average_points_scored": 109.2,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_espn_event_ids": [
+              "401909315",
+              "401910046",
+              "401910061",
+              "401910086",
+              "401937099"
+            ],
+            "win_rate": 0.2
+          },
+          "opponent_adjusted_last10": {
+            "available_adjusted_games": 8,
+            "average_opponent_adjusted_margin": null,
+            "complete_window": false,
+            "requested_games": 10,
+            "source_events": [
+              {
+                "event_id": "401910012",
+                "opponent_prior_event_ids": [
+                  "401909292",
+                  "401909955",
+                  "401909968",
+                  "401909976",
+                  "401909990"
+                ]
+              },
+              {
+                "event_id": "401909309",
+                "opponent_prior_event_ids": [
+                  "401909969",
+                  "401909299",
+                  "401909984",
+                  "401909995",
+                  "401910011"
+                ]
+              },
+              {
+                "event_id": "401910031",
+                "opponent_prior_event_ids": [
+                  "401909964",
+                  "401909973",
+                  "401909297",
+                  "401909994",
+                  "401910010"
+                ]
+              },
+              {
+                "event_id": "401909315",
+                "opponent_prior_event_ids": [
+                  "401909968",
+                  "401909989",
+                  "401909994",
+                  "401910015",
+                  "401910028"
+                ]
+              },
+              {
+                "event_id": "401910046",
+                "opponent_prior_event_ids": [
+                  "401909994",
+                  "401910010",
+                  "401909306",
+                  "401910031",
+                  "401909314"
+                ]
+              },
+              {
+                "event_id": "401910061",
+                "opponent_prior_event_ids": [
+                  "401910005",
+                  "401909305",
+                  "401910036",
+                  "401909318",
+                  "401910047"
+                ]
+              },
+              {
+                "event_id": "401910086",
+                "opponent_prior_event_ids": [
+                  "401910030",
+                  "401909317",
+                  "401909326",
+                  "401910054",
+                  "401910070"
+                ]
+              },
+              {
+                "event_id": "401937099",
+                "opponent_prior_event_ids": [
+                  "401909319",
+                  "401909326",
+                  "401910056",
+                  "401910071",
+                  "401910080"
+                ]
+              }
+            ]
+          },
+          "opponent_adjusted_last5": {
+            "available_adjusted_games": 5,
+            "average_opponent_adjusted_margin": -12.24,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_events": [
+              {
+                "event_id": "401909315",
+                "opponent_prior_event_ids": [
+                  "401909968",
+                  "401909989",
+                  "401909994",
+                  "401910015",
+                  "401910028"
+                ]
+              },
+              {
+                "event_id": "401910046",
+                "opponent_prior_event_ids": [
+                  "401909994",
+                  "401910010",
+                  "401909306",
+                  "401910031",
+                  "401909314"
+                ]
+              },
+              {
+                "event_id": "401910061",
+                "opponent_prior_event_ids": [
+                  "401910005",
+                  "401909305",
+                  "401910036",
+                  "401909318",
+                  "401910047"
+                ]
+              },
+              {
+                "event_id": "401910086",
+                "opponent_prior_event_ids": [
+                  "401910030",
+                  "401909317",
+                  "401909326",
+                  "401910054",
+                  "401910070"
+                ]
+              },
+              {
+                "event_id": "401937099",
+                "opponent_prior_event_ids": [
+                  "401909319",
+                  "401909326",
+                  "401910056",
+                  "401910071",
+                  "401910080"
+                ]
+              }
+            ]
+          },
+          "previous_game_date_et": "2026-12-10",
+          "prior_game_event_id_for_rest_only": "401937109",
+          "rest_days": 1
+        },
+        "last_game_date_uses_observed_prior_event_only": true,
+        "opponent_adjusted_margin_applied_to_spread_probability": false,
+        "opponent_adjusted_margin_is_reconstructed_context_only": true,
+        "opponent_adjusted_margin_version": "nba-opponent-margin-research-v1",
+        "score_maturity_embargo_hours": 48
+      },
+      "nba_rest_and_recent_form_weighted_into_elo_probability": false,
+      "official_result_verified": false,
+      "outcome": null,
+      "outcome_observed_at_utc": null,
+      "qualifies_for_original_champion_shadow_quota": false,
+      "record_type": "v8_genuine_forward_clocktime_NBA_Elo_research_only",
+      "schedule_original_received_at_utc": "2026-12-11T10:35:29.795378+00:00",
+      "schedule_original_sha256_local_receipt": "29b68fb19ed1b32dd8656144c833694812a7bfea92212a445784cf4a23f909a2",
+      "schedule_source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=20261212&limit=500",
+      "source_original_publisher_signed": false,
+      "stake_usd": 0,
+      "start_utc": "2026-12-13T00:00:00+00:00",
+      "verified_positive_ev": false
+    },
+    {
+      "assumed_result_maturity_hours": 48,
+      "away_team": "Orlando Magic",
+      "away_team_espn_id": "19",
+      "bet_ready": false,
+      "certified_prediction": false,
+      "champion_001_modified": false,
+      "champion_001_shadow_certified": false,
+      "espn_event_id": "401910092",
+      "estimated_away_win_probability_research_only": 0.427188447,
+      "forecast_reconstructed_after_game": false,
+      "forecast_recorded_utc": "2026-12-11T10:35:29.796733+00:00",
+      "historical_matured_games_available_at_forecast": 219,
+      "home_team": "Philadelphia 76ers",
+      "home_team_espn_id": "20",
+      "league": "nba",
+      "model_probability_home_win_research_only": 0.572811553,
+      "model_probability_independently_calibrated": false,
+      "model_version": "v8-nba-elo-forward-research-v0-fixed-k20-ha60",
+      "nba_rest_and_recent_form_feature_version": "nba-rest-b2b-last5-last10-research-v1",
+      "nba_rest_and_recent_form_features": {
+        "applied_as_probability_weight": false,
+        "away": {
+          "back_to_back_second_night": false,
+          "days_between_game_dates": 2,
+          "last10": {
+            "available_matured_games": 10,
+            "average_point_margin": 3,
+            "average_points_allowed": 104.9,
+            "average_points_scored": 107.9,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_espn_event_ids": [
+              "401909297",
+              "401909994",
+              "401910010",
+              "401909306",
+              "401910031",
+              "401909314",
+              "401910046",
+              "401910055",
+              "401910079",
+              "401937098"
+            ],
+            "win_rate": 0.7
+          },
+          "last5": {
+            "available_matured_games": 5,
+            "average_point_margin": 7,
+            "average_points_allowed": 99.4,
+            "average_points_scored": 106.4,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_espn_event_ids": [
+              "401909314",
+              "401910046",
+              "401910055",
+              "401910079",
+              "401937098"
+            ],
+            "win_rate": 0.8
+          },
+          "opponent_adjusted_last10": {
+            "available_adjusted_games": 8,
+            "average_opponent_adjusted_margin": null,
+            "complete_window": false,
+            "requested_games": 10,
+            "source_events": [
+              {
+                "event_id": "401910010",
+                "opponent_prior_event_ids": [
+                  "401909289",
+                  "401909945",
+                  "401909961",
+                  "401909976",
+                  "401909985"
+                ]
+              },
+              {
+                "event_id": "401909306",
+                "opponent_prior_event_ids": [
+                  "401909948",
+                  "401909972",
+                  "401909983",
+                  "401909997",
+                  "401910011"
+                ]
+              },
+              {
+                "event_id": "401910031",
+                "opponent_prior_event_ids": [
+                  "401909966",
+                  "401909977",
+                  "401909991",
+                  "401909996",
+                  "401910012"
+                ]
+              },
+              {
+                "event_id": "401909314",
+                "opponent_prior_event_ids": [
+                  "401909982",
+                  "401910004",
+                  "401910013",
+                  "401909308",
+                  "401910029"
+                ]
+              },
+              {
+                "event_id": "401910046",
+                "opponent_prior_event_ids": [
+                  "401909996",
+                  "401910012",
+                  "401909309",
+                  "401910031",
+                  "401909315"
+                ]
+              },
+              {
+                "event_id": "401910055",
+                "opponent_prior_event_ids": [
+                  "401910004",
+                  "401910013",
+                  "401909308",
+                  "401910029",
+                  "401909314"
+                ]
+              },
+              {
+                "event_id": "401910079",
+                "opponent_prior_event_ids": [
+                  "401910025",
+                  "401910033",
+                  "401909316",
+                  "401909332",
+                  "401910065"
+                ]
+              },
+              {
+                "event_id": "401937098",
+                "opponent_prior_event_ids": [
+                  "401910041",
+                  "401909319",
+                  "401910054",
+                  "401910068",
+                  "401910087"
+                ]
+              }
+            ]
+          },
+          "opponent_adjusted_last5": {
+            "available_adjusted_games": 5,
+            "average_opponent_adjusted_margin": 6.48,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_events": [
+              {
+                "event_id": "401909314",
+                "opponent_prior_event_ids": [
+                  "401909982",
+                  "401910004",
+                  "401910013",
+                  "401909308",
+                  "401910029"
+                ]
+              },
+              {
+                "event_id": "401910046",
+                "opponent_prior_event_ids": [
+                  "401909996",
+                  "401910012",
+                  "401909309",
+                  "401910031",
+                  "401909315"
+                ]
+              },
+              {
+                "event_id": "401910055",
+                "opponent_prior_event_ids": [
+                  "401910004",
+                  "401910013",
+                  "401909308",
+                  "401910029",
+                  "401909314"
+                ]
+              },
+              {
+                "event_id": "401910079",
+                "opponent_prior_event_ids": [
+                  "401910025",
+                  "401910033",
+                  "401909316",
+                  "401909332",
+                  "401910065"
+                ]
+              },
+              {
+                "event_id": "401937098",
+                "opponent_prior_event_ids": [
+                  "401910041",
+                  "401909319",
+                  "401910054",
+                  "401910068",
+                  "401910087"
+                ]
+              }
+            ]
+          },
+          "previous_game_date_et": "2026-12-10",
+          "prior_game_event_id_for_rest_only": "401937108",
+          "rest_days": 1
+        },
+        "champion_001_modified": false,
+        "derived_as_of_utc": "2026-12-11T10:35:29.796733+00:00",
+        "feature_version": "nba-rest-b2b-last5-last10-research-v1",
+        "full_5_and_10_game_windows_required_for_complete_form": true,
+        "home": {
+          "back_to_back_second_night": false,
+          "days_between_game_dates": 2,
+          "last10": {
+            "available_matured_games": 10,
+            "average_point_margin": 0.9,
+            "average_points_allowed": 112.5,
+            "average_points_scored": 113.4,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_espn_event_ids": [
+              "401909997",
+              "401910010",
+              "401910023",
+              "401910037",
+              "401909317",
+              "401909328",
+              "401910050",
+              "401910069",
+              "401910077",
+              "401909450"
+            ],
+            "win_rate": 0.7
+          },
+          "last5": {
+            "available_matured_games": 5,
+            "average_point_margin": -0.2,
+            "average_points_allowed": 105,
+            "average_points_scored": 104.8,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_espn_event_ids": [
+              "401909328",
+              "401910050",
+              "401910069",
+              "401910077",
+              "401909450"
+            ],
+            "win_rate": 0.6
+          },
+          "opponent_adjusted_last10": {
+            "available_adjusted_games": 9,
+            "average_opponent_adjusted_margin": null,
+            "complete_window": false,
+            "requested_games": 10,
+            "source_events": [
+              {
+                "event_id": "401910010",
+                "opponent_prior_event_ids": [
+                  "401909942",
+                  "401909964",
+                  "401909973",
+                  "401909297",
+                  "401909994"
+                ]
+              },
+              {
+                "event_id": "401910023",
+                "opponent_prior_event_ids": [
+                  "401909960",
+                  "401909971",
+                  "401909297",
+                  "401909992",
+                  "401910009"
+                ]
+              },
+              {
+                "event_id": "401910037",
+                "opponent_prior_event_ids": [
+                  "401909975",
+                  "401909303",
+                  "401909999",
+                  "401910003",
+                  "401910020"
+                ]
+              },
+              {
+                "event_id": "401909317",
+                "opponent_prior_event_ids": [
+                  "401909298",
+                  "401909982",
+                  "401909998",
+                  "401910009",
+                  "401910030"
+                ]
+              },
+              {
+                "event_id": "401909328",
+                "opponent_prior_event_ids": [
+                  "401909985",
+                  "401910008",
+                  "401909307",
+                  "401910034",
+                  "401910038"
+                ]
+              },
+              {
+                "event_id": "401910050",
+                "opponent_prior_event_ids": [
+                  "401909998",
+                  "401910008",
+                  "401909312",
+                  "401910043",
+                  "401909323"
+                ]
+              },
+              {
+                "event_id": "401910069",
+                "opponent_prior_event_ids": [
+                  "401910026",
+                  "401910036",
+                  "401909321",
+                  "401909331",
+                  "401910051"
+                ]
+              },
+              {
+                "event_id": "401910077",
+                "opponent_prior_event_ids": [
+                  "401910032",
+                  "401909316",
+                  "401909334",
+                  "401910057",
+                  "401910062"
+                ]
+              },
+              {
+                "event_id": "401909450",
+                "opponent_prior_event_ids": [
+                  "401909305",
+                  "401910029",
+                  "401909330",
+                  "401910056",
+                  "401910070"
+                ]
+              }
+            ]
+          },
+          "opponent_adjusted_last5": {
+            "available_adjusted_games": 5,
+            "average_opponent_adjusted_margin": 0.16,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_events": [
+              {
+                "event_id": "401909328",
+                "opponent_prior_event_ids": [
+                  "401909985",
+                  "401910008",
+                  "401909307",
+                  "401910034",
+                  "401910038"
+                ]
+              },
+              {
+                "event_id": "401910050",
+                "opponent_prior_event_ids": [
+                  "401909998",
+                  "401910008",
+                  "401909312",
+                  "401910043",
+                  "401909323"
+                ]
+              },
+              {
+                "event_id": "401910069",
+                "opponent_prior_event_ids": [
+                  "401910026",
+                  "401910036",
+                  "401909321",
+                  "401909331",
+                  "401910051"
+                ]
+              },
+              {
+                "event_id": "401910077",
+                "opponent_prior_event_ids": [
+                  "401910032",
+                  "401909316",
+                  "401909334",
+                  "401910057",
+                  "401910062"
+                ]
+              },
+              {
+                "event_id": "401909450",
+                "opponent_prior_event_ids": [
+                  "401909305",
+                  "401910029",
+                  "401909330",
+                  "401910056",
+                  "401910070"
+                ]
+              }
+            ]
+          },
+          "previous_game_date_et": "2026-12-10",
+          "prior_game_event_id_for_rest_only": "401938680",
+          "rest_days": 1
+        },
+        "last_game_date_uses_observed_prior_event_only": true,
+        "opponent_adjusted_margin_applied_to_spread_probability": false,
+        "opponent_adjusted_margin_is_reconstructed_context_only": true,
+        "opponent_adjusted_margin_version": "nba-opponent-margin-research-v1",
+        "score_maturity_embargo_hours": 48
+      },
+      "nba_rest_and_recent_form_weighted_into_elo_probability": false,
+      "official_result_verified": false,
+      "outcome": null,
+      "outcome_observed_at_utc": null,
+      "qualifies_for_original_champion_shadow_quota": false,
+      "record_type": "v8_genuine_forward_clocktime_NBA_Elo_research_only",
+      "schedule_original_received_at_utc": "2026-12-11T10:35:29.795378+00:00",
+      "schedule_original_sha256_local_receipt": "29b68fb19ed1b32dd8656144c833694812a7bfea92212a445784cf4a23f909a2",
+      "schedule_source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=20261212&limit=500",
+      "source_original_publisher_signed": false,
+      "stake_usd": 0,
+      "start_utc": "2026-12-13T00:30:00+00:00",
+      "verified_positive_ev": false
+    },
+    {
+      "assumed_result_maturity_hours": 48,
+      "away_team": "Golden State Warriors",
+      "away_team_espn_id": "9",
+      "bet_ready": false,
+      "certified_prediction": false,
+      "champion_001_modified": false,
+      "champion_001_shadow_certified": false,
+      "espn_event_id": "401910093",
+      "estimated_away_win_probability_research_only": 0.440453307,
+      "forecast_reconstructed_after_game": false,
+      "forecast_recorded_utc": "2026-12-11T10:35:29.796733+00:00",
+      "historical_matured_games_available_at_forecast": 219,
+      "home_team": "Cleveland Cavaliers",
+      "home_team_espn_id": "5",
+      "league": "nba",
+      "model_probability_home_win_research_only": 0.559546693,
+      "model_probability_independently_calibrated": false,
+      "model_version": "v8-nba-elo-forward-research-v0-fixed-k20-ha60",
+      "nba_rest_and_recent_form_feature_version": "nba-rest-b2b-last5-last10-research-v1",
+      "nba_rest_and_recent_form_features": {
+        "applied_as_probability_weight": false,
+        "away": {
+          "back_to_back_second_night": false,
+          "days_between_game_dates": 2,
+          "last10": {
+            "available_matured_games": 10,
+            "average_point_margin": -11.2,
+            "average_points_allowed": 112.9,
+            "average_points_scored": 101.7,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_espn_event_ids": [
+              "401909302",
+              "401910000",
+              "401910016",
+              "401910019",
+              "401910035",
+              "401909324",
+              "401909336",
+              "401910059",
+              "401910075",
+              "401937106"
+            ],
+            "win_rate": 0.4
+          },
+          "last5": {
+            "available_matured_games": 5,
+            "average_point_margin": -0.8,
+            "average_points_allowed": 112.4,
+            "average_points_scored": 111.6,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_espn_event_ids": [
+              "401909324",
+              "401909336",
+              "401910059",
+              "401910075",
+              "401937106"
+            ],
+            "win_rate": 0.6
+          },
+          "opponent_adjusted_last10": {
+            "available_adjusted_games": 9,
+            "average_opponent_adjusted_margin": null,
+            "complete_window": false,
+            "requested_games": 10,
+            "source_events": [
+              {
+                "event_id": "401910000",
+                "opponent_prior_event_ids": [
+                  "401909950",
+                  "401909959",
+                  "401909972",
+                  "401909300",
+                  "401909980"
+                ]
+              },
+              {
+                "event_id": "401910016",
+                "opponent_prior_event_ids": [
+                  "401909948",
+                  "401909956",
+                  "401909978",
+                  "401909981",
+                  "401909989"
+                ]
+              },
+              {
+                "event_id": "401910019",
+                "opponent_prior_event_ids": [
+                  "401909955",
+                  "401909970",
+                  "401909300",
+                  "401909983",
+                  "401909996"
+                ]
+              },
+              {
+                "event_id": "401910035",
+                "opponent_prior_event_ids": [
+                  "401909961",
+                  "401909968",
+                  "401909989",
+                  "401909994",
+                  "401910015"
+                ]
+              },
+              {
+                "event_id": "401909324",
+                "opponent_prior_event_ids": [
+                  "401909993",
+                  "401910018",
+                  "401909313",
+                  "401910028",
+                  "401910045"
+                ]
+              },
+              {
+                "event_id": "401909336",
+                "opponent_prior_event_ids": [
+                  "401909999",
+                  "401910003",
+                  "401910020",
+                  "401910024",
+                  "401910037"
+                ]
+              },
+              {
+                "event_id": "401910059",
+                "opponent_prior_event_ids": [
+                  "401910006",
+                  "401910022",
+                  "401910025",
+                  "401910043",
+                  "401909321"
+                ]
+              },
+              {
+                "event_id": "401910075",
+                "opponent_prior_event_ids": [
+                  "401909311",
+                  "401910033",
+                  "401910044",
+                  "401909334",
+                  "401910053"
+                ]
+              },
+              {
+                "event_id": "401937106",
+                "opponent_prior_event_ids": [
+                  "401910042",
+                  "401909335",
+                  "401910058",
+                  "401910067",
+                  "401910081"
+                ]
+              }
+            ]
+          },
+          "opponent_adjusted_last5": {
+            "available_adjusted_games": 5,
+            "average_opponent_adjusted_margin": -7.08,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_events": [
+              {
+                "event_id": "401909324",
+                "opponent_prior_event_ids": [
+                  "401909993",
+                  "401910018",
+                  "401909313",
+                  "401910028",
+                  "401910045"
+                ]
+              },
+              {
+                "event_id": "401909336",
+                "opponent_prior_event_ids": [
+                  "401909999",
+                  "401910003",
+                  "401910020",
+                  "401910024",
+                  "401910037"
+                ]
+              },
+              {
+                "event_id": "401910059",
+                "opponent_prior_event_ids": [
+                  "401910006",
+                  "401910022",
+                  "401910025",
+                  "401910043",
+                  "401909321"
+                ]
+              },
+              {
+                "event_id": "401910075",
+                "opponent_prior_event_ids": [
+                  "401909311",
+                  "401910033",
+                  "401910044",
+                  "401909334",
+                  "401910053"
+                ]
+              },
+              {
+                "event_id": "401937106",
+                "opponent_prior_event_ids": [
+                  "401910042",
+                  "401909335",
+                  "401910058",
+                  "401910067",
+                  "401910081"
+                ]
+              }
+            ]
+          },
+          "previous_game_date_et": "2026-12-10",
+          "prior_game_event_id_for_rest_only": "401937114",
+          "rest_days": 1
+        },
+        "champion_001_modified": false,
+        "derived_as_of_utc": "2026-12-11T10:35:29.796733+00:00",
+        "feature_version": "nba-rest-b2b-last5-last10-research-v1",
+        "full_5_and_10_game_windows_required_for_complete_form": true,
+        "home": {
+          "back_to_back_second_night": false,
+          "days_between_game_dates": 2,
+          "last10": {
+            "available_matured_games": 10,
+            "average_point_margin": -2.9,
+            "average_points_allowed": 118.8,
+            "average_points_scored": 115.9,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_espn_event_ids": [
+              "401909981",
+              "401909995",
+              "401910007",
+              "401909307",
+              "401910041",
+              "401909319",
+              "401910054",
+              "401910068",
+              "401910087",
+              "401937098"
+            ],
+            "win_rate": 0.4
+          },
+          "last5": {
+            "available_matured_games": 5,
+            "average_point_margin": -8.4,
+            "average_points_allowed": 118.2,
+            "average_points_scored": 109.8,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_espn_event_ids": [
+              "401909319",
+              "401910054",
+              "401910068",
+              "401910087",
+              "401937098"
+            ],
+            "win_rate": 0.2
+          },
+          "opponent_adjusted_last10": {
+            "available_adjusted_games": 8,
+            "average_opponent_adjusted_margin": null,
+            "complete_window": false,
+            "requested_games": 10,
+            "source_events": [
+              {
+                "event_id": "401910007",
+                "opponent_prior_event_ids": [
+                  "401909955",
+                  "401909970",
+                  "401909300",
+                  "401909983",
+                  "401909996"
+                ]
+              },
+              {
+                "event_id": "401909307",
+                "opponent_prior_event_ids": [
+                  "401909956",
+                  "401909966",
+                  "401909296",
+                  "401909985",
+                  "401910008"
+                ]
+              },
+              {
+                "event_id": "401910041",
+                "opponent_prior_event_ids": [
+                  "401909299",
+                  "401909984",
+                  "401909995",
+                  "401910011",
+                  "401909309"
+                ]
+              },
+              {
+                "event_id": "401909319",
+                "opponent_prior_event_ids": [
+                  "401909990",
+                  "401910002",
+                  "401910021",
+                  "401910024",
+                  "401910034"
+                ]
+              },
+              {
+                "event_id": "401910054",
+                "opponent_prior_event_ids": [
+                  "401909982",
+                  "401909998",
+                  "401910009",
+                  "401910030",
+                  "401909317"
+                ]
+              },
+              {
+                "event_id": "401910068",
+                "opponent_prior_event_ids": [
+                  "401909307",
+                  "401910034",
+                  "401910038",
+                  "401909328",
+                  "401910048"
+                ]
+              },
+              {
+                "event_id": "401910087",
+                "opponent_prior_event_ids": [
+                  "401910032",
+                  "401910041",
+                  "401909318",
+                  "401910048",
+                  "401910071"
+                ]
+              },
+              {
+                "event_id": "401937098",
+                "opponent_prior_event_ids": [
+                  "401910031",
+                  "401909314",
+                  "401910046",
+                  "401910055",
+                  "401910079"
+                ]
+              }
+            ]
+          },
+          "opponent_adjusted_last5": {
+            "available_adjusted_games": 5,
+            "average_opponent_adjusted_margin": -6.2,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_events": [
+              {
+                "event_id": "401909319",
+                "opponent_prior_event_ids": [
+                  "401909990",
+                  "401910002",
+                  "401910021",
+                  "401910024",
+                  "401910034"
+                ]
+              },
+              {
+                "event_id": "401910054",
+                "opponent_prior_event_ids": [
+                  "401909982",
+                  "401909998",
+                  "401910009",
+                  "401910030",
+                  "401909317"
+                ]
+              },
+              {
+                "event_id": "401910068",
+                "opponent_prior_event_ids": [
+                  "401909307",
+                  "401910034",
+                  "401910038",
+                  "401909328",
+                  "401910048"
+                ]
+              },
+              {
+                "event_id": "401910087",
+                "opponent_prior_event_ids": [
+                  "401910032",
+                  "401910041",
+                  "401909318",
+                  "401910048",
+                  "401910071"
+                ]
+              },
+              {
+                "event_id": "401937098",
+                "opponent_prior_event_ids": [
+                  "401910031",
+                  "401909314",
+                  "401910046",
+                  "401910055",
+                  "401910079"
+                ]
+              }
+            ]
+          },
+          "previous_game_date_et": "2026-12-10",
+          "prior_game_event_id_for_rest_only": "401937111",
+          "rest_days": 1
+        },
+        "last_game_date_uses_observed_prior_event_only": true,
+        "opponent_adjusted_margin_applied_to_spread_probability": false,
+        "opponent_adjusted_margin_is_reconstructed_context_only": true,
+        "opponent_adjusted_margin_version": "nba-opponent-margin-research-v1",
+        "score_maturity_embargo_hours": 48
+      },
+      "nba_rest_and_recent_form_weighted_into_elo_probability": false,
+      "official_result_verified": false,
+      "outcome": null,
+      "outcome_observed_at_utc": null,
+      "qualifies_for_original_champion_shadow_quota": false,
+      "record_type": "v8_genuine_forward_clocktime_NBA_Elo_research_only",
+      "schedule_original_received_at_utc": "2026-12-11T10:35:29.795378+00:00",
+      "schedule_original_sha256_local_receipt": "29b68fb19ed1b32dd8656144c833694812a7bfea92212a445784cf4a23f909a2",
+      "schedule_source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=20261212&limit=500",
+      "source_original_publisher_signed": false,
+      "stake_usd": 0,
+      "start_utc": "2026-12-13T01:00:00+00:00",
+      "verified_positive_ev": false
+    },
+    {
+      "assumed_result_maturity_hours": 48,
+      "away_team": "New York Knicks",
+      "away_team_espn_id": "18",
+      "bet_ready": false,
+      "certified_prediction": false,
+      "champion_001_modified": false,
+      "champion_001_shadow_certified": false,
+      "espn_event_id": "401910094",
+      "estimated_away_win_probability_research_only": 0.312389302,
+      "forecast_reconstructed_after_game": false,
+      "forecast_recorded_utc": "2026-12-11T10:35:29.796733+00:00",
+      "historical_matured_games_available_at_forecast": 219,
+      "home_team": "Miami Heat",
+      "home_team_espn_id": "14",
+      "league": "nba",
+      "model_probability_home_win_research_only": 0.687610698,
+      "model_probability_independently_calibrated": false,
+      "model_version": "v8-nba-elo-forward-research-v0-fixed-k20-ha60",
+      "nba_rest_and_recent_form_feature_version": "nba-rest-b2b-last5-last10-research-v1",
+      "nba_rest_and_recent_form_features": {
+        "applied_as_probability_weight": false,
+        "away": {
+          "back_to_back_second_night": false,
+          "days_between_game_dates": 2,
+          "last10": {
+            "available_matured_games": 10,
+            "average_point_margin": -0.8,
+            "average_points_allowed": 109.7,
+            "average_points_scored": 108.9,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_espn_event_ids": [
+              "401910002",
+              "401910021",
+              "401910024",
+              "401910034",
+              "401909319",
+              "401909326",
+              "401910056",
+              "401910071",
+              "401910080",
+              "401937099"
+            ],
+            "win_rate": 0.5
+          },
+          "last5": {
+            "available_matured_games": 5,
+            "average_point_margin": -9.4,
+            "average_points_allowed": 118.4,
+            "average_points_scored": 109,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_espn_event_ids": [
+              "401909326",
+              "401910056",
+              "401910071",
+              "401910080",
+              "401937099"
+            ],
+            "win_rate": 0
+          },
+          "opponent_adjusted_last10": {
+            "available_adjusted_games": 10,
+            "average_opponent_adjusted_margin": 1.36,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_events": [
+              {
+                "event_id": "401910002",
+                "opponent_prior_event_ids": [
+                  "401909292",
+                  "401909955",
+                  "401909968",
+                  "401909976",
+                  "401909990"
+                ]
+              },
+              {
+                "event_id": "401910021",
+                "opponent_prior_event_ids": [
+                  "401909947",
+                  "401909978",
+                  "401909984",
+                  "401909999",
+                  "401910003"
+                ]
+              },
+              {
+                "event_id": "401910024",
+                "opponent_prior_event_ids": [
+                  "401909965",
+                  "401909975",
+                  "401909303",
+                  "401909999",
+                  "401910003"
+                ]
+              },
+              {
+                "event_id": "401910034",
+                "opponent_prior_event_ids": [
+                  "401909966",
+                  "401909296",
+                  "401909985",
+                  "401910008",
+                  "401909307"
+                ]
+              },
+              {
+                "event_id": "401909319",
+                "opponent_prior_event_ids": [
+                  "401909298",
+                  "401909981",
+                  "401909995",
+                  "401910007",
+                  "401909307"
+                ]
+              },
+              {
+                "event_id": "401909326",
+                "opponent_prior_event_ids": [
+                  "401909982",
+                  "401909998",
+                  "401910009",
+                  "401910030",
+                  "401909317"
+                ]
+              },
+              {
+                "event_id": "401910056",
+                "opponent_prior_event_ids": [
+                  "401909299",
+                  "401909992",
+                  "401910014",
+                  "401909305",
+                  "401910029"
+                ]
+              },
+              {
+                "event_id": "401910071",
+                "opponent_prior_event_ids": [
+                  "401909309",
+                  "401910032",
+                  "401910041",
+                  "401909318",
+                  "401910048"
+                ]
+              },
+              {
+                "event_id": "401910080",
+                "opponent_prior_event_ids": [
+                  "401910039",
+                  "401909322",
+                  "401909327",
+                  "401910049",
+                  "401910066"
+                ]
+              },
+              {
+                "event_id": "401937099",
+                "opponent_prior_event_ids": [
+                  "401910031",
+                  "401909315",
+                  "401910046",
+                  "401910061",
+                  "401910086"
+                ]
+              }
+            ]
+          },
+          "opponent_adjusted_last5": {
+            "available_adjusted_games": 5,
+            "average_opponent_adjusted_margin": -7.6,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_events": [
+              {
+                "event_id": "401909326",
+                "opponent_prior_event_ids": [
+                  "401909982",
+                  "401909998",
+                  "401910009",
+                  "401910030",
+                  "401909317"
+                ]
+              },
+              {
+                "event_id": "401910056",
+                "opponent_prior_event_ids": [
+                  "401909299",
+                  "401909992",
+                  "401910014",
+                  "401909305",
+                  "401910029"
+                ]
+              },
+              {
+                "event_id": "401910071",
+                "opponent_prior_event_ids": [
+                  "401909309",
+                  "401910032",
+                  "401910041",
+                  "401909318",
+                  "401910048"
+                ]
+              },
+              {
+                "event_id": "401910080",
+                "opponent_prior_event_ids": [
+                  "401910039",
+                  "401909322",
+                  "401909327",
+                  "401910049",
+                  "401910066"
+                ]
+              },
+              {
+                "event_id": "401937099",
+                "opponent_prior_event_ids": [
+                  "401910031",
+                  "401909315",
+                  "401910046",
+                  "401910061",
+                  "401910086"
+                ]
+              }
+            ]
+          },
+          "previous_game_date_et": "2026-12-10",
+          "prior_game_event_id_for_rest_only": "401937107",
+          "rest_days": 1
+        },
+        "champion_001_modified": false,
+        "derived_as_of_utc": "2026-12-11T10:35:29.796733+00:00",
+        "feature_version": "nba-rest-b2b-last5-last10-research-v1",
+        "full_5_and_10_game_windows_required_for_complete_form": true,
+        "home": {
+          "back_to_back_second_night": false,
+          "days_between_game_dates": 2,
+          "last10": {
+            "available_matured_games": 10,
+            "average_point_margin": 3.7,
+            "average_points_allowed": 116.4,
+            "average_points_scored": 120.1,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_espn_event_ids": [
+              "401909982",
+              "401909998",
+              "401910009",
+              "401910030",
+              "401909317",
+              "401909326",
+              "401910054",
+              "401910070",
+              "401910086",
+              "401937103"
+            ],
+            "win_rate": 0.8
+          },
+          "last5": {
+            "available_matured_games": 5,
+            "average_point_margin": -2.2,
+            "average_points_allowed": 116.6,
+            "average_points_scored": 114.4,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_espn_event_ids": [
+              "401909326",
+              "401910054",
+              "401910070",
+              "401910086",
+              "401937103"
+            ],
+            "win_rate": 0.8
+          },
+          "opponent_adjusted_last10": {
+            "available_adjusted_games": 8,
+            "average_opponent_adjusted_margin": null,
+            "complete_window": false,
+            "requested_games": 10,
+            "source_events": [
+              {
+                "event_id": "401910009",
+                "opponent_prior_event_ids": [
+                  "401909949",
+                  "401909960",
+                  "401909971",
+                  "401909297",
+                  "401909992"
+                ]
+              },
+              {
+                "event_id": "401910030",
+                "opponent_prior_event_ids": [
+                  "401909965",
+                  "401909975",
+                  "401909304",
+                  "401909993",
+                  "401910014"
+                ]
+              },
+              {
+                "event_id": "401909317",
+                "opponent_prior_event_ids": [
+                  "401909976",
+                  "401909985",
+                  "401909997",
+                  "401910010",
+                  "401910023"
+                ]
+              },
+              {
+                "event_id": "401909326",
+                "opponent_prior_event_ids": [
+                  "401909990",
+                  "401910002",
+                  "401910021",
+                  "401910024",
+                  "401910034"
+                ]
+              },
+              {
+                "event_id": "401910054",
+                "opponent_prior_event_ids": [
+                  "401909995",
+                  "401910007",
+                  "401909307",
+                  "401910041",
+                  "401909319"
+                ]
+              },
+              {
+                "event_id": "401910070",
+                "opponent_prior_event_ids": [
+                  "401910014",
+                  "401909305",
+                  "401910029",
+                  "401909330",
+                  "401910056"
+                ]
+              },
+              {
+                "event_id": "401910086",
+                "opponent_prior_event_ids": [
+                  "401909309",
+                  "401910031",
+                  "401909315",
+                  "401910046",
+                  "401910061"
+                ]
+              },
+              {
+                "event_id": "401937103",
+                "opponent_prior_event_ids": [
+                  "401910038",
+                  "401909328",
+                  "401910048",
+                  "401910068",
+                  "401910085"
+                ]
+              }
+            ]
+          },
+          "opponent_adjusted_last5": {
+            "available_adjusted_games": 5,
+            "average_opponent_adjusted_margin": -0.64,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_events": [
+              {
+                "event_id": "401909326",
+                "opponent_prior_event_ids": [
+                  "401909990",
+                  "401910002",
+                  "401910021",
+                  "401910024",
+                  "401910034"
+                ]
+              },
+              {
+                "event_id": "401910054",
+                "opponent_prior_event_ids": [
+                  "401909995",
+                  "401910007",
+                  "401909307",
+                  "401910041",
+                  "401909319"
+                ]
+              },
+              {
+                "event_id": "401910070",
+                "opponent_prior_event_ids": [
+                  "401910014",
+                  "401909305",
+                  "401910029",
+                  "401909330",
+                  "401910056"
+                ]
+              },
+              {
+                "event_id": "401910086",
+                "opponent_prior_event_ids": [
+                  "401909309",
+                  "401910031",
+                  "401909315",
+                  "401910046",
+                  "401910061"
+                ]
+              },
+              {
+                "event_id": "401937103",
+                "opponent_prior_event_ids": [
+                  "401910038",
+                  "401909328",
+                  "401910048",
+                  "401910068",
+                  "401910085"
+                ]
+              }
+            ]
+          },
+          "previous_game_date_et": "2026-12-10",
+          "prior_game_event_id_for_rest_only": "401937111",
+          "rest_days": 1
+        },
+        "last_game_date_uses_observed_prior_event_only": true,
+        "opponent_adjusted_margin_applied_to_spread_probability": false,
+        "opponent_adjusted_margin_is_reconstructed_context_only": true,
+        "opponent_adjusted_margin_version": "nba-opponent-margin-research-v1",
+        "score_maturity_embargo_hours": 48
+      },
+      "nba_rest_and_recent_form_weighted_into_elo_probability": false,
+      "official_result_verified": false,
+      "outcome": null,
+      "outcome_observed_at_utc": null,
+      "qualifies_for_original_champion_shadow_quota": false,
+      "record_type": "v8_genuine_forward_clocktime_NBA_Elo_research_only",
+      "schedule_original_received_at_utc": "2026-12-11T10:35:29.795378+00:00",
+      "schedule_original_sha256_local_receipt": "29b68fb19ed1b32dd8656144c833694812a7bfea92212a445784cf4a23f909a2",
+      "schedule_source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=20261212&limit=500",
+      "source_original_publisher_signed": false,
+      "stake_usd": 0,
+      "start_utc": "2026-12-13T01:30:00+00:00",
+      "verified_positive_ev": false
+    },
+    {
+      "assumed_result_maturity_hours": 48,
+      "away_team": "Minnesota Timberwolves",
+      "away_team_espn_id": "16",
+      "bet_ready": false,
+      "certified_prediction": false,
+      "champion_001_modified": false,
+      "champion_001_shadow_certified": false,
+      "espn_event_id": "401910095",
+      "estimated_away_win_probability_research_only": 0.515670013,
+      "forecast_reconstructed_after_game": false,
+      "forecast_recorded_utc": "2026-12-11T10:35:29.796733+00:00",
+      "historical_matured_games_available_at_forecast": 219,
+      "home_team": "Phoenix Suns",
+      "home_team_espn_id": "21",
+      "league": "nba",
+      "model_probability_home_win_research_only": 0.484329987,
+      "model_probability_independently_calibrated": false,
+      "model_version": "v8-nba-elo-forward-research-v0-fixed-k20-ha60",
+      "nba_rest_and_recent_form_feature_version": "nba-rest-b2b-last5-last10-research-v1",
+      "nba_rest_and_recent_form_features": {
+        "applied_as_probability_weight": false,
+        "away": {
+          "back_to_back_second_night": false,
+          "days_between_game_dates": 2,
+          "last10": {
+            "available_matured_games": 10,
+            "average_point_margin": 6.5,
+            "average_points_allowed": 106.6,
+            "average_points_scored": 113.1,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_espn_event_ids": [
+              "401910003",
+              "401910021",
+              "401910026",
+              "401910040",
+              "401909320",
+              "401909331",
+              "401910060",
+              "401910074",
+              "401910084",
+              "401937100"
+            ],
+            "win_rate": 0.8
+          },
+          "last5": {
+            "available_matured_games": 5,
+            "average_point_margin": 5,
+            "average_points_allowed": 108.4,
+            "average_points_scored": 113.4,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_espn_event_ids": [
+              "401909331",
+              "401910060",
+              "401910074",
+              "401910084",
+              "401937100"
+            ],
+            "win_rate": 0.8
+          },
+          "opponent_adjusted_last10": {
+            "available_adjusted_games": 10,
+            "average_opponent_adjusted_margin": 8.6,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_events": [
+              {
+                "event_id": "401910003",
+                "opponent_prior_event_ids": [
+                  "401909294",
+                  "401909944",
+                  "401909965",
+                  "401909975",
+                  "401909303"
+                ]
+              },
+              {
+                "event_id": "401910021",
+                "opponent_prior_event_ids": [
+                  "401909960",
+                  "401909967",
+                  "401909296",
+                  "401909990",
+                  "401910002"
+                ]
+              },
+              {
+                "event_id": "401910026",
+                "opponent_prior_event_ids": [
+                  "401909300",
+                  "401909983",
+                  "401909996",
+                  "401910007",
+                  "401910019"
+                ]
+              },
+              {
+                "event_id": "401910040",
+                "opponent_prior_event_ids": [
+                  "401909972",
+                  "401909983",
+                  "401909997",
+                  "401910011",
+                  "401909306"
+                ]
+              },
+              {
+                "event_id": "401909320",
+                "opponent_prior_event_ids": [
+                  "401909993",
+                  "401910014",
+                  "401909310",
+                  "401910030",
+                  "401910038"
+                ]
+              },
+              {
+                "event_id": "401909331",
+                "opponent_prior_event_ids": [
+                  "401910007",
+                  "401910019",
+                  "401910026",
+                  "401910036",
+                  "401909321"
+                ]
+              },
+              {
+                "event_id": "401910060",
+                "opponent_prior_event_ids": [
+                  "401910018",
+                  "401909313",
+                  "401910028",
+                  "401910045",
+                  "401909324"
+                ]
+              },
+              {
+                "event_id": "401910074",
+                "opponent_prior_event_ids": [
+                  "401910024",
+                  "401910037",
+                  "401909325",
+                  "401909336",
+                  "401910058"
+                ]
+              },
+              {
+                "event_id": "401910084",
+                "opponent_prior_event_ids": [
+                  "401910025",
+                  "401910043",
+                  "401909321",
+                  "401909335",
+                  "401910059"
+                ]
+              },
+              {
+                "event_id": "401937100",
+                "opponent_prior_event_ids": [
+                  "401909321",
+                  "401909335",
+                  "401910059",
+                  "401910073",
+                  "401910084"
+                ]
+              }
+            ]
+          },
+          "opponent_adjusted_last5": {
+            "available_adjusted_games": 5,
+            "average_opponent_adjusted_margin": 4.16,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_events": [
+              {
+                "event_id": "401909331",
+                "opponent_prior_event_ids": [
+                  "401910007",
+                  "401910019",
+                  "401910026",
+                  "401910036",
+                  "401909321"
+                ]
+              },
+              {
+                "event_id": "401910060",
+                "opponent_prior_event_ids": [
+                  "401910018",
+                  "401909313",
+                  "401910028",
+                  "401910045",
+                  "401909324"
+                ]
+              },
+              {
+                "event_id": "401910074",
+                "opponent_prior_event_ids": [
+                  "401910024",
+                  "401910037",
+                  "401909325",
+                  "401909336",
+                  "401910058"
+                ]
+              },
+              {
+                "event_id": "401910084",
+                "opponent_prior_event_ids": [
+                  "401910025",
+                  "401910043",
+                  "401909321",
+                  "401909335",
+                  "401910059"
+                ]
+              },
+              {
+                "event_id": "401937100",
+                "opponent_prior_event_ids": [
+                  "401909321",
+                  "401909335",
+                  "401910059",
+                  "401910073",
+                  "401910084"
+                ]
+              }
+            ]
+          },
+          "previous_game_date_et": "2026-12-10",
+          "prior_game_event_id_for_rest_only": "401937116",
+          "rest_days": 1
+        },
+        "champion_001_modified": false,
+        "derived_as_of_utc": "2026-12-11T10:35:29.796733+00:00",
+        "feature_version": "nba-rest-b2b-last5-last10-research-v1",
+        "full_5_and_10_game_windows_required_for_complete_form": true,
+        "home": {
+          "back_to_back_second_night": false,
+          "days_between_game_dates": 2,
+          "last10": {
+            "available_matured_games": 10,
+            "average_point_margin": 1.8,
+            "average_points_allowed": 109.9,
+            "average_points_scored": 111.7,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_espn_event_ids": [
+              "401910001",
+              "401910018",
+              "401909311",
+              "401910042",
+              "401909323",
+              "401909332",
+              "401910053",
+              "401910073",
+              "401910083",
+              "401937096"
+            ],
+            "win_rate": 0.5
+          },
+          "last5": {
+            "available_matured_games": 5,
+            "average_point_margin": -3.4,
+            "average_points_allowed": 110.2,
+            "average_points_scored": 106.8,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_espn_event_ids": [
+              "401909332",
+              "401910053",
+              "401910073",
+              "401910083",
+              "401937096"
+            ],
+            "win_rate": 0.2
+          },
+          "opponent_adjusted_last10": {
+            "available_adjusted_games": 9,
+            "average_opponent_adjusted_margin": null,
+            "complete_window": false,
+            "requested_games": 10,
+            "source_events": [
+              {
+                "event_id": "401910018",
+                "opponent_prior_event_ids": [
+                  "401909295",
+                  "401909951",
+                  "401909964",
+                  "401909303",
+                  "401909993"
+                ]
+              },
+              {
+                "event_id": "401909311",
+                "opponent_prior_event_ids": [
+                  "401909963",
+                  "401909973",
+                  "401909301",
+                  "401909988",
+                  "401910006"
+                ]
+              },
+              {
+                "event_id": "401910042",
+                "opponent_prior_event_ids": [
+                  "401909980",
+                  "401910000",
+                  "401910013",
+                  "401909310",
+                  "401910027"
+                ]
+              },
+              {
+                "event_id": "401909323",
+                "opponent_prior_event_ids": [
+                  "401909991",
+                  "401909998",
+                  "401910008",
+                  "401909312",
+                  "401910043"
+                ]
+              },
+              {
+                "event_id": "401909332",
+                "opponent_prior_event_ids": [
+                  "401909989",
+                  "401910016",
+                  "401910025",
+                  "401910033",
+                  "401909316"
+                ]
+              },
+              {
+                "event_id": "401910053",
+                "opponent_prior_event_ids": [
+                  "401910006",
+                  "401910017",
+                  "401909311",
+                  "401910033",
+                  "401910044"
+                ]
+              },
+              {
+                "event_id": "401910073",
+                "opponent_prior_event_ids": [
+                  "401910025",
+                  "401910043",
+                  "401909321",
+                  "401909335",
+                  "401910059"
+                ]
+              },
+              {
+                "event_id": "401910083",
+                "opponent_prior_event_ids": [
+                  "401909313",
+                  "401910028",
+                  "401910045",
+                  "401909324",
+                  "401910060"
+                ]
+              },
+              {
+                "event_id": "401937096",
+                "opponent_prior_event_ids": [
+                  "401910043",
+                  "401909323",
+                  "401910050",
+                  "401910064",
+                  "401910072"
+                ]
+              }
+            ]
+          },
+          "opponent_adjusted_last5": {
+            "available_adjusted_games": 5,
+            "average_opponent_adjusted_margin": -3.36,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_events": [
+              {
+                "event_id": "401909332",
+                "opponent_prior_event_ids": [
+                  "401909989",
+                  "401910016",
+                  "401910025",
+                  "401910033",
+                  "401909316"
+                ]
+              },
+              {
+                "event_id": "401910053",
+                "opponent_prior_event_ids": [
+                  "401910006",
+                  "401910017",
+                  "401909311",
+                  "401910033",
+                  "401910044"
+                ]
+              },
+              {
+                "event_id": "401910073",
+                "opponent_prior_event_ids": [
+                  "401910025",
+                  "401910043",
+                  "401909321",
+                  "401909335",
+                  "401910059"
+                ]
+              },
+              {
+                "event_id": "401910083",
+                "opponent_prior_event_ids": [
+                  "401909313",
+                  "401910028",
+                  "401910045",
+                  "401909324",
+                  "401910060"
+                ]
+              },
+              {
+                "event_id": "401937096",
+                "opponent_prior_event_ids": [
+                  "401910043",
+                  "401909323",
+                  "401910050",
+                  "401910064",
+                  "401910072"
+                ]
+              }
+            ]
+          },
+          "previous_game_date_et": "2026-12-10",
+          "prior_game_event_id_for_rest_only": "401937113",
+          "rest_days": 1
+        },
+        "last_game_date_uses_observed_prior_event_only": true,
+        "opponent_adjusted_margin_applied_to_spread_probability": false,
+        "opponent_adjusted_margin_is_reconstructed_context_only": true,
+        "opponent_adjusted_margin_version": "nba-opponent-margin-research-v1",
+        "score_maturity_embargo_hours": 48
+      },
+      "nba_rest_and_recent_form_weighted_into_elo_probability": false,
+      "official_result_verified": false,
+      "outcome": null,
+      "outcome_observed_at_utc": null,
+      "qualifies_for_original_champion_shadow_quota": false,
+      "record_type": "v8_genuine_forward_clocktime_NBA_Elo_research_only",
+      "schedule_original_received_at_utc": "2026-12-11T10:35:29.795378+00:00",
+      "schedule_original_sha256_local_receipt": "29b68fb19ed1b32dd8656144c833694812a7bfea92212a445784cf4a23f909a2",
+      "schedule_source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=20261212&limit=500",
+      "source_original_publisher_signed": false,
+      "stake_usd": 0,
+      "start_utc": "2026-12-13T02:00:00+00:00",
+      "verified_positive_ev": false
+    },
+    {
+      "assumed_result_maturity_hours": 48,
+      "away_team": "Denver Nuggets",
+      "away_team_espn_id": "7",
+      "bet_ready": false,
+      "certified_prediction": false,
+      "champion_001_modified": false,
+      "champion_001_shadow_certified": false,
+      "espn_event_id": "401910096",
+      "estimated_away_win_probability_research_only": 0.492758163,
+      "forecast_reconstructed_after_game": false,
+      "forecast_recorded_utc": "2026-12-11T10:35:29.796733+00:00",
+      "historical_matured_games_available_at_forecast": 219,
+      "home_team": "Utah Jazz",
+      "home_team_espn_id": "26",
+      "league": "nba",
+      "model_probability_home_win_research_only": 0.507241837,
+      "model_probability_independently_calibrated": false,
+      "model_version": "v8-nba-elo-forward-research-v0-fixed-k20-ha60",
+      "nba_rest_and_recent_form_feature_version": "nba-rest-b2b-last5-last10-research-v1",
+      "nba_rest_and_recent_form_features": {
+        "applied_as_probability_weight": false,
+        "away": {
+          "back_to_back_second_night": false,
+          "days_between_game_dates": 2,
+          "last10": {
+            "available_matured_games": 10,
+            "average_point_margin": -2.8,
+            "average_points_allowed": 116.5,
+            "average_points_scored": 113.7,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_espn_event_ids": [
+              "401910001",
+              "401910015",
+              "401909312",
+              "401910032",
+              "401909316",
+              "401909334",
+              "401910057",
+              "401910062",
+              "401910077",
+              "401937102"
+            ],
+            "win_rate": 0.5
+          },
+          "last5": {
+            "available_matured_games": 5,
+            "average_point_margin": -3.2,
+            "average_points_allowed": 111.6,
+            "average_points_scored": 108.4,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_espn_event_ids": [
+              "401909334",
+              "401910057",
+              "401910062",
+              "401910077",
+              "401937102"
+            ],
+            "win_rate": 0.4
+          },
+          "opponent_adjusted_last10": {
+            "available_adjusted_games": 9,
+            "average_opponent_adjusted_margin": null,
+            "complete_window": false,
+            "requested_games": 10,
+            "source_events": [
+              {
+                "event_id": "401910015",
+                "opponent_prior_event_ids": [
+                  "401909949",
+                  "401909961",
+                  "401909968",
+                  "401909989",
+                  "401909994"
+                ]
+              },
+              {
+                "event_id": "401909312",
+                "opponent_prior_event_ids": [
+                  "401909974",
+                  "401909301",
+                  "401909991",
+                  "401909998",
+                  "401910008"
+                ]
+              },
+              {
+                "event_id": "401910032",
+                "opponent_prior_event_ids": [
+                  "401909969",
+                  "401909299",
+                  "401909984",
+                  "401909995",
+                  "401910011"
+                ]
+              },
+              {
+                "event_id": "401909316",
+                "opponent_prior_event_ids": [
+                  "401909981",
+                  "401909989",
+                  "401910016",
+                  "401910025",
+                  "401910033"
+                ]
+              },
+              {
+                "event_id": "401909334",
+                "opponent_prior_event_ids": [
+                  "401910006",
+                  "401910017",
+                  "401909311",
+                  "401910033",
+                  "401910044"
+                ]
+              },
+              {
+                "event_id": "401910057",
+                "opponent_prior_event_ids": [
+                  "401909990",
+                  "401910002",
+                  "401910012",
+                  "401909308",
+                  "401910039"
+                ]
+              },
+              {
+                "event_id": "401910062",
+                "opponent_prior_event_ids": [
+                  "401910013",
+                  "401909308",
+                  "401910029",
+                  "401909314",
+                  "401909327"
+                ]
+              },
+              {
+                "event_id": "401910077",
+                "opponent_prior_event_ids": [
+                  "401910023",
+                  "401910037",
+                  "401909317",
+                  "401909328",
+                  "401910050"
+                ]
+              },
+              {
+                "event_id": "401937102",
+                "opponent_prior_event_ids": [
+                  "401910045",
+                  "401909324",
+                  "401910060",
+                  "401910067",
+                  "401910083"
+                ]
+              }
+            ]
+          },
+          "opponent_adjusted_last5": {
+            "available_adjusted_games": 5,
+            "average_opponent_adjusted_margin": -6.12,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_events": [
+              {
+                "event_id": "401909334",
+                "opponent_prior_event_ids": [
+                  "401910006",
+                  "401910017",
+                  "401909311",
+                  "401910033",
+                  "401910044"
+                ]
+              },
+              {
+                "event_id": "401910057",
+                "opponent_prior_event_ids": [
+                  "401909990",
+                  "401910002",
+                  "401910012",
+                  "401909308",
+                  "401910039"
+                ]
+              },
+              {
+                "event_id": "401910062",
+                "opponent_prior_event_ids": [
+                  "401910013",
+                  "401909308",
+                  "401910029",
+                  "401909314",
+                  "401909327"
+                ]
+              },
+              {
+                "event_id": "401910077",
+                "opponent_prior_event_ids": [
+                  "401910023",
+                  "401910037",
+                  "401909317",
+                  "401909328",
+                  "401910050"
+                ]
+              },
+              {
+                "event_id": "401937102",
+                "opponent_prior_event_ids": [
+                  "401910045",
+                  "401909324",
+                  "401910060",
+                  "401910067",
+                  "401910083"
+                ]
+              }
+            ]
+          },
+          "previous_game_date_et": "2026-12-10",
+          "prior_game_event_id_for_rest_only": "401937114",
+          "rest_days": 1
+        },
+        "champion_001_modified": false,
+        "derived_as_of_utc": "2026-12-11T10:35:29.796733+00:00",
+        "feature_version": "nba-rest-b2b-last5-last10-research-v1",
+        "full_5_and_10_game_windows_required_for_complete_form": true,
+        "home": {
+          "back_to_back_second_night": false,
+          "days_between_game_dates": 2,
+          "last10": {
+            "available_matured_games": 10,
+            "average_point_margin": 2.6,
+            "average_points_allowed": 110.2,
+            "average_points_scored": 112.8,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_espn_event_ids": [
+              "401910006",
+              "401910017",
+              "401909311",
+              "401910033",
+              "401910044",
+              "401909334",
+              "401910053",
+              "401910075",
+              "401910089",
+              "401937097"
+            ],
+            "win_rate": 0.5
+          },
+          "last5": {
+            "available_matured_games": 5,
+            "average_point_margin": 3.2,
+            "average_points_allowed": 112.4,
+            "average_points_scored": 115.6,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_espn_event_ids": [
+              "401909334",
+              "401910053",
+              "401910075",
+              "401910089",
+              "401937097"
+            ],
+            "win_rate": 0.6
+          },
+          "opponent_adjusted_last10": {
+            "available_adjusted_games": 9,
+            "average_opponent_adjusted_margin": null,
+            "complete_window": false,
+            "requested_games": 10,
+            "source_events": [
+              {
+                "event_id": "401910017",
+                "opponent_prior_event_ids": [
+                  "401909294",
+                  "401909946",
+                  "401909952",
+                  "401909971",
+                  "401909986"
+                ]
+              },
+              {
+                "event_id": "401909311",
+                "opponent_prior_event_ids": [
+                  "401909958",
+                  "401909962",
+                  "401909979",
+                  "401909986",
+                  "401910001"
+                ]
+              },
+              {
+                "event_id": "401910033",
+                "opponent_prior_event_ids": [
+                  "401909956",
+                  "401909978",
+                  "401909981",
+                  "401909989",
+                  "401910016"
+                ]
+              },
+              {
+                "event_id": "401910044",
+                "opponent_prior_event_ids": [
+                  "401909971",
+                  "401909986",
+                  "401910005",
+                  "401910017",
+                  "401909313"
+                ]
+              },
+              {
+                "event_id": "401909334",
+                "opponent_prior_event_ids": [
+                  "401910001",
+                  "401910015",
+                  "401909312",
+                  "401910032",
+                  "401909316"
+                ]
+              },
+              {
+                "event_id": "401910053",
+                "opponent_prior_event_ids": [
+                  "401910001",
+                  "401910018",
+                  "401909311",
+                  "401910042",
+                  "401909323"
+                ]
+              },
+              {
+                "event_id": "401910075",
+                "opponent_prior_event_ids": [
+                  "401910019",
+                  "401910035",
+                  "401909324",
+                  "401909336",
+                  "401910059"
+                ]
+              },
+              {
+                "event_id": "401910089",
+                "opponent_prior_event_ids": [
+                  "401910024",
+                  "401910037",
+                  "401909325",
+                  "401909336",
+                  "401910058"
+                ]
+              },
+              {
+                "event_id": "401937097",
+                "opponent_prior_event_ids": [
+                  "401909322",
+                  "401909327",
+                  "401910049",
+                  "401910066",
+                  "401910080"
+                ]
+              }
+            ]
+          },
+          "opponent_adjusted_last5": {
+            "available_adjusted_games": 5,
+            "average_opponent_adjusted_margin": 5.0,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_events": [
+              {
+                "event_id": "401909334",
+                "opponent_prior_event_ids": [
+                  "401910001",
+                  "401910015",
+                  "401909312",
+                  "401910032",
+                  "401909316"
+                ]
+              },
+              {
+                "event_id": "401910053",
+                "opponent_prior_event_ids": [
+                  "401910001",
+                  "401910018",
+                  "401909311",
+                  "401910042",
+                  "401909323"
+                ]
+              },
+              {
+                "event_id": "401910075",
+                "opponent_prior_event_ids": [
+                  "401910019",
+                  "401910035",
+                  "401909324",
+                  "401909336",
+                  "401910059"
+                ]
+              },
+              {
+                "event_id": "401910089",
+                "opponent_prior_event_ids": [
+                  "401910024",
+                  "401910037",
+                  "401909325",
+                  "401909336",
+                  "401910058"
+                ]
+              },
+              {
+                "event_id": "401937097",
+                "opponent_prior_event_ids": [
+                  "401909322",
+                  "401909327",
+                  "401910049",
+                  "401910066",
+                  "401910080"
+                ]
+              }
+            ]
+          },
+          "previous_game_date_et": "2026-12-10",
+          "prior_game_event_id_for_rest_only": "401937115",
+          "rest_days": 1
+        },
+        "last_game_date_uses_observed_prior_event_only": true,
+        "opponent_adjusted_margin_applied_to_spread_probability": false,
+        "opponent_adjusted_margin_is_reconstructed_context_only": true,
+        "opponent_adjusted_margin_version": "nba-opponent-margin-research-v1",
+        "score_maturity_embargo_hours": 48
+      },
+      "nba_rest_and_recent_form_weighted_into_elo_probability": false,
+      "official_result_verified": false,
+      "outcome": null,
+      "outcome_observed_at_utc": null,
+      "qualifies_for_original_champion_shadow_quota": false,
+      "record_type": "v8_genuine_forward_clocktime_NBA_Elo_research_only",
+      "schedule_original_received_at_utc": "2026-12-11T10:35:29.795378+00:00",
+      "schedule_original_sha256_local_receipt": "29b68fb19ed1b32dd8656144c833694812a7bfea92212a445784cf4a23f909a2",
+      "schedule_source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=20261212&limit=500",
+      "source_original_publisher_signed": false,
+      "stake_usd": 0,
+      "start_utc": "2026-12-13T02:30:00+00:00",
+      "verified_positive_ev": false
+    },
+    {
+      "assumed_result_maturity_hours": 48,
+      "away_team": "Atlanta Hawks",
+      "away_team_espn_id": "1",
+      "bet_ready": false,
+      "certified_prediction": false,
+      "champion_001_modified": false,
+      "champion_001_shadow_certified": false,
+      "espn_event_id": "401910097",
+      "estimated_away_win_probability_research_only": 0.437297854,
+      "forecast_reconstructed_after_game": false,
+      "forecast_recorded_utc": "2026-12-11T10:35:29.796733+00:00",
+      "historical_matured_games_available_at_forecast": 219,
+      "home_team": "Portland Trail Blazers",
+      "home_team_espn_id": "22",
+      "league": "nba",
+      "model_probability_home_win_research_only": 0.562702146,
+      "model_probability_independently_calibrated": false,
+      "model_version": "v8-nba-elo-forward-research-v0-fixed-k20-ha60",
+      "nba_rest_and_recent_form_feature_version": "nba-rest-b2b-last5-last10-research-v1",
+      "nba_rest_and_recent_form_features": {
+        "applied_as_probability_weight": false,
+        "away": {
+          "back_to_back_second_night": false,
+          "days_between_game_dates": 4,
+          "last10": {
+            "available_matured_games": 10,
+            "average_point_margin": 4.3,
+            "average_points_allowed": 104.7,
+            "average_points_scored": 109,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_espn_event_ids": [
+              "401909992",
+              "401910014",
+              "401909305",
+              "401910029",
+              "401909330",
+              "401910056",
+              "401910070",
+              "401910085",
+              "401909450",
+              "401937079"
+            ],
+            "win_rate": 0.7
+          },
+          "last5": {
+            "available_matured_games": 5,
+            "average_point_margin": 1.2,
+            "average_points_allowed": 109.8,
+            "average_points_scored": 111,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_espn_event_ids": [
+              "401910056",
+              "401910070",
+              "401910085",
+              "401909450",
+              "401937079"
+            ],
+            "win_rate": 0.4
+          },
+          "opponent_adjusted_last10": {
+            "available_adjusted_games": 10,
+            "average_opponent_adjusted_margin": 3.86,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_events": [
+              {
+                "event_id": "401909992",
+                "opponent_prior_event_ids": [
+                  "401909292",
+                  "401909949",
+                  "401909960",
+                  "401909971",
+                  "401909297"
+                ]
+              },
+              {
+                "event_id": "401910014",
+                "opponent_prior_event_ids": [
+                  "401909941",
+                  "401909965",
+                  "401909975",
+                  "401909304",
+                  "401909993"
+                ]
+              },
+              {
+                "event_id": "401909305",
+                "opponent_prior_event_ids": [
+                  "401909288",
+                  "401909953",
+                  "401909979",
+                  "401909987",
+                  "401910005"
+                ]
+              },
+              {
+                "event_id": "401910029",
+                "opponent_prior_event_ids": [
+                  "401909954",
+                  "401909977",
+                  "401909982",
+                  "401910004",
+                  "401910013"
+                ]
+              },
+              {
+                "event_id": "401909330",
+                "opponent_prior_event_ids": [
+                  "401909994",
+                  "401910015",
+                  "401910028",
+                  "401910035",
+                  "401909315"
+                ]
+              },
+              {
+                "event_id": "401910056",
+                "opponent_prior_event_ids": [
+                  "401910002",
+                  "401910021",
+                  "401910024",
+                  "401910034",
+                  "401909319"
+                ]
+              },
+              {
+                "event_id": "401910070",
+                "opponent_prior_event_ids": [
+                  "401910009",
+                  "401910030",
+                  "401909317",
+                  "401909326",
+                  "401910054"
+                ]
+              },
+              {
+                "event_id": "401910085",
+                "opponent_prior_event_ids": [
+                  "401909307",
+                  "401910034",
+                  "401910038",
+                  "401909328",
+                  "401910048"
+                ]
+              },
+              {
+                "event_id": "401909450",
+                "opponent_prior_event_ids": [
+                  "401909317",
+                  "401909328",
+                  "401910050",
+                  "401910069",
+                  "401910077"
+                ]
+              },
+              {
+                "event_id": "401937079",
+                "opponent_prior_event_ids": [
+                  "401909330",
+                  "401910052",
+                  "401910065",
+                  "401910078",
+                  "401909452"
+                ]
+              }
+            ]
+          },
+          "opponent_adjusted_last5": {
+            "available_adjusted_games": 5,
+            "average_opponent_adjusted_margin": 3.52,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_events": [
+              {
+                "event_id": "401910056",
+                "opponent_prior_event_ids": [
+                  "401910002",
+                  "401910021",
+                  "401910024",
+                  "401910034",
+                  "401909319"
+                ]
+              },
+              {
+                "event_id": "401910070",
+                "opponent_prior_event_ids": [
+                  "401910009",
+                  "401910030",
+                  "401909317",
+                  "401909326",
+                  "401910054"
+                ]
+              },
+              {
+                "event_id": "401910085",
+                "opponent_prior_event_ids": [
+                  "401909307",
+                  "401910034",
+                  "401910038",
+                  "401909328",
+                  "401910048"
+                ]
+              },
+              {
+                "event_id": "401909450",
+                "opponent_prior_event_ids": [
+                  "401909317",
+                  "401909328",
+                  "401910050",
+                  "401910069",
+                  "401910077"
+                ]
+              },
+              {
+                "event_id": "401937079",
+                "opponent_prior_event_ids": [
+                  "401909330",
+                  "401910052",
+                  "401910065",
+                  "401910078",
+                  "401909452"
+                ]
+              }
+            ]
+          },
+          "previous_game_date_et": "2026-12-08",
+          "prior_game_event_id_for_rest_only": "401937079",
+          "rest_days": 3
+        },
+        "champion_001_modified": false,
+        "derived_as_of_utc": "2026-12-11T10:35:29.796733+00:00",
+        "feature_version": "nba-rest-b2b-last5-last10-research-v1",
+        "full_5_and_10_game_windows_required_for_complete_form": true,
+        "home": {
+          "back_to_back_second_night": false,
+          "days_between_game_dates": 2,
+          "last10": {
+            "available_matured_games": 10,
+            "average_point_margin": 4.1,
+            "average_points_allowed": 106.6,
+            "average_points_scored": 110.7,
+            "complete_window": true,
+            "requested_games": 10,
+            "source_espn_event_ids": [
+              "401910003",
+              "401910020",
+              "401910024",
+              "401910037",
+              "401909325",
+              "401909336",
+              "401910058",
+              "401910074",
+              "401910089",
+              "401909453"
+            ],
+            "win_rate": 0.6
+          },
+          "last5": {
+            "available_matured_games": 5,
+            "average_point_margin": 2.2,
+            "average_points_allowed": 105.4,
+            "average_points_scored": 107.6,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_espn_event_ids": [
+              "401909336",
+              "401910058",
+              "401910074",
+              "401910089",
+              "401909453"
+            ],
+            "win_rate": 0.6
+          },
+          "opponent_adjusted_last10": {
+            "available_adjusted_games": 9,
+            "average_opponent_adjusted_margin": null,
+            "complete_window": false,
+            "requested_games": 10,
+            "source_events": [
+              {
+                "event_id": "401910020",
+                "opponent_prior_event_ids": [
+                  "401909949",
+                  "401909960",
+                  "401909971",
+                  "401909297",
+                  "401909992"
+                ]
+              },
+              {
+                "event_id": "401910024",
+                "opponent_prior_event_ids": [
+                  "401909960",
+                  "401909967",
+                  "401909296",
+                  "401909990",
+                  "401910002"
+                ]
+              },
+              {
+                "event_id": "401910037",
+                "opponent_prior_event_ids": [
+                  "401909976",
+                  "401909985",
+                  "401909997",
+                  "401910010",
+                  "401910023"
+                ]
+              },
+              {
+                "event_id": "401909325",
+                "opponent_prior_event_ids": [
+                  "401909988",
+                  "401910004",
+                  "401910022",
+                  "401910027",
+                  "401910045"
+                ]
+              },
+              {
+                "event_id": "401909336",
+                "opponent_prior_event_ids": [
+                  "401909302",
+                  "401910000",
+                  "401910016",
+                  "401910019",
+                  "401910035"
+                ]
+              },
+              {
+                "event_id": "401910058",
+                "opponent_prior_event_ids": [
+                  "401910000",
+                  "401910013",
+                  "401909310",
+                  "401910027",
+                  "401910042"
+                ]
+              },
+              {
+                "event_id": "401910074",
+                "opponent_prior_event_ids": [
+                  "401910026",
+                  "401910040",
+                  "401909320",
+                  "401909331",
+                  "401910060"
+                ]
+              },
+              {
+                "event_id": "401910089",
+                "opponent_prior_event_ids": [
+                  "401910033",
+                  "401910044",
+                  "401909334",
+                  "401910053",
+                  "401910075"
+                ]
+              },
+              {
+                "event_id": "401909453",
+                "opponent_prior_event_ids": [
+                  "401909321",
+                  "401909331",
+                  "401910051",
+                  "401910069",
+                  "401910076"
+                ]
+              }
+            ]
+          },
+          "opponent_adjusted_last5": {
+            "available_adjusted_games": 5,
+            "average_opponent_adjusted_margin": -1.64,
+            "complete_window": true,
+            "requested_games": 5,
+            "source_events": [
+              {
+                "event_id": "401909336",
+                "opponent_prior_event_ids": [
+                  "401909302",
+                  "401910000",
+                  "401910016",
+                  "401910019",
+                  "401910035"
+                ]
+              },
+              {
+                "event_id": "401910058",
+                "opponent_prior_event_ids": [
+                  "401910000",
+                  "401910013",
+                  "401909310",
+                  "401910027",
+                  "401910042"
+                ]
+              },
+              {
+                "event_id": "401910074",
+                "opponent_prior_event_ids": [
+                  "401910026",
+                  "401910040",
+                  "401909320",
+                  "401909331",
+                  "401910060"
+                ]
+              },
+              {
+                "event_id": "401910089",
+                "opponent_prior_event_ids": [
+                  "401910033",
+                  "401910044",
+                  "401909334",
+                  "401910053",
+                  "401910075"
+                ]
+              },
+              {
+                "event_id": "401909453",
+                "opponent_prior_event_ids": [
+                  "401909321",
+                  "401909331",
+                  "401910051",
+                  "401910069",
+                  "401910076"
+                ]
+              }
+            ]
+          },
+          "previous_game_date_et": "2026-12-10",
+          "prior_game_event_id_for_rest_only": "401938765",
+          "rest_days": 1
+        },
+        "last_game_date_uses_observed_prior_event_only": true,
+        "opponent_adjusted_margin_applied_to_spread_probability": false,
+        "opponent_adjusted_margin_is_reconstructed_context_only": true,
+        "opponent_adjusted_margin_version": "nba-opponent-margin-research-v1",
+        "score_maturity_embargo_hours": 48
+      },
+      "nba_rest_and_recent_form_weighted_into_elo_probability": false,
+      "official_result_verified": false,
+      "outcome": null,
+      "outcome_observed_at_utc": null,
+      "qualifies_for_original_champion_shadow_quota": false,
+      "record_type": "v8_genuine_forward_clocktime_NBA_Elo_research_only",
+      "schedule_original_received_at_utc": "2026-12-11T10:35:29.795378+00:00",
+      "schedule_original_sha256_local_receipt": "29b68fb19ed1b32dd8656144c833694812a7bfea92212a445784cf4a23f909a2",
+      "schedule_source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=20261212&limit=500",
+      "source_original_publisher_signed": false,
+      "stake_usd": 0,
+      "start_utc": "2026-12-13T03:00:00+00:00",
+      "verified_positive_ev": false
+    }
+  ],
+  "season_to_date_all_leagues": null,
+  "sharp_archive": null,
+  "sharp_edge_calibration": null,
+  "sharp_edge_certification_gap": {
+    "authenticated_market_receipts_in_this_run": 0,
+    "certification_status": "BLOCKED_UNTIL_INDEPENDENTLY_VERIFIED",
+    "certified_takes_in_this_run": 0,
+    "displayed_decisions": {
+      "HOLD": 0,
+      "PASS": 0,
+      "TAKE": 0
+    },
+    "displayed_research_candidates": 0,
+    "native_champion_001_certified_forecasts_in_this_run": 0,
+    "next_action": "Connect trusted, independently authenticated market and native-model receipts before TAKE can be issued",
+    "no_self_attested_take": true,
+    "required_gates": [
+      {
+        "gate": "authenticated_sportsbook_quote",
+        "status": "NOT_VERIFIED"
+      },
+      {
+        "gate": "verified_event_and_roster",
+        "status": "NOT_VERIFIED"
+      },
+      {
+        "gate": "native_champion_001_probability",
+        "status": "NOT_VERIFIED"
+      },
+      {
+        "gate": "independent_model_verification",
+        "status": "NOT_VERIFIED"
+      },
+      {
+        "gate": "verified_positive_expected_value",
+        "status": "NOT_VERIFIED"
+      },
+      {
+        "gate": "pregame_timestamp",
+        "status": "NOT_VERIFIED"
+      }
+    ]
+  },
+  "sharp_edge_clv": null,
+  "sharp_edge_source_readiness": {
+    "archive_market_receipts_authenticated": 0,
+    "certified_takes": 0,
+    "integration_status": "ARCHIVE_SUMMARY_ONLY_NO_VERIFIED_MARKET_ROWS",
+    "markets": [],
+    "read_only": true,
+    "rows_examined": 0,
+    "sgo_archive_summary_available": true,
+    "status": "HOLD_UNTIL_AUTHENTICATED_SOURCE_AND_MODEL_EVIDENCE"
+  },
+  "sharp_full_game_markets": null,
+  "sharp_player_props": null,
+  "source_collection_health": null,
+  "sportsbook_api_requests": 0,
+  "sportsgameodds_archive_research": {
+    "archive_files_found": 2,
+    "bet_ready": false,
+    "certified_positive_ev_bets": 0,
+    "champion_001_modified": false,
+    "decision": "HOLD_PROVIDER_DATA_NOT_NATIVE_MODEL_OR_VERIFIED_CHECKOUT",
+    "excluded_rows": {},
+    "independently_validated_native_model_probabilities": 0,
+    "max_fresh_quote_age_seconds": 120,
+    "provider_event_and_player_identities_crosschecked": false,
+    "recent_upcoming_quote_reference_count": 0,
+    "recent_upcoming_quote_references": [],
+    "report_type": "V8_SGO_SEPARATE_ARCHIVE_RESEARCH_ONLY",
+    "rows_examined": 2013,
+    "source_labeled_not_bookmaker_authenticated": true,
+    "source_labeled_quotes_by_market": {
+      "nba_moneyline": 20,
+      "nba_player_prop": 1913,
+      "nba_point_spread": 20,
+      "nba_total_points": 60
+    },
+    "source_primary_market_status_authenticated": false,
+    "stake_usd": 0,
+    "status": "sgo_archived_quotes_research_only"
+  },
+  "universal_sharp_edge_board": {
+    "command": "run_nba_forward",
+    "decision_counts": {
+      "HOLD": 0,
+      "PASS": 0,
+      "TAKE": 0
+    },
+    "no_candidates_reason": "No authenticated or compatible market selections in this run",
+    "probability_fields": {
+      "break_even_probability_percent": "market-derived, not model prediction",
+      "champion_001_probability_percent": "N/A until native model output independently verified",
+      "verified_ev_percent": "N/A until verified odds and native probability"
+    },
+    "requested_leagues": [
+      "nba"
+    ],
+    "rows": [],
+    "status": "RESEARCH_ONLY_NO_AUTHENTICATED_CERTIFICATION"
+  }
+}
