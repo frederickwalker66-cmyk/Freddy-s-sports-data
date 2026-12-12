@@ -176,5 +176,28 @@
     "production_deployed": false,
     "champion_001_modified": false,
     "independent_review_required": true
+  },
+  "player_readiness_review": {
+    "status": "research_scorer_diagnostic_not_production_gate",
+    "markets": [
+      "player_prop",
+      "player_combo"
+    ],
+    "required": [
+      "exact_event_and_person_identity",
+      "source_digest",
+      "confirmed_active",
+      "none_confirmed_minutes_restriction",
+      "reviewed_rotation",
+      "ordered_positive_minutes_interval",
+      "projected_mean_matches_model_minutes_feature"
+    ],
+    "maximum_evidence_age_minutes": 30,
+    "missing_or_stale": "HOLD",
+    "passing_review": "REVIEW_ATTESTED_ONLY",
+    "independent_authentication": false,
+    "production_deployed": false,
+    "champion_001_modified": false,
+    "note": "No new fitted features or learned minutes distribution; live evidence mapping and downstream shortlist enforcement still required. Thirty-minute freshness is a conservative research policy, not empirically optimized."
   }
 }
