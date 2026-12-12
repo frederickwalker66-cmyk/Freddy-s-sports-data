@@ -21,6 +21,8 @@ from challenger_nba_probability import (
     train_engine, MIN_TRAIN, MIN_TEST, BLOCKED,
 )
 from challenger_prospective_outcome_validation import instant
+from challenger_sportsdataio_ingestion_trust import reject_untrusted_quantitative_evidence
+from challenger_nba_matchup_context import VERSION as CONTEXT_VERSION, derive_matchup_features
 
 RECORD = "challenger_original_bytes_feature_lineage_review_only"
 FEATURE_NAMES = (
@@ -117,7 +119,7 @@ def inspect_packet(row, as_of):
     }, None
 
 
-def audit(packets, now=None, *, qualified_history=None):
+def audit(packets, now=None, *, qualified_history=None, probability_quality=False, context_version=None):
     clock = now or datetime.now(timezone.utc)
     if not isinstance(clock, datetime) or clock.tzinfo is None:
         raise ValueError("timezone_aware_clock_required")
@@ -204,7 +206,7 @@ def audit(packets, now=None, *, qualified_history=None):
     if qualified_history is not None:
         if not isinstance(qualified_history, list):
             raise ValueError("distinct_reviewed_training_history_must_be_list")
-        native_report, fitted = train_engine(qualified_history, as_of=clock)
+        native_report, fitted = train_engine(qualified_history, as_of=clock, probability_quality=probability_quality, context_version=context_version)
         report["native_research_training_report"] = native_report
         report["native_research_model_fitted"] = fitted is not None
         report["status"] = ("FITTED_UNVERIFIED_RESEARCH_ONLY"
@@ -253,6 +255,7 @@ def market_feature_review(rows, clock, *, prospective=False):
     for row in rows:
         counts["received"] += 1
         try:
+            reject_untrusted_quantitative_evidence(row)
             market = row["market"]
             required = policy["markets"][market]
             features = row["features"]
@@ -266,6 +269,11 @@ def market_feature_review(rows, clock, *, prospective=False):
                 raise ValueError("ticket_or_unknown_provenance")
             if any(k not in features for k in required):
                 raise ValueError("missing_market_features")
+            # Exact allowlist protects every lane from odds, postgame labels and split leakage.
+            if set(features) != set(required):
+                raise ValueError("unexpected_market_features")
+            if "line" in features:
+                raise ValueError("line_must_come_from_explicit_market_contract")
             for key in required:
                 value = features[key]
                 if key in ("component_distributions", "covariance"):
@@ -283,6 +291,8 @@ def market_feature_review(rows, clock, *, prospective=False):
                     raise ValueError("invalid_player_feature_range")
             if market == "player_combo":
                 validate_combo_covariance(features)
+            if row.get("context_version") is not None:
+                derive_matchup_features(row, market=market)
             counts[market + "_schema_screened"] += 1
         except (KeyError, TypeError, ValueError, OverflowError, AttributeError):
             counts["rejected"] += 1
@@ -299,7 +309,25 @@ def main(argv=None):
     p.add_argument("--output-dir", default="v8_results/nba_training_intake")
     p.add_argument("--market-review-history", help="Separate market research JSONL; schema screening only")
     p.add_argument("--market-train", action="store_true", help="Fit explicitly supplied review-attested market history, research only")
+    p.add_argument("--probability-quality", action="store_true", help="Opt into existing Challenger walk-forward calibrated research fit")
+    p.add_argument("--matchup-context", action="store_true", help="Use versioned contextual research rows only")
+    p.add_argument("--statshawk-context-capture-root", type=Path, help="Existing review-only source capture archive")
+    p.add_argument("--statshawk-context-date")
+    p.add_argument("--statshawk-context-event")
+    p.add_argument("--statshawk-capture-completed-at", help="Self-reported completion upper bound, not independent proof")
+    p.add_argument("--joint-parlay-review", type=Path, help="Explicit matched outcome evidence, research only")
+    p.add_argument("--forward-review-dir", type=Path, help="Separate research forecast archive")
+    p.add_argument("--capture-market-forecast", type=Path, help="Explicit model and prospective candidate JSON")
+    p.add_argument("--reviewed-market-outcomes", type=Path, help="Separate review-attested exact settlement JSONL")
+    p.add_argument("--reviewed-closing-quotes", type=Path, help="Review-attested same-contract closing prices JSONL")
     args = p.parse_args(argv)
+    if (args.capture_market_forecast or args.reviewed_market_outcomes or args.reviewed_closing_quotes) and not args.forward_review_dir:
+        p.error("forward review directory required")
+
+    context_args = (args.statshawk_context_capture_root, args.statshawk_context_date,
+                    args.statshawk_context_event, args.statshawk_capture_completed_at)
+    if any(context_args) and not all(context_args):
+        p.error("all four StatsHawk context capture arguments are required together")
     if args.market_train and not args.market_review_history:
         p.error("--market-train requires --market-review-history")
     packets, paths = load_review_packets(args.original_review_dir)
@@ -311,7 +339,8 @@ def main(argv=None):
                 "historical_published_results.jsonl"):
             raise ValueError("unsafe_or_unreviewed_native_training_file")
         qualified = [json.loads(s) for s in source.read_text(encoding="utf-8").splitlines() if s.strip()]
-    rows, report, model = audit(packets, qualified_history=qualified)
+    context_version = CONTEXT_VERSION if args.matchup_context else None
+    rows, report, model = audit(packets, qualified_history=qualified, probability_quality=args.probability_quality, context_version=context_version)
     market_rows = []
     if args.market_review_history:
         source = Path(args.market_review_history)
@@ -319,6 +348,45 @@ def main(argv=None):
             raise ValueError("unsafe_market_review_file")
         market_rows = [json.loads(line) for line in source.read_text(encoding="utf-8").splitlines() if line.strip()]
     report["market_feature_review"] = market_feature_review(market_rows, datetime.now(timezone.utc))
+    if all(context_args):
+        from challenger_statshawk_context_review import audit as audit_statshawk_context
+        report["statshawk_context_source_review"] = audit_statshawk_context(*context_args)
+        # The review packet is only diagnostic: never appended to reviewed histories.
+    if args.joint_parlay_review:
+        from challenger_joint_parlay_review import review_joint
+        source = args.joint_parlay_review
+        if not source.is_file() or source.is_symlink() or source.stat().st_size > MAX_FILE_BYTES:
+            raise ValueError("unsafe_joint_review_file")
+        evidence = json.loads(source.read_text(encoding="utf-8"))
+        if instant(evidence["snapshot_utc"]) > datetime.now(timezone.utc):
+            raise ValueError("future_joint_review_snapshot")
+        report["joint_parlay_review"] = review_joint(evidence["legs"], evidence["matched_history"],
+                                                     evidence["snapshot_utc"], quote=evidence.get("quote"))
+    if args.forward_review_dir:
+        from challenger_market_forward_review import capture, grade
+        def read_review_file(source):
+            if not source.is_file() or source.is_symlink() or source.stat().st_size > MAX_FILE_BYTES:
+                raise ValueError("unsafe_forward_review_input")
+            return source.read_text(encoding="utf-8")
+        root = args.forward_review_dir
+        if root.is_symlink():
+            raise ValueError("unsafe_forward_review_directory")
+        if args.capture_market_forecast:
+            evidence = json.loads(read_review_file(args.capture_market_forecast))
+            record = capture(evidence["model"], evidence["candidate"], root)
+            report["forward_capture_sha256"] = record["record_sha256"]
+        if not root.is_dir():
+            raise ValueError("missing_forward_review_directory")
+        files = sorted(root.glob("*.json"))
+        if len(files) > MAX_ROWS:
+            raise ValueError("too_many_forward_records")
+        records = [json.loads(read_review_file(file)) for file in files]
+        outcomes = [json.loads(line) for line in read_review_file(args.reviewed_market_outcomes).splitlines()
+                    if line.strip()] if args.reviewed_market_outcomes else []
+        closing_quotes = [json.loads(line) for line in read_review_file(args.reviewed_closing_quotes).splitlines()
+                          if line.strip()] if args.reviewed_closing_quotes else []
+        report["market_forward_review"] = grade(records, outcomes, closing_quotes=closing_quotes)
+        # Forward records and results remain separate from all training input.
     report["market_probability_training"] = {"status": "HOLD", "attempted": args.market_train, "contracts": []}
     market_models = []
     if args.market_train:
@@ -330,7 +398,7 @@ def main(argv=None):
         if len(contracts) > 100:
             raise ValueError("market_contract_budget_exceeded")
         for market, contract in contracts:
-            result, fitted = train_market(market_rows, market, contract)
+            result, fitted = train_market(market_rows, market, contract, probability_quality=args.probability_quality, context_version=context_version)
             report["market_probability_training"]["contracts"].append(result)
             if fitted is not None:
                 market_models.append(fitted)

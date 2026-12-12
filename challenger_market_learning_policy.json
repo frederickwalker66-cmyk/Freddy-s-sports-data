@@ -61,5 +61,296 @@
     "minimum_positive_ev_required": true,
     "profit_boost_changes_probability": false,
     "stake_shadow_only": 0
+  },
+  "probability_quality": {
+    "version": "challenger_probability_quality_v1",
+    "activation": "--probability-quality",
+    "scope": [
+      "nba_moneyline",
+      "spread",
+      "total",
+      "player_prop",
+      "player_combo"
+    ],
+    "fit": "existing Challenger fit; fixed incumbent ridge for consistent chronological OOF",
+    "calibration": "three chronological training-only folds, minimum 60 OOF examples and 10 of each class, regularized monotone Platt, untouched outer holdout raw and calibrated Brier/log loss/reliability",
+    "devig": "matched contemporaneous complementary DraftKings quote; proportional two-way normalization only; compare to research probability but use actual offered price for EV",
+    "count_distribution": "exact person and contract, observed integer count with settlement review, minimum 30 historical neighbors, 20,000 seeded empirical resamples, discrete mass and holdout diagnostics; no joint SGP probabilities or automatic replacement of calibrated binary estimate",
+    "missing_evidence": "HOLD",
+    "external_review_required": true,
+    "production_deployed": false,
+    "champion_001_modified": false
+  },
+  "matchup_context": {
+    "version": "nba_rest_defense_position_v2",
+    "status": "opt_in_research_runtime_on_candidate_branch",
+    "enabled_markets": [
+      "moneyline",
+      "spread",
+      "total",
+      "player_prop",
+      "player_combo"
+    ],
+    "input": "Versioned pregame event/team/player evidence with separate historical game-specific position assignments and matched possession-normalized league baseline; incompatible sources remain review-only.",
+    "calendar": "America/New_York schedule date; elapsed hours measured between tipoffs, not actual recovery time",
+    "minimum_defensive_sample_games": 5,
+    "source_snapshot_max_age_hours": 24,
+    "comparison": "baseline without contextual features on identical chronological holdout; never promote based on this holdout",
+    "legacy_rows": "separate context_version cohort; no silent imputation",
+    "missing_evidence": "HOLD",
+    "independently_authenticated": false,
+    "automatic_source_ingestion": false,
+    "champion_001_modified": false,
+    "position_source_gate": {
+      "position_basis": "historical_game_specific_single_position",
+      "target_basis": "pregame_role_reviewed",
+      "denominator": "reviewed actual opponent offensive possessions",
+      "league_baseline": "same method, same date window, 30 teams, reconciled totals and denominators",
+      "source_hashes_required": [
+        "assignment",
+        "league baseline",
+        "possessions"
+      ],
+      "reject": [
+        "present-day roster fallback",
+        "fantasy multi-position eligibility",
+        "G/F/C only",
+        "per-game denominator",
+        "partial league baseline",
+        "unreconciled rates"
+      ],
+      "source_review_attestations_are_not_independent_authentication": true,
+      "aggregate_runtime": {
+        "module": "challenger_nba_position_aggregation.py",
+        "input": "reviewed_position_window plus target_position_role, or existing pre-aggregated block, never both",
+        "contract": "complete 30-team final game manifest; two offense records per game; actual possessions; single historical position per player; reconciled counts; same window league rate weighted by possessions",
+        "markets": [
+          "points",
+          "rebounds",
+          "assists",
+          "threes",
+          "points_rebounds",
+          "points_assists",
+          "rebounds_assists",
+          "pra"
+        ],
+        "real_full_league_window_available": false,
+        "source_authentication": "review attestation only; no certification"
+      },
+      "public_source_screen": {
+        "observed_date": "2026-12-11",
+        "sources": [
+          {
+            "url": "https://nbahouse.net/defense-vs-position?stat=PTS&tf=season",
+            "disposition": "review_only",
+            "reason": "per-game numbers; usual position fallback for bench players"
+          },
+          {
+            "url": "https://statsnext.com/nba/defense-vs-position",
+            "disposition": "review_only",
+            "reason": "coarse G/F/C bins; multi-position exclusions"
+          },
+          {
+            "url": "https://www.statpro.io/stats/nba/defense-vs-position",
+            "disposition": "review_only",
+            "reason": "per-game PRA, not reconciled possession-normalized totals"
+          },
+          {
+            "url": "https://docs.sportquanta.com/api-reference/endpoints/basketball/nba/get-nba-team-dvp/",
+            "disposition": "not_connected",
+            "reason": "paid entitlement; per-game buckets with coarse fallbacks"
+          },
+          {
+            "url": "https://hoopr.sportsdataverse.org/reference/load_nba_stats_game_matchups.html",
+            "disposition": "candidate_separate_review",
+            "reason": "fractional tracked matchup possessions differ from actual team offensive possessions"
+          }
+        ]
+      }
+    }
+  },
+  "unified_research": {
+    "activation": "--probability-quality --matchup-context",
+    "legacy_features": "exact allowlist in every market cohort",
+    "same_engine": true,
+    "production_deployed": false,
+    "champion_001_modified": false,
+    "independent_review_required": true
+  },
+  "player_readiness_review": {
+    "status": "research_scorer_diagnostic_not_production_gate",
+    "markets": [
+      "player_prop",
+      "player_combo"
+    ],
+    "required": [
+      "exact_event_and_person_identity",
+      "source_digest",
+      "confirmed_active",
+      "none_confirmed_minutes_restriction",
+      "reviewed_rotation",
+      "ordered_positive_minutes_interval",
+      "projected_mean_matches_model_minutes_feature"
+    ],
+    "maximum_evidence_age_minutes": 30,
+    "missing_or_stale": "HOLD",
+    "passing_review": "REVIEW_ATTESTED_ONLY",
+    "independent_authentication": false,
+    "production_deployed": false,
+    "champion_001_modified": false,
+    "note": "No new fitted features or learned minutes distribution; live evidence mapping and downstream shortlist enforcement still required. Thirty-minute freshness is a conservative research policy, not empirically optimized."
+  },
+  "player_scenario_sensitivity": {
+    "status": "research_scorer_integrated_diagnostic_only",
+    "scenario_names": [
+      "low",
+      "base",
+      "high"
+    ],
+    "requires": [
+      "review_attested_player_readiness",
+      "fresh_same_player_event_contract_evidence",
+      "reviewed_teammate_usage",
+      "minutes_scenario_matches_readiness",
+      "exact_base_features",
+      "valid_combo_component_means_and_covariance"
+    ],
+    "scenario_weights": null,
+    "mixture_probability": null,
+    "calibrated_interval": false,
+    "baseline_probability_replaced": false,
+    "live_evidence_mapping": false,
+    "production_deployed": false,
+    "champion_001_modified": false,
+    "missing_evidence": "HOLD"
+  },
+  "parlay_intelligence": {
+    "status": "research_intake_integrated_diagnostics_only",
+    "minimum_matched_review_attested_games": 50,
+    "correlation": "pairwise binary phi; undefined for constant outcomes",
+    "weak_leg": "leave-one-out sole-failure count on identical matched sample; not causal or forward performance",
+    "price_review": "explicit combined DraftKings quote; exact contract keys, event, settlement review, effective boost eligibility and maximum 15-minute age",
+    "boost_changes_probability": false,
+    "joint_probability": null,
+    "joint_ev": null,
+    "replacement_ticket_requires_repricing": true,
+    "independent_quote_authentication": false,
+    "production_deployed": false,
+    "champion_001_modified": false,
+    "missing_evidence": "HOLD"
+  },
+  "forward_market_review": {
+    "status": "opt_in_research_intake_integrated",
+    "capture": "--forward-review-dir DIR --capture-market-forecast JSON",
+    "grading": "--forward-review-dir DIR --reviewed-market-outcomes JSONL",
+    "scope": [
+      "spread",
+      "total",
+      "player_prop",
+      "player_combo"
+    ],
+    "native_challenger_scorer": true,
+    "first_capture_per_exact_contract_and_model": true,
+    "local_exclusive_file_creation_not_tamper_proof": true,
+    "external_timestamp_authentication": false,
+    "exact_outcome_review_required": true,
+    "metrics": [
+      "hit_rate",
+      "mean_forecast",
+      "brier",
+      "log_loss",
+      "reliability_bins",
+      "hypothetical_unit_roi"
+    ],
+    "closing_line_value": "research same-line unboosted price comparison, exact contract and closing review required",
+    "recalibration_executed": false,
+    "automatic_scheduled_capture": false,
+    "qualified_training_rows": 0,
+    "certified_shadow_predictions": 0,
+    "production_deployed": false,
+    "champion_001_modified": false,
+    "closing_quote_input": "--reviewed-closing-quotes JSONL",
+    "weekly_readiness": {
+      "status": "HOLD",
+      "interval_days": 7,
+      "minimum_independently_graded_predictions": 500,
+      "forward_sample_used_for_fit": false,
+      "schedule_configured": false,
+      "independent_authentication_missing": true
+    }
+  },
+  "player_form_matchup_review": {
+    "status": "research_scorer_diagnostic_only",
+    "requires": [
+      "versioned_matchup_context",
+      "review_attested_player_readiness",
+      "exact_event_person_team_opponent_contract_crosswalk",
+      "source_pair_hashes",
+      "ten_observed_appearances_with_matching_contract_stat",
+      "form_available_as_of_candidate_snapshot"
+    ],
+    "max_form_review_age_hours": 24,
+    "consecutive_game_coverage_verified": false,
+    "independent_authentication": false,
+    "fitted_features_changed": false,
+    "baseline_probability_replaced": false,
+    "pace_integrated": false,
+    "live_ingestion": false,
+    "production_deployed": false,
+    "champion_001_modified": false,
+    "missing_evidence": "HOLD"
+  },
+  "pace_possession_review": {
+    "status": "research_scorer_diagnostic_only",
+    "markets": [
+      "spread",
+      "total",
+      "player_prop",
+      "player_combo"
+    ],
+    "basis": "reviewed actual offensive and defensive possessions; normalize historical pace to 48 minutes using actual game duration",
+    "minimum_games_per_team": 5,
+    "maximum_games_per_team": 40,
+    "maximum_snapshot_age_hours": 24,
+    "requires": [
+      "same historical window",
+      "reviewed complete game coverage",
+      "exact event and team identity",
+      "source hashes",
+      "final observations before snapshot"
+    ],
+    "reference_method": "arithmetic mean of team pace and arithmetic mean of team offense and opponent defense rates, not a fitted forecast",
+    "historical_large_margin_threshold_points": 20,
+    "future_blowout_probability": null,
+    "player_minutes_adjustment": null,
+    "independent_authentication": false,
+    "production_deployed": false,
+    "fitted_features_changed": false,
+    "champion_001_modified": false
+  },
+  "weekly_market_training_integration": {
+    "status": "candidate_branch_workflow_wired_not_deployed",
+    "existing_workflow": ".github/workflows/option-b-nba-training.yml",
+    "schedule_unchanged": true,
+    "required_repository_variables": [
+      "NBA_MARKET_HISTORY_RUN_ID",
+      "NBA_MARKET_HISTORY_SHA256"
+    ],
+    "artifact_name": "nba-reviewed-market-history",
+    "artifact_filename": "nba_reviewed_market_history.jsonl",
+    "review_attested_only": true,
+    "sha256_required": true,
+    "mode": [
+      "probability-quality",
+      "matchup-context"
+    ],
+    "minimum_training_rows_per_contract": 200,
+    "minimum_later_holdout_rows_per_contract": 50,
+    "empty_input": "HOLD",
+    "market_models_uncertified": true,
+    "automatic_live_capture": false,
+    "automatic_promotion": false,
+    "production_deployed": false,
+    "champion_001_modified": false
   }
 }

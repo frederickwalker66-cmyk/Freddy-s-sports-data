@@ -23,6 +23,7 @@ on:
       - 'tests/test_challenger_native_pregame_capture.py'
       - 'tests/test_challenger_training_readiness.py'
       - '.github/workflows/challenger-backtest.yml'
+      - '.github/workflows/option-b-nba-training.yml'
   pull_request:
     paths:
       - 'challenger_training_readiness.py'
@@ -40,6 +41,7 @@ on:
       - 'tests/test_challenger_native_pregame_capture.py'
       - 'tests/test_challenger_training_readiness.py'
       - '.github/workflows/challenger-backtest.yml'
+      - '.github/workflows/option-b-nba-training.yml'
 permissions:
   contents: read
 jobs:
@@ -55,6 +57,21 @@ jobs:
         run: python -m pip install -r requirements-calibration.txt
       - name: Run offline tests (all fixtures synthetic; no API keys)
         run: python -m unittest discover -s tests -v
+      - name: Exercise weekly market intake without credentials or qualified history
+        run: |
+          python v8_nba_training_intake.py --output-dir challenger_results/weekly_market_offline
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("challenger_results/weekly_market_offline")
+          report=json.loads((root/"NBA_RESEARCH_INTAKE.json").read_text())
+          assert report["market_probability_training"]["status"]=="HOLD"
+          assert report["market_probability_training"]["attempted"] is False
+          assert report["certified_challenger_001_predictions"]==0
+          assert report["certified_champion_001_predictions"]==0
+          assert report["original_champion_001_modified"] is False
+          assert not (root/"NBA_UNVERIFIED_MARKET_MODELS.json").exists()
+          PY
       - name: Review NBA independent evidence (fail closed)
         run: python challenger_nba_independent_review.py --output challenger_results/nba_independent_review.json
       - name: Inventory archived NBA source files (research only)

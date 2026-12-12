@@ -74,7 +74,12 @@ def parse_published_finals(raw, day):
             continue
         payload = originals[g["id"]]
         status = payload.get("Status")
-        if status not in ("Final", "F/OT", "F/2OT", "F/3OT"):
+        # Explicit trial/dev marker disqualifies the entire numeric result,
+        # even if the displayed score happens to agree with another source.
+        last_play = payload.get("LastPlay")
+        if isinstance(last_play, str) and last_play.strip().casefold() == "scrambled":
+            state = "provider_scrambled_data_quarantined"
+        elif status not in ("Final", "F/OT", "F/2OT", "F/3OT"):
             state = "provider_not_final"
         elif payload.get("IsClosed") is False:
             state = "provider_final_but_not_closed"

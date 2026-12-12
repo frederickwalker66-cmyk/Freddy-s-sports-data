@@ -175,6 +175,17 @@ def parse_nba_official(payload, crosscheck):
                     if type(n) is not int or not 0 <= n <= 100:
                         raise ValueError("invalid_nba_official_player_stat")
                     extracted[m] = n
+                # Optional fields are not imputed when an official schema lacks them.
+                three = stats.get("threePointersMade")
+                if type(three) is int and 0 <= three <= 100:
+                    extracted["threes_made"] = three
+                minutes = stats.get("minutes")
+                if isinstance(minutes, str):
+                    match = re.fullmatch(r"PT(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?", minutes)
+                    if match and (match[1] is not None or match[2] is not None):
+                        value = int(match[1] or 0) + float(match[2] or 0) / 60
+                        if 0 < value <= 70:
+                            extracted["minutes"] = round(value, 3)
             by_name[pn] = {"official_player_id": str(pid), "played": played,
                            "stats": extracted}
         result[side] = {"team_id": str(team_id), "players": by_name}
@@ -215,6 +226,7 @@ def compare_player_rows(espn, official, crosscheck):
                 "espn_event_id": crosscheck["espn_research_event_id"],
                 "nba_official_game_id": crosscheck["official_nba_game_id"],
                 "team_side": side, "player_name": e["player_name"],
+                "espn_team_id": e["team_id"],
                 "espn_player_id": e["player_id"],
                 "nba_official_person_id": matched["official_player_id"] if matched else None,
                 "espn_did_not_play": e["did_not_play"],
@@ -244,6 +256,12 @@ def compare_player_rows(espn, official, crosscheck):
                 item["stat_agreement"] = {
                     m: e[m] == matched["stats"][m] if type(e.get(m)) is int else False
                     for m in MARKETS}
+                item["corroborated_stats_research_only"] = {
+                    m: e[m] for m in MARKETS if item["stat_agreement"][m]}
+                for m in ("minutes", "threes_made"):
+                    v = e.get(m)
+                    if type(v) in (int, float) and v == matched["stats"].get(m):
+                        item["corroborated_stats_research_only"][m] = v
                 status = ("two_source_player_stats_agree_research_only"
                           if not disagreements else "two_source_player_stats_disagree")
             item["crosscheck_status"] = status
@@ -257,6 +275,8 @@ def compare_one(crosscheck, espn_bytes, nba_bytes, observed):
     espn_rows = parse_summary(a, crosscheck["espn_research_event_id"],
                               observed.astimezone(timezone.utc).isoformat())
     competition = a["header"]["competitions"][0]
+    if instant(competition.get("date")) != instant(crosscheck["official_nba_start_utc"]):
+        raise ValueError("espn_boxscore_start_mismatch")
     espn_ids = {}
     for side in ("home", "away"):
         matches = [x for x in competition["competitors"]
@@ -268,6 +288,11 @@ def compare_one(crosscheck, espn_bytes, nba_bytes, observed):
             raise ValueError("missing_espn_team_id")
         if nba_team_name(team.get("displayName")) != nba_team_name(crosscheck[side+"_team"]):
             raise ValueError("mismatched_espn_game_team")
+        score = matches[0].get("score")
+        if isinstance(score, str) and score.isdecimal():
+            score = int(score)
+        if type(score) is not int or score != crosscheck["espn_published_score"][side]:
+            raise ValueError("espn_boxscore_final_score_mismatch")
         espn_ids[side] = str(team["id"])
     if espn_ids["home"] == espn_ids["away"]:
         raise ValueError("same_espn_team_id_both_sides")
@@ -275,10 +300,18 @@ def compare_one(crosscheck, espn_bytes, nba_bytes, observed):
     trusted["_espn_team_ids"] = espn_ids
     official = parse_nba_official(b, crosscheck)
     rows = compare_player_rows(espn_rows, official, trusted)
+    for item in rows:
+        item["event_start_utc"] = competition["date"]
+        item["two_source_observed_at_utc"] = observed.astimezone(timezone.utc).isoformat()
+        item["source_pair_sha256"] = {
+            "espn": hashlib.sha256(espn_bytes).hexdigest(),
+            "nba": hashlib.sha256(nba_bytes).hexdigest(),
+        }
     return rows
 
 
 def run(crosschecks, fetcher=fetch_json_bytes, now=None, max_games=MAX_GAMES):
+    supplied_clock = now is not None
     now = now or datetime.now(timezone.utc)
     selected = choose_games(crosschecks, now, max_games)
     results, diagnostics, raws, reasons = [], [], {}, Counter()
@@ -287,7 +320,8 @@ def run(crosschecks, fetcher=fetch_json_bytes, now=None, max_games=MAX_GAMES):
         try:
             a = fetcher(SUMMARY_BASE + espn_id)
             b = fetcher(official_url(nba_id))
-            compared = compare_one(row, a, b, now)
+            observed = now if supplied_clock else datetime.now(timezone.utc)
+            compared = compare_one(row, a, b, observed)
             # Preserve untouched original source bytes; never make the game
             # pass by imputing missing individual values or guessing names.
             raws[espn_id] = {"espn": a, "nba": b}

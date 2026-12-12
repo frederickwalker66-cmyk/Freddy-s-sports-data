@@ -13,6 +13,10 @@ from pathlib import Path
 import re
 
 from challenger_backtest import sigmoid, source_url, timestamp, validate_record
+from challenger_sportsdataio_ingestion_trust import reject_untrusted_quantitative_evidence
+from challenger_nba_matchup_context import VERSION as CONTEXT_VERSION, derive_matchup_features
+from challenger_probability_quality import (VERSION as QUALITY_VERSION, walk_forward,
+    holdout_calibration, calibrate, market_comparison)
 
 VERSION = "challenger-001-nba-home-moneyline-v1"
 MIN_TRAIN = 200
@@ -43,6 +47,7 @@ def valid_digest(value):
 
 def qualified_history(row):
     """A recorded review is required, but cannot authenticate itself."""
+    reject_untrusted_quantitative_evidence(row)
     validate_record(row)
     # Free-trial SportsDataIO numerical inputs are never eligible for this
     # hybrid research lane, even if a review flag was set elsewhere.
@@ -256,7 +261,7 @@ def holdout_metrics(model, test):
     }
 
 
-def train_engine(rows, as_of=None, min_train=MIN_TRAIN, min_test=MIN_TEST):
+def train_engine(rows, as_of=None, min_train=MIN_TRAIN, min_test=MIN_TEST, *, probability_quality=False, context_version=None):
     """Train research model only on review-attested, point-in-time rows.
 
     The saved coefficients are fitted exclusively on chronologically earlier
@@ -268,11 +273,16 @@ def train_engine(rows, as_of=None, min_train=MIN_TRAIN, min_test=MIN_TEST):
     if not isinstance(now, datetime) or now.tzinfo is None:
         raise ValueError("as_of must be a timezone-aware datetime")
     now = now.astimezone(timezone.utc)
+    if context_version not in (None, CONTEXT_VERSION):
+        raise ValueError("unsupported context version")
     accepted, withheld, not_qualified = [], 0, 0
     seen = set()
     for row in rows:
         if not isinstance(row, dict):
             raise ValueError("historical row must be object")
+        if row.get("context_version") != context_version:
+            not_qualified += 1
+            continue
         if row.get("qualified_for_challenger_backtest") is not True:
             not_qualified += 1
             continue
@@ -286,6 +296,17 @@ def train_engine(rows, as_of=None, min_train=MIN_TRAIN, min_test=MIN_TEST):
                 timestamp(row["outcome_verified_at_utc"]) > now):
             withheld += 1
             continue
+        if context_version:
+            try:
+                features = dict(row["features"])
+                if set(features) != {"pregame_away_prior_margin_avg", "pregame_away_prior_win_rate",
+                                     "pregame_home_prior_margin_avg", "pregame_home_prior_win_rate"}:
+                    raise ValueError("unexpected moneyline features")
+                features.update(derive_matchup_features(row, market="moneyline"))
+                row = dict(row, features=features)
+            except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
+                not_qualified += 1
+                continue
         accepted.append(row)
     accepted.sort(key=lambda row: (timestamp(row["start_utc"]), row["event_id"]))
     report = {
@@ -330,9 +351,21 @@ def train_engine(rows, as_of=None, min_train=MIN_TRAIN, min_test=MIN_TEST):
             or len({r["outcome"] for r in test}) < 2):
         report["blocker"] = "insufficient_disjoint_chronological_train_or_test_evidence"
         return report, None
-    ridge, tuning = choose_ridge(eligible_train, names)
+    calibration = None
+    if probability_quality:
+        # Fixed incumbent fit in every OOF fold, avoiding tuning on OOF labels.
+        report["probability_quality_version"] = QUALITY_VERSION
+        report["walk_forward"], calibration = walk_forward(eligible_train, names, fit, predict_probability)
+        if calibration is None:
+            report["blocker"] = "insufficient_walk_forward_calibration_evidence"
+            return report, None
+        ridge, tuning = BASELINE_RIDGE, {"status":"fixed_incumbent_for_oof_calibration"}
+    else:
+        ridge, tuning = choose_ridge(eligible_train, names)
     held_model = fit(eligible_train, names, ridge=ridge)
     report["out_of_sample_exploratory_metrics"] = holdout_metrics(held_model, test)
+    if probability_quality:
+        report["untouched_holdout_calibration"] = holdout_calibration(held_model, test, calibration, predict_probability)
     report["training_only_model_selection"] = tuning
     old_fit = held_model if ridge == BASELINE_RIDGE else _ridge_fit(eligible_train, names, BASELINE_RIDGE)
     selected_loss, incumbent_loss = probability_losses(held_model, test), probability_losses(old_fit, test)
@@ -367,6 +400,15 @@ def train_engine(rows, as_of=None, min_train=MIN_TRAIN, min_test=MIN_TEST):
         "qualified_for_real_money_wagers": False,
         "champion_001_modified": False,
     }
+    if probability_quality:
+        model["probability_quality_version"] = QUALITY_VERSION
+        model["calibration"] = calibration
+    if context_version:
+        model["context_version"] = context_version
+        report["context_version"] = context_version
+        base = [n for n in names if not n.startswith("ctx_")]
+        restrict = lambda rows: [dict(r, features={n: r["features"][n] for n in base}) for r in rows]
+        report["matched_holdout_without_context"] = holdout_metrics(fit(restrict(eligible_train), base), restrict(test))
     model["artifact_sha256"] = digest(model)
     report["result"] = "fitted_unverified_research_model"
     report["fit_artifact_sha256"] = model["artifact_sha256"]
@@ -391,6 +433,7 @@ def score_future_event(model, candidate, now=None):
     observed = observed.astimezone(timezone.utc)
     if not isinstance(model, dict) or not isinstance(candidate, dict):
         raise ValueError("model and candidate must be objects")
+    reject_untrusted_quantitative_evidence(candidate)
     check = dict(model)
     stored_digest = check.pop("artifact_sha256", None)
     if (not valid_digest(stored_digest) or digest(check) != stored_digest
@@ -418,7 +461,34 @@ def score_future_event(model, candidate, now=None):
             or any(not source_url(candidate.get(k)) for k in (
                 "event_source_url", "feature_source_url", "availability_source_url"))):
         raise ValueError("source and injury/availability review attestations required")
-    p = predict_probability(model["fit"], candidate.get("features"))
+    if candidate.get("context_version") != model.get("context_version"):
+        raise ValueError("context schema mismatch")
+    features = candidate.get("features")
+    if model.get("context_version"):
+        if not isinstance(features, dict) or set(features) != {"pregame_away_prior_margin_avg", "pregame_away_prior_win_rate",
+                                     "pregame_home_prior_margin_avg", "pregame_home_prior_win_rate"}:
+            raise ValueError("unexpected moneyline features")
+        features = dict(features, **derive_matchup_features(candidate, market="moneyline"))
+    raw = predict_probability(model["fit"], features)
+    quality = {}
+    p = raw
+    if model.get("probability_quality_version"):
+        if model["probability_quality_version"] != QUALITY_VERSION or not model.get("calibration"):
+            raise ValueError("unknown or missing probability calibration")
+        p = calibrate(raw, model["calibration"])
+        quality = {"raw_research_probability_home_win": raw, "calibration": QUALITY_VERSION}
+        if candidate.get("opposite_quote") is not None:
+            from challenger_probability_quality import implied
+            if (candidate.get("sportsbook") != "DraftKings" or candidate.get("market") != "moneyline"
+                    or candidate.get("contract") != "full_game_moneyline" or candidate.get("line") is not None
+                    or not observed-timedelta(minutes=15) <= timestamp(candidate["odds_snapshot_utc"]) <= snapshot
+                    or not valid_digest(candidate.get("odds_snapshot_sha256"))):
+                raise ValueError("invalid paired moneyline quote")
+            quality.update(market_comparison(candidate, p))
+            quality["break_even"] = implied(candidate["american_odds"])
+            quality["research_ev"] = p/quality["break_even"]-1
+    if model.get("context_version"):
+        quality["context_version"] = model["context_version"]
     return {
         "stage": "challenger_001_prospective_research_only",
         "event_id": candidate["event_id"],
@@ -429,6 +499,7 @@ def score_future_event(model, candidate, now=None):
         "scored_at_utc": iso(observed),
         "snapshot_utc": iso(snapshot),
         "research_probability_home_win": round(p, 6),
+        **quality,
         "market_implied_probability_used_as_model": False,
         "injury_review_attestation_is_not_independent_live_verification": True,
         "certified_prediction": False,
@@ -444,11 +515,13 @@ def main(argv=None):
     parser.add_argument("--history", default="historical_results.jsonl")
     parser.add_argument("--output-dir", default="challenger_results/nba_probability")
     parser.add_argument("--candidate", help="single future NBA event JSON; research only")
+    parser.add_argument("--probability-quality", action="store_true", help="Walk-forward calibrated research fit")
+    parser.add_argument("--matchup-context", action="store_true", help="Train contextual research cohort only")
     args = parser.parse_args(argv)
     history_path = Path(args.history)
     rows = ([json.loads(line) for line in history_path.read_text(encoding="utf-8").splitlines()
              if line.strip()] if history_path.is_file() else [])
-    report, model = train_engine(rows)
+    report, model = train_engine(rows, probability_quality=args.probability_quality, context_version=CONTEXT_VERSION if args.matchup_context else None)
     dest = Path(args.output_dir)
     dest.mkdir(parents=True, exist_ok=True)
     if model is not None:

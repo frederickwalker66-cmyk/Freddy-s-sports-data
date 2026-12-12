@@ -158,3 +158,47 @@ def summarize(records):
         "champion_001_modified":False,
         "release_decision":"PROVIDER_QUANTITATIVE_SOURCE_NOT_AUTHENTICATED",
     }
+
+
+def reject_untrusted_quantitative_evidence(record):
+    """Reject known SportsDataIO and explicit scramble markers at model boundaries.
+    Missing provenance is NOT authenticated by passing this conservative screen.
+    Raw collection and schedule-only identity review remain separate.
+    """
+    if not isinstance(record, dict):
+        raise ValueError("quantitative evidence must be an object")
+    stack = [(record, 0)]
+    visited = 0
+    while stack:
+        node, depth = stack.pop()
+        visited += 1
+        if depth > 16 or visited > 50000:
+            raise ValueError("unbounded quantitative evidence")
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if not isinstance(key, str):
+                    raise ValueError("invalid evidence field")
+                name = re.sub(r"[^a-z0-9]", "", key.casefold())
+                if name in ("lastplay", "datastatus", "sourcequality", "quantitativefieldsourcestatus", "sourcestatus"):
+                    if isinstance(value, str) and value.strip().casefold() in (
+                        "scrambled", "provider_scrambled_data_quarantined", SOURCE_STATUS):
+                        raise ValueError("SportsDataIO scrambled evidence quarantined")
+                if name in ("isscrambled", "scrambled", "datascrambled") and value is True:
+                    raise ValueError("SportsDataIO scrambled evidence quarantined")
+                if name in ("providerscoresstatsoddsauthenticated", "numericvalueseligiblefortraining",
+                            "providerrealunscrambleddataentitlementauthenticated") and value is False:
+                    raise ValueError("SportsDataIO untrusted quantitative evidence quarantined")
+                if isinstance(value, str) and (
+                        name.endswith(("provider", "source", "sourceurl", "sourceid", "providerid", "providername"))
+                        or name in ("providerlabel", "sourcelabel", "sourceprovider")):
+                    label = re.sub(r"[^a-z0-9]", "", value.casefold())
+                    if "sportsdataio" in label:
+                        raise ValueError("SportsDataIO provider evidence quarantined")
+                if isinstance(value, (dict, list)):
+                    stack.append((value, depth + 1))
+        elif isinstance(node, list):
+            if len(node) > 50000:
+                raise ValueError("unbounded quantitative evidence")
+            stack.extend((v, depth + 1) for v in node if isinstance(v, (dict, list)))
+    return None
+
