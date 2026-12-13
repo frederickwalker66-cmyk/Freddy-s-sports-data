@@ -4,6 +4,7 @@ observations remain unavailable. No API keys, paid endpoints or model changes.
 """
 from datetime import datetime, timezone
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
 import hashlib
 import json
 import math
@@ -87,25 +88,41 @@ def players(game):
                            "threes": count(s["threePointersMade"])}
     return result
 
+def failure(exc):
+    # Report safe failure categories, never headers, response bodies or secrets.
+    if isinstance(exc, HTTPError):
+        return "HTTP_" + str(exc.code)
+    if isinstance(exc, URLError):
+        return "NETWORK_UNAVAILABLE"
+    if isinstance(exc, TimeoutError):
+        return "TIMEOUT"
+    return "INVALID_OR_UNAVAILABLE_" + type(exc).__name__
+
 def reconcile(report, *, fetcher=get_json, clock=None):
     """Called on actual public collection, not local replay. Max 15 box requests."""
     now = clock or (lambda: datetime.now(timezone.utc))
     result = {"source": "NBA_CDN_AND_ESPN", "source_url": SCOREBOARD,
               "status":"UNAVAILABLE", "games":[], "settlement_verified":False}
+    stage = "SCOREBOARD_FETCH"
     try:
         raw = fetcher(SCOREBOARD)
+        stage = "SCOREBOARD_PARSE"
         payload = decode(raw)
         board = payload["scoreboard"]
         received = now()
-        if board["gameDate"] != received.astimezone(NY).date().isoformat():
-            raise ValueError("wrong scoreboard date")
+        expected_date = report.get("date_et") or received.astimezone(NY).date().isoformat()
+        if board["gameDate"] != expected_date:
+            result["failure_stage"] = "SCOREBOARD_DATE"
+            result["failure_reason"] = "SOURCE_DATE_MISMATCH"
+            return result
         games = board["games"]
         if not isinstance(games,list) or len(games)>15:
             raise ValueError("invalid slate")
         result.update(status="OBSERVATION_ONLY", received_at=received.isoformat(),
                       scoreboard_sha256=hashlib.sha256(raw).hexdigest(),
                       provider_age_seconds=source_age(payload, received))
-    except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError) as exc:
+        result.update(failure_stage=stage, failure_reason=failure(exc))
         return result
     for e in report.get("games", []):
         row = {"espn_event_id":e["espn_event_id"], "matchup":e["matchup"],
@@ -164,8 +181,9 @@ def reconcile(report, *, fetcher=get_json, clock=None):
                 row["status"]="MATCHED_RECENT_PUBLIC_SNAPSHOT"
                 row["live_score"]=list(scores(g))
             row["player_stats"]=players(box_game)
-        except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError) as exc:
             row["box_status"]="SOURCE_UNAVAILABLE_OR_INVALID"
+            row["box_failure_reason"]=failure(exc)
     return result
 
 def grade_leg(leg, row):
@@ -206,3 +224,30 @@ def grade_leg(leg, row):
         return "PUBLIC_WIN" if diff>0 else "PUBLIC_LOSS" if diff<0 else "PUBLIC_PUSH"
     except (KeyError, TypeError, ValueError, OverflowError):
         return "UNVERIFIED"
+
+def grade_ticket(legs, reconciliation):
+    """Private exact-market reconciliation; do not infer a book's settlement.
+
+    Require a unique result per event and explicit supported market settlement
+    scope. A missing/invalid leg is never reported as won.
+    """
+    if not isinstance(legs, list) or not 1 <= len(legs) <= 25:
+        raise ValueError("expected 1 to 25 exact ticket legs")
+    by_id = {}
+    for row in reconciliation.get("games", []):
+        if isinstance(row, dict):
+            by_id.setdefault(row.get("espn_event_id"), []).append(row)
+    outcomes = []
+    for leg in legs:
+        grade = "UNVERIFIED"
+        if isinstance(leg, dict) and leg.get("settlement_scope") == "full_game_including_overtime":
+            eid = leg.get("espn_event_id")
+            if isinstance(eid, str) and eid.isdecimal():
+                rows = by_id.get(eid, [])
+                if len(rows) == 1:
+                    grade = grade_leg(leg, rows[0])
+        outcomes.append(grade)
+    counts = {k: outcomes.count(k) for k in ("PUBLIC_WIN", "PUBLIC_LOSS", "PUBLIC_PUSH", "UNVERIFIED")}
+    return {"leg_outcomes": outcomes, "counts": counts,
+            "sportsbook_settlement_verified": False,
+            "ticket_payout": None, "certified_bet": False}
