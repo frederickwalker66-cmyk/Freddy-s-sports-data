@@ -9,7 +9,7 @@
   "forward_calibration_graded_NBA_games": 209,
   "forward_calibration_report_version": "v8-nba-forward-calibration-v1",
   "forward_calibration_status": "HOLD_WAITING_FOR_100_FORWARD_GRADED_AND_WELL_POPULATED_BINS",
-  "generated_at_utc": "2026-12-13T06:01:29.687355+00:00",
+  "generated_at_utc": "2026-12-13T15:51:47.825735+00:00",
   "grade_runway_report": "data/v8_forward/GRADE_RUNWAY.json",
   "independently_verified_checkout_odds": 0,
   "last_graded_batch": {
@@ -20,34 +20,32 @@
     "certified_v8_predictions": 0,
     "champion_001_modified": false,
     "classification_accuracy_provisional": null,
-    "classification_decisions_home_vs_away": 13,
-    "evaluated_at_utc": "2026-12-13T06:01:29.420973+00:00",
-    "forecast_rows_in_scope": 13,
+    "classification_decisions_home_vs_away": 0,
+    "evaluated_at_utc": "2026-12-13T15:51:47.825703+00:00",
+    "forecast_rows_in_scope": 0,
     "forecasts_still_pending_or_unmatched": 0,
     "independent_publisher_or_GitHub_signatures_verified": false,
     "independently_verified_executable_DraftKings_odds": 0,
     "meets_minimum_50_forward_graded_games": false,
     "minimum_mature_grades_for_aggregate_skill": 50,
     "model_calibration_independently_certified": false,
-    "model_has_untouched_prospective_research_scorecard": true,
+    "model_has_untouched_prospective_research_scorecard": false,
     "neutral_50_50_Brier_not_sportsbook": null,
     "official_league_final_independently_verified": false,
     "original_champion_001_executable_authenticated": false,
     "original_champion_001_shadows_certified": 0,
-    "outcome_status_counts": {
-      "GRADED_ESPN_PUBLISHED_FINAL_RESEARCH_ONLY": 13
-    },
+    "outcome_status_counts": {},
     "probability_research_Brier": null,
     "probability_research_log_loss": null,
-    "real_forward_research_forecasts_graded": 13,
-    "status": "PROVISIONAL_FORWARD_RESEARCH_RESULTS_NOT_CERTIFIED",
+    "real_forward_research_forecasts_graded": 0,
+    "status": "PENDING_OR_MISSING_PUBLISHED_RESULTS",
     "version": "v8-NBA-forward-outcome-grader-v1",
     "warning": "Only the FIRST archived genuine pretipoff V8 Elo research probability per ESPN game is graded; no research probability is backfilled from the final. Results are public ESPN scores observed >=48h after the original start, not official league settlement or independent model validation. No Champion-001 certified shadows, live DraftKings odds, profitable EV or bets."
   },
   "mature_grading_completeness_pct": 100.0,
   "matured_ungraded_source_dates_deferred_due_to_budget": 0,
   "nba_forecasts_due_without_published_grade": 0,
-  "nba_forecasts_pending_48h": 15,
+  "nba_forecasts_pending_48h": 26,
   "nba_forward_forecasts_graded_research_only": 209,
   "nba_graded_minimum_required_for_research_ranking": 50,
   "nba_market_research_counts": {
@@ -85,12 +83,12 @@
     }
   },
   "nba_original_forecasts_quarantined": 0,
-  "nba_unique_original_forecasts_archived": 224,
+  "nba_unique_original_forecasts_archived": 235,
   "new_forecast_sync": {
-    "existing_or_later_forecasts_ignored": 103,
-    "mature_outcome_source_days_checked": 1,
-    "new_ESPN_published_outcomes_recorded": 13,
-    "new_forecasts_inserted": 6,
+    "existing_or_later_forecasts_ignored": 100,
+    "mature_outcome_source_days_checked": 0,
+    "new_ESPN_published_outcomes_recorded": 0,
+    "new_forecasts_inserted": 11,
     "new_identity_or_earliest_timestamp_conflicts_quarantined": 0,
     "original_receipt_files_added": 15
   },
@@ -98,12 +96,10 @@
   "ranking_status": "PROVISIONAL_RESEARCH_RANKING_NOT_CERTIFIED",
   "raw_archive_receipt": {
     "excluded_archive_or_duplicate_reasons": {
-      "later_duplicate_forecast_not_regraded": 189
+      "later_duplicate_forecast_not_regraded": 203
     },
-    "raw_forward_rows_seen": 298,
+    "raw_forward_rows_seen": 314,
     "source_github_run_ids": [
-      45599663328,
-      45704440094,
       45746075255,
       45749900641,
       45932569815,
@@ -136,9 +132,11 @@
       48764969286,
       48768156250,
       48964679718,
-      48967095069
+      48967095069,
+      49089382403,
+      49090862300
     ],
-    "unique_earliest_forecasts": 109
+    "unique_earliest_forecasts": 111
   },
   "research_model_scorecards_including_small_samples": [
     {
