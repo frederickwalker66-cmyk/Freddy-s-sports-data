@@ -16,6 +16,7 @@ WATCH = {
     "Offline code validation": "validate-data.yml",
     "Hourly source capture": "challenger-eight-sport-source-preflight.yml",
     "NBA live provider": "nba-live-connection.yml",
+    "NBA public live scoreboard": "v8-nba-live-updates.yml",
     "SharpAPI multi-sport": "collect-sharpapi.yml",
     "SportsDataIO intake": "sportsdataio-research-intake.yml",
     "Prospective game capture": "challenger-prospective-pregame.yml",
@@ -38,6 +39,7 @@ WATCH = {
 }
 COMMANDS = {
     "status": (),
+    "auto_maintenance": (),
     "all_free_diagnostics": ("validate-data.yml", "challenger-eight-sport-source-preflight.yml", "challenger-prospective-outcome-validation.yml"),
     # Research tasks are dispatched independently, NOT an atomic refresh.
     # Outcome completion triggers another calibration attempt; do not promote.
@@ -69,6 +71,84 @@ COMMANDS = {
 }
 PAID = {"nba_live_paid", "sportsdataio_paid"}
 
+# Explicit free recovery targets. Never rewrite code, credentials, weights,
+# or release thresholds. Job age is not provider data freshness.
+AUTO_TARGETS = {
+    "validate-data.yml": 7 * 24 * 60,
+    "challenger-nba-injury-source.yml": 24 * 60,
+    "v8-nba-live-updates.yml": 24 * 60,
+    "v8-durable-forward-ledger.yml": 48 * 60,
+    "v8-nfl-nhl-forward.yml": 48 * 60,
+    "v8-nfl-nhl-forward-grade-ledger.yml": 48 * 60,
+    "challenger-isotonic-calibration.yml": 48 * 60,
+    "v8-season-to-date.yml": 48 * 60,
+}
+AUTO_MAX_DISPATCHES = 3
+AUTO_COOLDOWN_MINUTES = 360
+
+def plan_maintenance(payloads, now):
+    """Recover stale/failed known free jobs. Repeated failure requires review."""
+    if not isinstance(now, datetime) or now.tzinfo is None:
+        raise ValueError("real_aware_timestamp_required")
+    plan, eligible = [], []
+    for index, (path, limit) in enumerate(AUTO_TARGETS.items()):
+        payload = payloads.get(path, {})
+        runs = payload.get("workflow_runs") if isinstance(payload, dict) else None
+        row = {"workflow": path, "decision": "UNKNOWN_NO_RETRY"}
+        plan.append(row)
+        if not isinstance(payload, dict) or payload.get("error") or not isinstance(runs, list) or not runs:
+            continue
+        production = []
+        malformed = False
+        for run in runs:
+            if not isinstance(run, dict):
+                malformed = True
+                break
+            if run.get("event") == "pull_request" or run.get("head_branch") != "main":
+                continue
+            try:
+                if type(run.get("id")) is not int:
+                    raise ValueError("run id")
+                t = datetime.fromisoformat(run["created_at"].replace("Z", "+00:00"))
+                if t.tzinfo is None or t > now:
+                    raise ValueError("invalid run timestamp")
+                production.append((t, run))
+            except (KeyError, TypeError, AttributeError, ValueError):
+                malformed = True
+                break
+        if malformed or not production:
+            continue
+        if any(run.get("status") != "completed" for _, run in production):
+            row["decision"] = "ACTIVE_OR_UNKNOWN_RUN_SKIP"
+            continue
+        production.sort(key=lambda pair: (pair[0], pair[1]["id"]), reverse=True)
+        t, recent = production[0]
+        age = (now-t).total_seconds()/60
+        row.update(last_run_id=recent["id"], age_minutes=round(age,1))
+        conclusion = recent.get("conclusion")
+        if conclusion == "success" and age <= limit:
+            row["decision"] = "RECENT_SUCCESS_NO_RETRY"
+            continue
+        if conclusion not in ("success","failure","timed_out","cancelled"):
+            continue
+        if age < AUTO_COOLDOWN_MINUTES:
+            row["decision"] = "COOLDOWN_SKIP"
+            continue
+        if conclusion != "success" and len(production) >= 2 and production[1][1].get("conclusion") in ("failure","timed_out","cancelled"):
+            row["decision"] = "REPEATED_FAILURE_REVIEW_REQUIRED"
+            continue
+        row["decision"] = "ELIGIBLE_RECOVERY"
+        eligible.append((0 if conclusion != "success" else 1, index, row))
+    selected = []
+    for _, _, row in sorted(eligible, key=lambda item: item[:2]):
+        if len(selected) < AUTO_MAX_DISPATCHES:
+            selected.append(row["workflow"])
+            row["decision"] = "RECOVERY_DISPATCH_PLANNED"
+        else:
+            row["decision"] = "DEFERRED_CYCLE_BUDGET"
+    return selected, plan
+
+
 # Checks the latest workflow RUN, not the age of an underlying bookmaker quote.
 # Limits exceed expected scheduled gaps plus GitHub's best-effort delays.
 # Stale work is a dashboard warning, NEVER automatic paid data collection.
@@ -81,6 +161,7 @@ CADENCE_LIMITS_MINUTES = {
     "NFL/NHL durable forward grading": 48 * 60,
     "Eight-sport last-5/last-10 source": 48 * 60,
     "NBA official injury evidence": 24 * 60,
+    "NBA public live scoreboard": 24 * 60,
     "Public web dashboard": 90,
 }
 
@@ -232,6 +313,11 @@ def markdown(report):
         lines.append("Stale prior successful runs: " + ", ".join(report["stale_successful_workflows"]))
     if report["unknown_workflows"]:
         lines.append("Unknown or unobserved workflows: " + ", ".join(report["unknown_workflows"]))
+    if "auto_maintenance_plan" in report:
+        lines.extend(["", "## Controlled automatic recovery",
+                      "At most three allowlisted free dispatches; repeated failures require review. No code rewrites or model promotion."])
+        for row in report["auto_maintenance_plan"]:
+            lines.append(f"- {row['workflow']}: {row['decision']}")
     lines.extend(["", "**Private boardroom:** offline checks do not verify Cloudflare Access, runtime secrets, or a live Zoom session. Live access remains unverified.", "", "## Commands requested", ""])
     if report["requested_workflow_dispatches"]:
         for item in report["requested_workflow_dispatches"]:
@@ -287,14 +373,22 @@ def main(argv=None):
         p.error(str(exc))
     if not os.environ.get("GH_TOKEN"):
         p.error("GH_TOKEN_unavailable_no_dispatch")
-    dispatches = [dispatch(path) for path in targets]
     responses = {
         path: github_json(f"repos/{REPO}/actions/workflows/{path}/runs?per_page=15")
         for path in WATCH.values()
     }
+    plan = []
+    if args.command == "auto_maintenance":
+        targets, plan = plan_maintenance(responses, datetime.now(timezone.utc))
+    dispatches = [dispatch(path) for path in targets]
     raw_branch = github_json(f"repos/{REPO}/branches/main").get("protected")
     protected = raw_branch if type(raw_branch) is bool else None
     report = compose(responses, protected, dispatches, datetime.now(timezone.utc))
+    if args.command == "auto_maintenance":
+        report["auto_maintenance_plan"] = plan
+        report["auto_maintenance_dispatch_limit"] = AUTO_MAX_DISPATCHES
+        report["automatic_model_promotion"] = False
+        report["automatic_code_rewrite"] = False
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
     (out / "PHONE_DASHBOARD.json").write_text(json.dumps(report, indent=2, sort_keys=True)+"\n")

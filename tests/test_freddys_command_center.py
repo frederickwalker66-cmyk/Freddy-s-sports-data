@@ -1,7 +1,7 @@
 """Offline phone control center validation: never call external paid sources."""
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import unittest
-from freddys_command_center import approve, compose, latest, markdown, WATCH
+from freddys_command_center import approve, compose, latest, markdown, WATCH, plan_maintenance, AUTO_TARGETS
 NOW = datetime(2026, 11, 6, 21, 0, tzinfo=timezone.utc)
 def run(n, conclusion="success", event="schedule", status="completed", branch="main"):
     return {"id": n, "created_at": "2026-11-06T20:00:00Z",
@@ -149,5 +149,46 @@ class BoardroomMonitoringTests(unittest.TestCase):
         self.assertIn("V9 Zoom offline checks", report["unknown_workflows"])
         self.assertIn("Unknown or unobserved workflows", markdown(report))
         self.assertIn("Live access remains unverified", markdown(report))
+class AutoMaintenanceTests(unittest.TestCase):
+    def test_allowlist_and_budget(self):
+        p={path:{"workflow_runs":[run(i+1)]} for i,path in enumerate(AUTO_TARGETS)}
+        targets,plan=plan_maintenance(p,NOW+timedelta(days=9))
+        self.assertEqual(len(targets),3)
+        self.assertTrue(set(targets).issubset(set(WATCH.values())))
+        self.assertTrue(set(targets).isdisjoint({"collect-sharpapi.yml","nba-live-connection.yml","sportsdataio-research-intake.yml"}))
+        self.assertEqual(sum(r["decision"]=="DEFERRED_CYCLE_BUDGET" for r in plan),len(AUTO_TARGETS)-3)
+    def test_no_duplicate_active_jobs(self):
+        path="v8-nba-live-updates.yml"
+        p={path:{"workflow_runs":[run(3),run(2,status="in_progress",conclusion=None)]}}
+        targets,plan=plan_maintenance(p,NOW+timedelta(days=3))
+        self.assertNotIn(path,targets)
+        self.assertEqual(next(r["decision"] for r in plan if r["workflow"]==path),"ACTIVE_OR_UNKNOWN_RUN_SKIP")
+    def test_repeated_failure_escalates(self):
+        path="challenger-isotonic-calibration.yml"
+        p={path:{"workflow_runs":[run(3,conclusion="failure"),run(2,conclusion="failure")]}}
+        targets,plan=plan_maintenance(p,NOW+timedelta(days=2))
+        self.assertEqual(targets,[])
+        self.assertEqual(next(r["decision"] for r in plan if r["workflow"]==path),"REPEATED_FAILURE_REVIEW_REQUIRED")
+    def test_single_failure_recovery_after_cooldown(self):
+        path="v8-nba-live-updates.yml"
+        p={path:{"workflow_runs":[run(3,conclusion="failure"),run(2)]}}
+        self.assertEqual(plan_maintenance(p,NOW)[0],[])
+        self.assertEqual(plan_maintenance(p,NOW+timedelta(hours=7))[0],[path])
+    def test_unknown_and_recent_sources_are_not_dispatched(self):
+        p={"v8-durable-forward-ledger.yml":{"error":True},
+           "v8-nba-live-updates.yml":{"workflow_runs":[run(3)]},
+           "v8-season-to-date.yml":{"workflow_runs":[run(4,event="pull_request")]},
+           "challenger-nba-injury-source.yml":None}
+        self.assertEqual(plan_maintenance(p,NOW)[0],[])
+    def test_future_metadata_fails_closed(self):
+        p={"v8-nba-live-updates.yml":{"workflow_runs":[run(3)]}}
+        self.assertEqual(plan_maintenance(p,NOW-timedelta(days=2))[0],[])
+    def test_command_remains_nonpromoting(self):
+        self.assertEqual(approve("auto_maintenance",False),())
+        r=compose({},None,[],NOW)
+        self.assertFalse(r["independent_model_recalibration_certified"])
+        self.assertFalse(r["champion_001_modified"])
+        self.assertEqual(r["certified_positive_ev_bets"],0)
+
 if __name__ == "__main__":
     unittest.main()
