@@ -73,3 +73,7 @@ Exploratory logit calibration: p' = logistic(a + b logit(p)); choose a in [-1,1]
 ## December 6, 2026 — afternoon maintenance request
 
 Operator requested full maintenance: use the existing allowlisted 14-workflow free refresh, keep Champion-001 frozen, no paid provider calls, no wagers or production release changes. Verify downstream run conclusions separately; retain HOLD on missing authenticated evidence. Existing market-ledger PR #329 is draft; do not merge or activate without verification.
+
+## Controlled automatic maintenance
+
+The existing twice-daily Command Center schedule (12:11 and 23:11 UTC, best effort) now selects `auto_maintenance`. You may also select this command manually. It inspects main production job metadata and requests at most three explicitly allowlisted, free recovery workflows per cycle, after a six-hour cooldown. It skips active/unknown jobs and escalates two consecutive failures for human review. Existing outcome grading and calibration schedules remain active. This is operational recovery, not a self-modifying model: no arbitrary code changes, paid source calls, credential resets, model promotion, wagers or independent certification. The dashboard distinguishes recovery dispatch requests from verified completion. Qualified chronological evidence and untouched holdout validation remain mandatory before any new Challenger fit; Champion-001 stays frozen. There is no automatic rollback because no model promotion is performed.
