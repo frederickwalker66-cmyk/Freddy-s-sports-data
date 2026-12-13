@@ -73,6 +73,7 @@ class ForwardCalibrationTests(unittest.TestCase):
             self.assertEqual(total["completed"],49)
             info=result["models"][0]
             self.assertIsNone(info["research_Brier"])
+            self.assertIsNone(info["home_probability_bias"])
             self.assertIsNone(info["research_log_loss"])
             self.assertIsNone(info["exploratory_expected_calibration_error"])
             self.assertTrue(all(b["observed_home_win_frequency"] is None
@@ -107,6 +108,11 @@ class ForwardCalibrationTests(unittest.TestCase):
                              [20,20,20,20,20])
             self.assertEqual(sum(b["home_wins"] for b in model["fixed_predeclared_probability_bins"]),66)
             self.assertIsInstance(model["exploratory_expected_calibration_error"],float)
+            self.assertAlmostEqual(model["mean_original_home_probability"], .5)
+            self.assertAlmostEqual(model["observed_home_win_frequency"], .66)
+            self.assertAlmostEqual(model["home_probability_bias"], -.16)
+            self.assertEqual(model["sparse_occupied_bins_for_ECE"], [])
+            self.assertTrue(model["market_benchmark_status"].startswith("UNAVAILABLE"))
             self.assertIsInstance(model["day_cluster_bootstrap_approximate_Brier_95pct_CI"],list)
             self.assertLessEqual(*model["day_cluster_bootstrap_approximate_Brier_95pct_CI"])
             self.assertTrue(all(b["wilson_95pct_descriptive_interval"] is not None

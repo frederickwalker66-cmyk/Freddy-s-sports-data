@@ -3,7 +3,7 @@ import copy
 from datetime import datetime, timezone
 import json
 import unittest
-from v8_nba_source_reconciliation import reconcile, grade_leg, SCOREBOARD, source_age
+from v8_nba_source_reconciliation import reconcile, grade_leg, grade_ticket, SCOREBOARD, source_age
 
 NOW=datetime(2026,12,12,23,0,tzinfo=timezone.utc)
 def fixture(status=3):
@@ -69,6 +69,32 @@ class ReconciliationTest(unittest.TestCase):
     def test_missing_box_keeps_public_final(self):
         e,b,x=fixture()
         self.assertEqual(run(e,b,{})["status"],"MATCHED_PUBLIC_FINAL")
+
+    def test_http_failure_visible_without_secrets(self):
+        from urllib.error import HTTPError
+        def blocked(url):
+            raise HTTPError(url,403,"private detail",None,None)
+        result=reconcile({"games":[]},fetcher=blocked,clock=lambda:NOW)
+        self.assertEqual(result["failure_reason"],"HTTP_403")
+        self.assertEqual(result["failure_stage"],"SCOREBOARD_FETCH")
+        self.assertNotIn("private detail",str(result))
+    def test_wrong_board_date_visible(self):
+        e,b,x=fixture()
+        b["scoreboard"]["gameDate"]="2026-12-11"
+        result=reconcile(e,fetcher=lambda _:json.dumps(b).encode(),clock=lambda:NOW)
+        self.assertEqual(result["failure_reason"],"SOURCE_DATE_MISMATCH")
+    def test_ticket_scope_and_missing_event(self):
+        row=run(*fixture())
+        leg={"espn_event_id":"1","market":"moneyline","side":"away",
+             "settlement_scope":"full_game_including_overtime"}
+        result=grade_ticket([leg,dict(leg,espn_event_id="2"),dict(leg,settlement_scope="first_half")],{"games":[row]})
+        self.assertEqual(result["leg_outcomes"],["PUBLIC_WIN","UNVERIFIED","UNVERIFIED"])
+        self.assertIsNone(result["ticket_payout"])
+        self.assertFalse(result["sportsbook_settlement_verified"])
+    def test_duplicate_event_withheld(self):
+        row=run(*fixture())
+        leg={"espn_event_id":"1","market":"moneyline","side":"away","settlement_scope":"full_game_including_overtime"}
+        self.assertEqual(grade_ticket([leg],{"games":[row,row]})["leg_outcomes"],["UNVERIFIED"])
 
 if __name__=="__main__":
     unittest.main()

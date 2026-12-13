@@ -10,11 +10,15 @@ on:
     branches: [main]
     paths:
       - 'v8_nba_live_updates.py'
+      - 'v8_nba_source_reconciliation.py'
+      - 'tests/test_v8_nba_source_reconciliation.py'
       - 'tests/test_v8_nba_live_updates.py'
       - '.github/workflows/v8-nba-live-updates.yml'
   pull_request:
     paths:
       - 'v8_nba_live_updates.py'
+      - 'v8_nba_source_reconciliation.py'
+      - 'tests/test_v8_nba_source_reconciliation.py'
       - 'tests/test_v8_nba_live_updates.py'
       - '.github/workflows/v8-nba-live-updates.yml'
 
@@ -36,7 +40,9 @@ jobs:
         with:
           python-version: '3.12'
       - name: Validate scoreboard, odds and player eligibility fail-closed guards
-        run: python -m unittest discover -s tests -p 'test_v8_nba_live_updates.py' -v
+        run: |
+          python -m unittest discover -s tests -p 'test_v8_nba_live_updates.py' -v
+          python -m unittest discover -s tests -p 'test_v8_nba_source_reconciliation.py' -v
 
   as-observed-nba:
     needs: offline-validation

@@ -10,6 +10,7 @@ import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 from urllib.request import Request, urlopen
@@ -18,7 +19,7 @@ from zoneinfo import ZoneInfo
 from v8_nba_slate_best_bets import read_today_schedule
 from v8_sharp_archive import read_archive
 from v8_quote_freshness import quote_freshness
-from v8_nba_source_reconciliation import reconcile, grade_leg
+from v8_nba_source_reconciliation import reconcile, grade_ticket
 
 NY = ZoneInfo("America/New_York")
 MAX_SCOREBOARD_BYTES = 5_000_000
@@ -411,6 +412,8 @@ def render(report):
                   "Receipt time is not provider update time; unconfirmed scores above remain source observations only."])
     for row in reconciliation.get("games", []):
         lines.append("- " + _short(row["matchup"]) + ": " + row["status"])
+        if row.get("box_failure_reason"):
+            lines.append("  - Box source failure: " + _short(row["box_failure_reason"]))
         if row.get("final_score") is not None:
             lines.append("  - Public final (away-home): " + str(row["final_score"]))
         if row.get("live_score") is not None:
@@ -421,6 +424,9 @@ def render(report):
                          ", 3PM " + str(player["threes"]))
     if not reconciliation.get("games"):
         lines.append("Official independent feed unavailable or not requested.")
+    if reconciliation.get("failure_reason"):
+        lines.append("Official source failure: " + _short(reconciliation.get("failure_stage")) +
+                     " / " + _short(reconciliation["failure_reason"]))
     injury = report["injury_workflow_reference"]
     lines.extend([
         "",
@@ -485,6 +491,25 @@ def run(*, output_dir, scoreboard_file=None, injury_metadata=None,
     return report
 
 
+def reconcile_private_ticket(report, ticket_file, output_file):
+    """Never put private slip contents in public workflow reports or logs."""
+    src, dst = Path(ticket_file).expanduser().resolve(), Path(output_file).expanduser().resolve()
+    for p in (src, dst):
+        if any((parent / ".git").exists() for parent in p.parents):
+            raise ValueError("private ticket paths must be outside Git repositories")
+    if src == dst or not src.is_file() or src.stat().st_size > 100_000:
+        raise ValueError("invalid private ticket input")
+    if dst.exists():
+        raise ValueError("choose a new private output path")
+    legs = json.loads(src.read_text(encoding="utf-8"))
+    result = grade_ticket(legs, report.get("official_nba_reconciliation", {}))
+    result["observed_at_utc"] = report["observed_at_utc"]
+    fd = os.open(dst, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(result, f, indent=2)
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--scoreboard-file")
@@ -492,10 +517,16 @@ def main():
     parser.add_argument("--sharp-archive-dir")
     parser.add_argument("--full-stack-report")
     parser.add_argument("--output-dir", required=True)
+    parser.add_argument("--private-ticket-file", help="Local exact-market JSON list outside Git")
+    parser.add_argument("--private-ticket-output", help="New local result path outside Git")
     args = parser.parse_args()
+    if bool(args.private_ticket_file) != bool(args.private_ticket_output):
+        parser.error("provide both private ticket paths or neither")
     result = run(output_dir=args.output_dir, scoreboard_file=args.scoreboard_file,
                  injury_metadata=args.injury_metadata, sharp_archive_dir=args.sharp_archive_dir,
                  full_stack_report=args.full_stack_report)
+    if args.private_ticket_file:
+        reconcile_private_ticket(result, args.private_ticket_file, args.private_ticket_output)
     print(json.dumps({
         "source_status": result["source_status"],
         "games_reported": result["published_game_count"],
