@@ -4,7 +4,7 @@ import tempfile
 from pathlib import Path
 import unittest
 from unittest.mock import patch
-from challenger_exact_market_audit import audit, log_forecast, grade_forecast, digest, identity
+from challenger_exact_market_audit import audit, connect, log_forecast, grade_forecast, digest, identity
 
 NOW=datetime(2026,12,12,20,tzinfo=timezone.utc)
 def leg(event="1", p=.7):
@@ -45,11 +45,29 @@ class ExactAudit(unittest.TestCase):
         self.assertIsNone(audit(xs,300,j,now=NOW)["joint_ev_research_only"])
         j["probability"]=.4
         self.assertAlmostEqual(audit(xs,300,j,now=NOW)["joint_ev_research_only"],.6)
+    def test_ledger_rejects_repository_ancestor(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/".git").mkdir()
+            (root/"nested").mkdir()
+            path=root/"nested"/"private.db"
+            with self.assertRaisesRegex(ValueError, "private ledger must be outside Git repository"):
+                connect(path)
+            self.assertFalse(path.exists())
+
     def test_ledger(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"private.db"
             x=leg()
-            with patch("challenger_exact_market_audit.datetime") as clock:
+            # Give the SQLite roundtrip a simulated non-repository temp root.
+            # Some sandboxes mount .git sentinels on physical temp ancestors;
+            # the separate test above executes the real production guard.
+            checkout_markers={parent/".git" for parent in Path(tmp).resolve().parents}
+            real_exists=Path.exists
+            def fixture_exists(candidate):
+                return False if candidate in checkout_markers else real_exists(candidate)
+            with patch.object(Path, "exists", fixture_exists), \
+                 patch("challenger_exact_market_audit.datetime") as clock:
                 clock.now.return_value=NOW
                 k=log_forecast(path,x)
                 self.assertEqual(k,log_forecast(path,x))
