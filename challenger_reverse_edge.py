@@ -12,7 +12,8 @@ def reverse_edge(opening, current, splits, now):
         raise ValueError("market mismatch")
     if current["market"] not in ("spread","total"):
         raise ValueError("unsupported movement convention")
-    if current.get("side") not in ("over","under","spread") or opening.get("side")!=current["side"]:
+    sides = ("spread",) if current["market"] == "spread" else ("over","under")
+    if current.get("side") not in sides or opening.get("side")!=current["side"]:
         raise ValueError("side mismatch")
     a,b,c=map(instant,(opening["snapshot_utc"],current["snapshot_utc"],splits["snapshot_utc"]))
     if not a<b<=now<instant(current["start_utc"]) or not now-timedelta(minutes=15)<=b or abs(c-b)>timedelta(minutes=5) or c>now:
@@ -25,4 +26,5 @@ def reverse_edge(opening, current, splits, now):
     harder=(new>old if current["side"]=="over" else new<old)
     return dict(status="HOLD",reverse_candidate=harder and tickets<.5 and handle>tickets,
                 handle_ticket_gap=handle-tickets,injury_context_verified=False,
+                use="context_only", can_authorize_pick=False, expected_value=None,
                 certified=False,champion_001_modified=False)

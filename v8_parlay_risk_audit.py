@@ -200,6 +200,10 @@ def audit_ticket(ticket):
     warnings = list(structural_risks)
     warnings.extend(prop_diagnostic["warning_codes"])
     warnings.extend(margin_diagnostic["margin_overlap_warning_codes"])
+    impossible_joint = (
+        "moneyline_spread_joint_win_mathematically_impossible" in margin_diagnostic["margin_overlap_warning_codes"]
+        or "nba_joint_prop_win_mathematically_impossible" in prop_diagnostic["warning_codes"]
+    )
     if same_game:
         warnings.append("same_game_legs_are_correlated_do_not_multiply_independent_probabilities")
     if same_player:
@@ -227,6 +231,10 @@ def audit_ticket(ticket):
         "same_game_margin_overlap": margin_diagnostic["margin_overlap_groups"],
         "same_game_margin_warning_codes": margin_diagnostic["margin_overlap_warning_codes"],
         "correlation_risk_flagged": bool(same_game),
+        "same_game_review_status": (
+            "IMPOSSIBLE_ALL_WIN" if impossible_joint else
+            "NEEDS_JOINT_FORECAST_AND_COMBINED_QUOTE" if same_game else "NOT_APPLICABLE"
+        ),
         "structural_risk_flags": structural_risks,
         "prior_pass_hold_reject_leg_numbers": prior_pass_or_hold_legs,
         # As-supplied outcomes are a descriptive record, never authoritative

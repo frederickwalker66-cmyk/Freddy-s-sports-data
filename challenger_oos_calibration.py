@@ -19,6 +19,94 @@ def implied(american):
     return abs(american)/(abs(american)+100) if american<0 else 100/(american+100)
 
 
+def proper_scores(pairs):
+    n = len(pairs)
+    brier = math.fsum((p-y)**2 for p,y in pairs)/n
+    loss = -math.fsum(y*math.log(p)+(1-y)*math.log1p(-p) for p,y in pairs)/n
+    return {"brier": round(brier,6), "log_loss": round(loss,6)}
+
+
+def paired_comparison(pairs, minimum):
+    result = {"paired_samples":len(pairs), "model":None, "comparator":None,
+              "status":"insufficient_paired_holdout"}
+    if len(pairs) >= minimum:
+        result.update(status="scored", model=proper_scores([(p,y) for p,_,y in pairs]),
+                      comparator=proper_scores([(q,y) for _,q,y in pairs]))
+    return result
+
+
+def probability(value):
+    return type(value) in (int,float) and math.isfinite(value) and 0<value<1
+
+
+def market_pair(row, prefix):
+    # Require reviewers to match the exact contract (line, period and settlement)
+    # as well as verifying both sportsbook sides. Never normalize a 3-way book.
+    if (row.get(f"{prefix}_sportsbook") != "DraftKings"
+            or row.get(f"{prefix}_market_two_sided_verified") is not True
+            or row.get(f"same_book_{prefix}_lines_verified") is not True
+            or row.get(f"{prefix}_exact_contract_verified") is not True):
+        return None
+    if prefix == "decision" and row.get("decision_quotes_available_at_forecast_verified") is not True:
+        return None
+    try:
+        a = implied(row[f"{prefix}_side_american"])
+        b = implied(row[f"{prefix}_opposite_american"])
+        return a/(a+b)
+    except (ValueError, KeyError):
+        return None
+
+
+def confidence_bands(data, minimum):
+    result=[]
+    for lo,hi in ((.50,.55),(.55,.60),(.60,.65),(.65,.70),(.70,.75),(.75,.80),(.80,1.)):
+        band=[(max(p,1-p), int((p>=.5)==bool(y))) for p,y,_ in data
+              if lo<=max(p,1-p)<hi]
+        entry={"range":[lo,hi],"samples":len(band),"mean_confidence":None,
+               "observed_accuracy":None,"overconfidence_points":None}
+        if len(band)>=minimum:
+            predicted=math.fsum(p for p,_ in band)/len(band)
+            actual=math.fsum(y for _,y in band)/len(band)
+            entry.update(mean_confidence=round(predicted,6),observed_accuracy=round(actual,6),
+                         overconfidence_points=round(100*(predicted-actual),3))
+        result.append(entry)
+    return result
+
+
+def corrective_diagnostics(data, minimum):
+    # One observation per event for home-weight and confidence diagnostics.
+    # Multiple props on one game must not inflate the event sample threshold.
+    counts=defaultdict(int)
+    for _,_,row in data:
+        event=row.get("event_id")
+        if isinstance(event,str) and event:
+            counts[event]+=1
+    distinct=[(p,y,r) for p,y,r in data if isinstance(r.get("event_id"),str)
+              and counts[r["event_id"]]==1]
+    def prices(prefix):
+        return [(p,q,y) for p,y,r in distinct if (q:=market_pair(r,prefix)) is not None]
+    home=[(p,q,y) for p,y,r in distinct
+          if r.get("venue_status")=="verified_home_court"
+          and r.get("no_home_weight_replay_verified") is True
+          and probability(q:=r.get("no_home_weight_probability"))]
+    props=[(p,q,y) for p,y,r in distinct
+           if r.get("market_type") in ("player_prop","player_combo")
+           and r.get("pregame_player_availability_and_rotation_verified") is True
+           and r.get("point_in_time_defensive_matchup_verified") is True
+           and r.get("no_matchup_feature_replay_verified") is True
+           and probability(q:=r.get("no_matchup_feature_probability"))]
+    return {
+        "distinct_single_observation_events":len(distinct),
+        "confidence_bands_minimum_per_band":minimum,
+        "confidence_bands":confidence_bands(distinct,minimum),
+        "vs_decision_time_no_vig":paired_comparison(prices("decision"),minimum),
+        "vs_closing_no_vig":paired_comparison(prices("closing"),minimum),
+        "vs_zero_home_weight":paired_comparison(home,minimum),
+        "neutral_sites_excluded_from_home_ablation":True,
+        "props_vs_no_defensive_matchup":paired_comparison(props,minimum),
+    }
+
+
 def score(rows, min_holdout=MIN_HOLDOUT):
     if not isinstance(rows,list) or min_holdout<1:
         raise ValueError("invalid diagnostic request")
@@ -67,14 +155,9 @@ def score(rows, min_holdout=MIN_HOLDOUT):
         verified_clv=[]
         receipts=[]
         for a,b,row in data:
-            if (row.get("closing_market_two_sided_verified") is True
-                    and row.get("same_book_closing_lines_verified") is True):
-                try:
-                    q1=implied(row["closing_side_american"])
-                    q2=implied(row["closing_opposite_american"])
-                    market_pairs.append((q1/(q1+q2),b))
-                except (ValueError,KeyError):
-                    pass
+            market_probability=market_pair(row,"closing")
+            if market_probability is not None:
+                market_pairs.append((market_probability,b))
             if row.get("independent_closing_price_verified") is True:
                 try:
                     verified_clv.append(implied(row["closing_side_american"])-implied(row["entry_american"]))
@@ -104,6 +187,7 @@ def score(rows, min_holdout=MIN_HOLDOUT):
         result.append({
             "league":league,"market_type":market,"model_version":version,
             "holdout_samples":n,"minimum_holdout_met":n>=min_holdout,
+            "corrective_diagnostics":corrective_diagnostics(data,min_holdout),
             "brier":round(brier,6) if n>=min_holdout else None,
             "log_loss":round(logloss,6) if n>=min_holdout else None,
             "hit_rate_at_0_5":round(hit,6) if n>=min_holdout else None,

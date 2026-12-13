@@ -84,6 +84,7 @@ class TicketOutcomeGeometryTests(unittest.TestCase):
             "displayed_total_payout_usd": "35.00", "legs": rows,
         })
         self.assertEqual(report["same_game_margin_overlap"][0]["home_margin_max"], 6)
+        self.assertEqual(report["same_game_review_status"], "NEEDS_JOINT_FORECAST_AND_COMBINED_QUOTE")
         self.assertIn("moneyline_spread_only_seven_or_fewer_winning_margins",
                       report["warning_codes"])
         self.assertEqual(report["certified_positive_ev_bets"], 0)
