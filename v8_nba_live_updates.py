@@ -18,6 +18,7 @@ from zoneinfo import ZoneInfo
 from v8_nba_slate_best_bets import read_today_schedule
 from v8_sharp_archive import read_archive
 from v8_quote_freshness import quote_freshness
+from v8_nba_source_reconciliation import reconcile, grade_leg
 
 NY = ZoneInfo("America/New_York")
 MAX_SCOREBOARD_BYTES = 5_000_000
@@ -404,6 +405,22 @@ def render(report):
     if not report["games"]:
         lines.append("| N/A — source unavailable or no published regular/postseason games | "
                      "N/A | N/A | N/A | N/A | HOLD |")
+    reconciliation = report.get("official_nba_reconciliation", {})
+    lines.extend(["", "## Official NBA / ESPN reconciliation",
+                  "Matching public observations are not sportsbook settlement.",
+                  "Receipt time is not provider update time; unconfirmed scores above remain source observations only."])
+    for row in reconciliation.get("games", []):
+        lines.append("- " + _short(row["matchup"]) + ": " + row["status"])
+        if row.get("final_score") is not None:
+            lines.append("  - Public final (away-home): " + str(row["final_score"]))
+        if row.get("live_score") is not None:
+            lines.append("  - Recent matching score (away-home): " + str(row["live_score"]))
+        for player in row.get("player_stats", {}).values():
+            lines.append("  - " + _short(player["name"]) + ": PTS " + str(player["points"]) +
+                         ", REB " + str(player["rebounds"]) + ", AST " + str(player["assists"]) +
+                         ", 3PM " + str(player["threes"]))
+    if not reconciliation.get("games"):
+        lines.append("Official independent feed unavailable or not requested.")
     injury = report["injury_workflow_reference"]
     lines.extend([
         "",
@@ -451,9 +468,15 @@ def run(*, output_dir, scoreboard_file=None, injury_metadata=None,
         except (OSError, ValueError, TimeoutError):
             source = None
             error = "PUBLIC_SCOREBOARD_NETWORK_OR_HTTP_UNAVAILABLE"
+    if now is None and scoreboard_file is None and fetcher is None:
+        clock = _utc()
     report = create_report(scoreboard_bytes=source, now=clock, source_error=error,
                            injury_metadata=injury_metadata, sharp_archive_dir=sharp_archive_dir)
     attach_pregame_rule_context(report, full_stack_report)
+    if scoreboard_file is None and fetcher is None and now is None and report.get('games'):
+        report['official_nba_reconciliation'] = reconcile(report)
+    else:
+        report['official_nba_reconciliation'] = {'status': 'NOT_COLLECTED', 'games': []}
     path = Path(output_dir)
     path.mkdir(parents=True, exist_ok=True)
     (path / "NBA_LIVE_UPDATES.json").write_text(
