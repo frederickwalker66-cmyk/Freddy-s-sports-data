@@ -298,5 +298,19 @@ class NbaProbabilityEngineTests(unittest.TestCase):
             self.assertEqual(report["certified_champion_001_predictions"], 0)
 
 
+    def test_blocked_rerun_clears_stale_model_and_forecast(self):
+        with TemporaryDirectory() as temp:
+            p = Path(temp)
+            output = p/"output"
+            output.mkdir()
+            for name in ("research_model.json", "research_forecast.json", "report.json"):
+                (output/name).write_text('{"old":true}')
+            self.assertEqual(main(["--history", str(p/"missing.jsonl"),
+                                   "--output-dir", str(output)]), 0)
+            self.assertEqual(json.loads((output/"report.json").read_text())["result"], BLOCKED)
+            self.assertFalse((output/"research_model.json").exists())
+            self.assertFalse((output/"research_forecast.json").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
