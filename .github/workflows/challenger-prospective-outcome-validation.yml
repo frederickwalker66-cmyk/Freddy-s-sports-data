@@ -534,24 +534,22 @@ jobs:
                 r['new_nba_original_daily_score_agreements_research_only'],
                 'source failures:',r['source_failure_types_by_day'])
           PY
-      - name: "#101–103 verify licensed SportsDataIO NBA finals against archived ESPN research games (max 4 dates)"
+      - name: Record SportsDataIO NBA as disabled (scrambled feed; no API calls)
         shell: bash
-        env:
-          SPORTSDATAIO_API_KEY: ${{ secrets.Sportsdataio || secrets.SPORTSDATAIO_API_KEY }}
         run: |
           set -euo pipefail
           python challenger_sportsdataio_nba_final_crosscheck.py \
             --candidates prospective_validation/nba_history_review_candidates.jsonl \
             --official-comparisons prospective_validation/nba_original_daily_score_fallback_review.jsonl \
-            --max-days 4 \
+            --max-days 0 \
             --output-dir prospective_validation
           python - <<'PY'
           import json,hashlib
           from pathlib import Path
           root=Path('prospective_validation')
           r=json.loads((root/'nba_sportsdataio_published_final_report.json').read_text())
-          assert r['source_days_attempted']<=4
-          assert r['source_days_succeeded']<=r['source_days_attempted']
+          assert r['provider_fetch_enabled'] is False
+          assert r['source_days_attempted']==r['source_days_succeeded']==0
           assert r['native_training_qualified_games']==0
           assert r['qualified_holdout_games']==0
           assert r['official_league_outcomes_authenticated']==0
