@@ -1,6 +1,27 @@
 name: Freddy's Picks AI — Option B NBA Prediction Training
 on:
   workflow_dispatch:
+    inputs:
+      confirm_provider_probe:
+        description: 'Explicitly authorize SportsDataIO provider probe (may consume API allowance)'
+        type: boolean
+        default: false
+      candidate_run_id:
+        description: 'Optional run ID containing reviewed future NBA candidate artifact'
+        type: string
+        default: ''
+      candidate_sha256:
+        description: 'SHA-256 of nba_future_candidate.json from that artifact'
+        type: string
+        default: ''
+      statshawk_request:
+        description: 'Optional JSON request for one missing StatsHawk evidence item, with fresh quota observation'
+        type: string
+        default: ''
+      confirm_statshawk_capture:
+        description: 'Authorize one quota-gated StatsHawk REST capture; review only'
+        type: boolean
+        default: false
   schedule:
     # Weekly Sunday research recalibration, 12:25 UTC (7:25 AM EST / 8:25 AM EDT).
     - cron: '25 12 * * 0'
@@ -31,12 +52,14 @@ jobs:
             gh run download "$NBA_HISTORY_RUN_ID" --repo "$GITHUB_REPOSITORY" --name nba-reviewed-history --dir "$tmp"
             history="$tmp/nba_qualified_history.jsonl"
             [[ -f "$history" && ! -L "$history" ]] || exit 1
+            [[ "$(stat -c%s "$history")" -le 15000000 ]] || exit 1
             printf '%s  %s\n' "$NBA_HISTORY_SHA256" "$history" | sha256sum --check --status
             python -m research.nba_historical_ingestion --source "$history"
           else
             python -m research.nba_historical_ingestion
           fi
       - name: Probe existing NBA provider access without exposing credentials
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_provider_probe == true }}
         continue-on-error: true
         env:
           SPORTSDATAIO_ODDS_API_KEY: ${{ secrets.SPORTSDATAIO_ODDS_API_KEY || secrets.SPORTSDATAIO }}
@@ -71,6 +94,26 @@ jobs:
               f.write('Provider availability alone does not authenticate historical pregame features.\\n\\n')
               f.write('Next: '+report['next_action']+'\\n')
           PY
+      - name: Validate StatsHawk receipt cache and quota controls (offline)
+        run: python -m unittest discover -s tests -p 'test_statshawk_cache.py' -v
+      - name: Validate StatsHawk REST transport offline
+        run: python -m unittest discover -s tests -p 'test_statshawk_rest_intake.py' -v
+      - name: Optional authenticated StatsHawk review-only intake
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_statshawk_capture == true && inputs.statshawk_request != '' }}
+        shell: bash
+        env:
+          STATSHAWK_API_KEY: ${{ secrets.STATSHAWK_API_KEY }}
+          STATSHAWK_REQUEST: ${{ inputs.statshawk_request }}
+        run: |
+          set -euo pipefail
+          umask 077
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          printf '%s' "$STATSHAWK_REQUEST" > "$tmp/request.json"
+          python -m research.statshawk_rest_intake --db "$tmp/private.sqlite" \
+            --request "$tmp/request.json" --execute \
+            --summary challenger_results/nba_probability/statshawk_intake_status.json
+          echo 'StatsHawk raw response is runner-private and discarded after this probe. Only status and digest are published. No training rows created.' >> "$GITHUB_STEP_SUMMARY"
       - name: Validate native NBA training code
         run: python -m unittest discover -s tests -p 'test_challenger_nba_probability.py' -v
       - name: Validate Challenger-to-Prediction bridge
@@ -79,6 +122,7 @@ jobs:
         run: |
           python challenger_nba_probability.py \
             --history prediction_input/qualified_nba_history.jsonl \
+            --probability-quality \
             --output-dir challenger_results/nba_probability
       - name: Enforce evidence readiness and separate from certification
         run: |
@@ -94,6 +138,9 @@ jobs:
               assert m['qualified_for_real_money_wagers'] is False
               assert m['holdout_excluded_from_coefficients'] is True
               assert m['holdout_metrics_apply_to_saved_model'] is True
+              assert m['probability_quality_version']
+              assert m['calibration']
+              assert r['untouched_holdout_calibration']
           else:
               assert r.get('result') != 'fitted_unverified_research_model'
           with open(__import__('os').environ['GITHUB_STEP_SUMMARY'],'a') as f:
@@ -102,17 +149,35 @@ jobs:
               f.write('Native research model artifact: '+('generated (uncertified)' if model.exists() else 'not generated; evidence insufficient')+'\n\n')
               f.write('Certified TAKE: 0; Champion-001 unchanged.\n')
           PY
-      - name: Bridge real Challenger forecast into Prediction Mode if candidate exists
+      - name: Stage reviewed future candidate and execute existing native Challenger bridge
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          CANDIDATE_SHA256: ${{ inputs.candidate_sha256 }}
         run: |
-          if [[ -f challenger_results/nba_probability/research_model.json && -f prediction_input/nba_future_candidate.json ]]; then
-            python -m research.challenger_prediction_bridge \
-              --model challenger_results/nba_probability/research_model.json \
-              --candidate prediction_input/nba_future_candidate.json \
-              --output challenger_results/nba_probability/prediction_mode_research.json
-          else
-            echo 'No qualified model and/or future candidate; prediction remains HOLD.' >> "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
+          model="challenger_results/nba_probability/research_model.json"
+          if [[ -z "$CANDIDATE_RUN_ID" && -z "$CANDIDATE_SHA256" ]]; then
+            echo 'Native prediction: HOLD — no explicit reviewed future candidate artifact.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
+          [[ "$CANDIDATE_RUN_ID" =~ ^[0-9]+$ && "$CANDIDATE_SHA256" =~ ^[a-f0-9]{64}$ ]] || exit 1
+          if [[ ! -f "$model" ]]; then
+            echo 'Native prediction: HOLD — no fitted calibrated research model.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          gh run download "$CANDIDATE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name nba-reviewed-future-candidate --dir "$tmp"
+          candidate="$tmp/nba_future_candidate.json"
+          [[ -f "$candidate" && ! -L "$candidate" ]] || exit 1
+          [[ "$(stat -c%s "$candidate")" -le 1000000 ]] || exit 1
+          printf '%s  %s\n' "$CANDIDATE_SHA256" "$candidate" | sha256sum --check --status
+          python -m research.challenger_prediction_bridge \
+            --model "$model" \
+            --candidate "$candidate" \
+            --output challenger_results/nba_probability/prediction_mode_research.json
       - name: Train existing Challenger market cohorts from separately reviewed evidence
         shell: bash
         env:
@@ -171,6 +236,7 @@ jobs:
               f.write("Research only. No certified forecasts or automatic wagers.\n")
           PY
       - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
         with:
           name: option-b-nba-training-report
           path: challenger_results/nba_probability/
