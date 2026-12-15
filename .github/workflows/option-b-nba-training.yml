@@ -14,6 +14,14 @@ on:
         description: 'SHA-256 of nba_future_candidate.json from that artifact'
         type: string
         default: ''
+      statshawk_request:
+        description: 'Optional JSON request for one missing StatsHawk evidence item, with fresh quota observation'
+        type: string
+        default: ''
+      confirm_statshawk_capture:
+        description: 'Authorize one quota-gated StatsHawk REST capture; review only'
+        type: boolean
+        default: false
   schedule:
     # Weekly Sunday research recalibration, 12:25 UTC (7:25 AM EST / 8:25 AM EDT).
     - cron: '25 12 * * 0'
@@ -88,6 +96,24 @@ jobs:
           PY
       - name: Validate StatsHawk receipt cache and quota controls (offline)
         run: python -m unittest discover -s tests -p 'test_statshawk_cache.py' -v
+      - name: Validate StatsHawk REST transport offline
+        run: python -m unittest discover -s tests -p 'test_statshawk_rest_intake.py' -v
+      - name: Optional authenticated StatsHawk review-only intake
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_statshawk_capture == true && inputs.statshawk_request != '' }}
+        shell: bash
+        env:
+          STATSHAWK_API_KEY: ${{ secrets.STATSHAWK_API_KEY }}
+          STATSHAWK_REQUEST: ${{ inputs.statshawk_request }}
+        run: |
+          set -euo pipefail
+          umask 077
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          printf '%s' "$STATSHAWK_REQUEST" > "$tmp/request.json"
+          python -m research.statshawk_rest_intake --db "$tmp/private.sqlite" \
+            --request "$tmp/request.json" --execute \
+            --summary challenger_results/nba_probability/statshawk_intake_status.json
+          echo 'StatsHawk raw response is runner-private and discarded after this probe. Only status and digest are published. No training rows created.' >> "$GITHUB_STEP_SUMMARY"
       - name: Validate native NBA training code
         run: python -m unittest discover -s tests -p 'test_challenger_nba_probability.py' -v
       - name: Validate Challenger-to-Prediction bridge
