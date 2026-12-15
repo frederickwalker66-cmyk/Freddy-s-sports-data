@@ -97,6 +97,22 @@ class SportsDataioNbaFinalSourceTests(unittest.TestCase):
             original(game_id=24001),original(game_id=24001)]))
         self.assertEqual(r["third_party_published_final_score_agreements_research_only"],0)
 
+    def test_disabled_provider_does_not_fetch_even_if_key_is_available(self):
+        def must_not_call(*_):
+            self.fail("Provider must not run under disabled source policy")
+        rows, report, originals = corroborate([case()], NOW, "test-key",
+                                               must_not_call, max_days=0)
+        self.assertFalse(report["provider_fetch_enabled"])
+        self.assertEqual(report["source_days_attempted"], 0)
+        self.assertEqual(report["source_days_succeeded"], 0)
+        self.assertEqual(report["source_days_skipped_by_policy"], 1)
+        self.assertEqual(report["source_days_not_requested_due_to_limit"], 0)
+        self.assertEqual(rows[0]["crosscheck_status"],
+                         "sportsdataio_disabled_by_source_policy")
+        self.assertFalse(rows[0]["qualified_for_challenger_backtest"])
+        self.assertIsNone(rows[0]["source_url"])
+        self.assertEqual(originals, {})
+
     def test_missing_api_key_does_not_call_network(self):
         def must_not_call(day,key):
             self.fail("API invoked without key")

@@ -110,7 +110,7 @@ def corroborate(candidates, now, key=None, fetcher=None, max_days=MAX_DAYS,
                 official_comparisons=None):
     if (not isinstance(candidates, list)
             or not isinstance(now, datetime) or now.tzinfo is None
-            or type(max_days) is not int or not 1 <= max_days <= 6):
+            or type(max_days) is not int or not 0 <= max_days <= 6):
         raise ValueError("invalid_original_nba_research_request")
     now = now.astimezone(timezone.utc)
     if fetcher is None:
@@ -212,7 +212,9 @@ def corroborate(candidates, now, key=None, fetcher=None, max_days=MAX_DAYS,
                 "certified_prediction":False,
                 "bet_ready":False,"champion_001_modified":False,
             }
-            if day not in requested:
+            if max_days == 0:
+                state="sportsdataio_disabled_by_source_policy"
+            elif day not in requested:
                 state="unrequested_date_bounded_api_budget"
             elif day in errors:
                 state="sportsdataio_source_unavailable"
@@ -245,10 +247,12 @@ def corroborate(candidates, now, key=None, fetcher=None, max_days=MAX_DAYS,
         "stage":"challenger_101_licensed_sportsdataio_nba_final_research_only",
         "review_candidates":len(candidates),
         "unique_eastern_result_dates":len(by_date),
+        "provider_fetch_enabled":max_days > 0,
         "source_days_attempted":len(requested),
         "source_days_succeeded":len(originals),
         "source_failures_by_day":dict(sorted(errors.items())),
-        "source_days_not_requested_due_to_limit":max(0,len(by_date)-len(requested)),
+        "source_days_not_requested_due_to_limit":max(0,len(by_date)-len(requested)) if max_days else 0,
+        "source_days_skipped_by_policy":len(by_date) if max_days == 0 else 0,
         "source_original_bytes_sha256_by_day":{
             k:v["sha256"] for k,v in sorted(originals.items())},
         "source_parser_diagnostics_by_day":{
@@ -279,7 +283,8 @@ def main(argv=None):
     p.add_argument("--candidates",required=True)
     p.add_argument("--official-comparisons")
     p.add_argument("--output-dir",default="prospective_validation")
-    p.add_argument("--max-days",type=int,default=MAX_DAYS)
+    p.add_argument("--max-days",type=int,default=MAX_DAYS,
+                   help="Maximum dates to query; 0 emits a no-network research report")
     a=p.parse_args(argv)
     def lines(path):
         file=Path(path)
