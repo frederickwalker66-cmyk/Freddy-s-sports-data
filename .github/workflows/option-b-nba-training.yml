@@ -6,6 +6,14 @@ on:
         description: 'Explicitly authorize SportsDataIO provider probe (may consume API allowance)'
         type: boolean
         default: false
+      candidate_run_id:
+        description: 'Optional run ID containing reviewed future NBA candidate artifact'
+        type: string
+        default: ''
+      candidate_sha256:
+        description: 'SHA-256 of nba_future_candidate.json from that artifact'
+        type: string
+        default: ''
   schedule:
     # Weekly Sunday research recalibration, 12:25 UTC (7:25 AM EST / 8:25 AM EDT).
     - cron: '25 12 * * 0'
@@ -36,6 +44,7 @@ jobs:
             gh run download "$NBA_HISTORY_RUN_ID" --repo "$GITHUB_REPOSITORY" --name nba-reviewed-history --dir "$tmp"
             history="$tmp/nba_qualified_history.jsonl"
             [[ -f "$history" && ! -L "$history" ]] || exit 1
+            [[ "$(stat -c%s "$history")" -le 15000000 ]] || exit 1
             printf '%s  %s\n' "$NBA_HISTORY_SHA256" "$history" | sha256sum --check --status
             python -m research.nba_historical_ingestion --source "$history"
           else
@@ -112,17 +121,35 @@ jobs:
               f.write('Native research model artifact: '+('generated (uncertified)' if model.exists() else 'not generated; evidence insufficient')+'\n\n')
               f.write('Certified TAKE: 0; Champion-001 unchanged.\n')
           PY
-      - name: Bridge real Challenger forecast into Prediction Mode if candidate exists
+      - name: Stage reviewed future candidate and execute existing native Challenger bridge
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          CANDIDATE_SHA256: ${{ inputs.candidate_sha256 }}
         run: |
-          if [[ -f challenger_results/nba_probability/research_model.json && -f prediction_input/nba_future_candidate.json ]]; then
-            python -m research.challenger_prediction_bridge \
-              --model challenger_results/nba_probability/research_model.json \
-              --candidate prediction_input/nba_future_candidate.json \
-              --output challenger_results/nba_probability/prediction_mode_research.json
-          else
-            echo 'No qualified model and/or future candidate; prediction remains HOLD.' >> "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
+          model="challenger_results/nba_probability/research_model.json"
+          if [[ -z "$CANDIDATE_RUN_ID" && -z "$CANDIDATE_SHA256" ]]; then
+            echo 'Native prediction: HOLD — no explicit reviewed future candidate artifact.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
+          [[ "$CANDIDATE_RUN_ID" =~ ^[0-9]+$ && "$CANDIDATE_SHA256" =~ ^[a-f0-9]{64}$ ]] || exit 1
+          if [[ ! -f "$model" ]]; then
+            echo 'Native prediction: HOLD — no fitted calibrated research model.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          gh run download "$CANDIDATE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name nba-reviewed-future-candidate --dir "$tmp"
+          candidate="$tmp/nba_future_candidate.json"
+          [[ -f "$candidate" && ! -L "$candidate" ]] || exit 1
+          [[ "$(stat -c%s "$candidate")" -le 1000000 ]] || exit 1
+          printf '%s  %s\n' "$CANDIDATE_SHA256" "$candidate" | sha256sum --check --status
+          python -m research.challenger_prediction_bridge \
+            --model "$model" \
+            --candidate "$candidate" \
+            --output challenger_results/nba_probability/prediction_mode_research.json
       - name: Train existing Challenger market cohorts from separately reviewed evidence
         shell: bash
         env:
