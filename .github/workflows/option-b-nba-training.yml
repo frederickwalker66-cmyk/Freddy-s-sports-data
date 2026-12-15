@@ -86,6 +86,8 @@ jobs:
               f.write('Provider availability alone does not authenticate historical pregame features.\\n\\n')
               f.write('Next: '+report['next_action']+'\\n')
           PY
+      - name: Validate StatsHawk receipt cache and quota controls (offline)
+        run: python -m unittest discover -s tests -p 'test_statshawk_cache.py' -v
       - name: Validate native NBA training code
         run: python -m unittest discover -s tests -p 'test_challenger_nba_probability.py' -v
       - name: Validate Challenger-to-Prediction bridge
