@@ -518,12 +518,20 @@ def main(argv=None):
     parser.add_argument("--probability-quality", action="store_true", help="Walk-forward calibrated research fit")
     parser.add_argument("--matchup-context", action="store_true", help="Train contextual research cohort only")
     args = parser.parse_args(argv)
+    dest = Path(args.output_dir)
+    dest.mkdir(parents=True, exist_ok=True)
     history_path = Path(args.history)
+    # This directory represents the current attempt, never a registry of prior fits.
+    # Do not let a previous successful fit survive a blocked or failed run.
+    outputs = [dest / name for name in ("research_model.json", "research_forecast.json", "report.json")]
+    inputs = [history_path] + ([Path(args.candidate)] if args.candidate else [])
+    if any(source.resolve() == target.resolve() for source in inputs for target in outputs):
+        raise ValueError("training input must not overlap run output")
+    for target in outputs:
+        target.unlink(missing_ok=True)
     rows = ([json.loads(line) for line in history_path.read_text(encoding="utf-8").splitlines()
              if line.strip()] if history_path.is_file() else [])
     report, model = train_engine(rows, probability_quality=args.probability_quality, context_version=CONTEXT_VERSION if args.matchup_context else None)
-    dest = Path(args.output_dir)
-    dest.mkdir(parents=True, exist_ok=True)
     if model is not None:
         (dest / "research_model.json").write_text(
             json.dumps(model, sort_keys=True, indent=2) + "\n", encoding="utf-8")
