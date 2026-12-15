@@ -6,6 +6,14 @@ on:
         description: 'Explicitly authorize SportsDataIO provider probe (may consume API allowance)'
         type: boolean
         default: false
+      fitted_model_run_id:
+        description: 'Prior completed training run containing a fitted Challenger model'
+        type: string
+        default: ''
+      fitted_model_sha256:
+        description: 'SHA-256 of research_model.json bytes from that prior run'
+        type: string
+        default: ''
       candidate_run_id:
         description: 'Optional run ID containing reviewed future NBA candidate artifact'
         type: string
@@ -37,6 +45,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install declared native Challenger trainer dependencies
+        run: python -m pip install -r requirements-calibration.txt
       - name: Stage archived historical NBA evidence when provided
         shell: bash
         env:
@@ -149,28 +159,32 @@ jobs:
               f.write('Native research model artifact: '+('generated (uncertified)' if model.exists() else 'not generated; evidence insufficient')+'\n\n')
               f.write('Certified TAKE: 0; Champion-001 unchanged.\n')
           PY
-      - name: Stage reviewed future candidate and execute existing native Challenger bridge
+      - name: Score reviewed future candidate using an earlier fitted Challenger artifact
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          MODEL_RUN_ID: ${{ inputs.fitted_model_run_id }}
+          MODEL_SHA256: ${{ inputs.fitted_model_sha256 }}
           CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
           CANDIDATE_SHA256: ${{ inputs.candidate_sha256 }}
         run: |
           set -euo pipefail
-          model="challenger_results/nba_probability/research_model.json"
-          if [[ -z "$CANDIDATE_RUN_ID" && -z "$CANDIDATE_SHA256" ]]; then
-            echo 'Native prediction: HOLD — no explicit reviewed future candidate artifact.' >> "$GITHUB_STEP_SUMMARY"
+          if [[ -z "$CANDIDATE_RUN_ID" && -z "$CANDIDATE_SHA256" && -z "$MODEL_RUN_ID" && -z "$MODEL_SHA256" ]]; then
+            echo 'Native prediction: HOLD — no explicit prior fitted model and reviewed future candidate.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          [[ "$CANDIDATE_RUN_ID" =~ ^[0-9]+$ && "$CANDIDATE_SHA256" =~ ^[a-f0-9]{64}$ ]] || exit 1
-          if [[ ! -f "$model" ]]; then
-            echo 'Native prediction: HOLD — no fitted calibrated research model.' >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
+          [[ "$MODEL_RUN_ID" =~ ^[0-9]+$ && "$MODEL_SHA256" =~ ^[a-f0-9]{64}$ && "$CANDIDATE_RUN_ID" =~ ^[0-9]+$ && "$CANDIDATE_SHA256" =~ ^[a-f0-9]{64}$ ]] || exit 1
+          [[ "$MODEL_RUN_ID" != "$GITHUB_RUN_ID" ]] || exit 1
+          [[ "$(gh run view "$MODEL_RUN_ID" --repo "$GITHUB_REPOSITORY" --json conclusion --jq .conclusion)" == success ]] || exit 1
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
-          gh run download "$CANDIDATE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name nba-reviewed-future-candidate --dir "$tmp"
-          candidate="$tmp/nba_future_candidate.json"
+          gh run download "$MODEL_RUN_ID" --repo "$GITHUB_REPOSITORY" --name option-b-nba-training-report --dir "$tmp/model"
+          model="$tmp/model/research_model.json"
+          [[ -f "$model" && ! -L "$model" && "$(stat -c%s "$model")" -le 1000000 ]] || exit 1
+          printf '%s  %s\n' "$MODEL_SHA256" "$model" | sha256sum --check --status
+          python -c 'import json,sys; m=json.load(open(sys.argv[1])); assert m.get("lane")=="Challenger-001" and m.get("calibration") and m.get("probability_quality_version")' "$model"
+          gh run download "$CANDIDATE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name nba-reviewed-future-candidate --dir "$tmp/candidate"
+          candidate="$tmp/candidate/nba_future_candidate.json"
           [[ -f "$candidate" && ! -L "$candidate" ]] || exit 1
           [[ "$(stat -c%s "$candidate")" -le 1000000 ]] || exit 1
           printf '%s  %s\n' "$CANDIDATE_SHA256" "$candidate" | sha256sum --check --status
