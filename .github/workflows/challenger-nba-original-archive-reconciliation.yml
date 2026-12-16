@@ -65,7 +65,7 @@ jobs:
                       files.append({"file":name,"source_run_id":rid,
                                     "github_artifact_id":aid,"bytes":len(raw),
                                     "sha256":hashlib.sha256(raw).hexdigest()})
-          (root/"index.json").write_text(json.dumps({"files":files},indent=2)+"\\n")
+          (root/"index.json").write_text(json.dumps({"files":files},indent=2)+"\n")
           print(f"Original ZIP archives verified: {len(files)}")
           PY
       - name: Reconcile actual original archive bytes without promoting evidence
@@ -82,11 +82,11 @@ jobs:
           assert r["vault_rows_written_to_training_input"] == 0
           assert r["champion_001_modified"] is False
           with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
-              out.write("### Original NBA archive reconciliation\\n")
-              out.write(f"Archives checked: {r['archives_verified']}\\n")
-              out.write(f"Unique NBA events: {r['unique_nba_events_seen']}\\n")
-              out.write(f"Review stages: {r['counts']}\\n")
-              out.write("Research only; training remains HOLD.\\n")
+              out.write("### Original NBA archive reconciliation\n")
+              out.write(f"Archives checked: {r['archives_verified']}\n")
+              out.write(f"Unique NBA events: {r['unique_nba_events_seen']}\n")
+              out.write(f"Review stages: {r['counts']}\n")
+              out.write("Research only; training remains HOLD.\n")
           PY
       - uses: actions/upload-artifact@v4
         if: always()
