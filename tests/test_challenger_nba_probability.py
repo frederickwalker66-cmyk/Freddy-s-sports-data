@@ -82,6 +82,14 @@ def next_event(model):
 
 
 class NbaProbabilityEngineTests(unittest.TestCase):
+    def test_settlement_equal_to_first_holdout_snapshot_is_excluded(self):
+        rows = [synthetic_game(i) for i in range(250)]
+        rows[199]["outcome_verified_at_utc"] = rows[200]["snapshot_utc"]
+        report, model = train_engine(rows, as_of=AS_OF)
+        self.assertIsNone(model)
+        self.assertEqual(report["chronological_train_games"], 199)
+
+
     def test_no_evidence_means_no_model(self):
         report, artifact = train_engine([], as_of=AS_OF)
         self.assertIsNone(artifact)

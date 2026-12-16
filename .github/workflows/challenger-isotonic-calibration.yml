@@ -79,6 +79,8 @@ jobs:
               prefix=challenger-prospective-outcome-validation
             fi
             found=false
+            recovered=0
+            mkdir -p "calibration_history/$kind"
             # A successful workflow may contain only code checks, not an
             # actual pregame-source capture. Find the named unexpired artifact,
             # rather than assuming the ten newest 'success' runs contain it.
@@ -105,8 +107,14 @@ jobs:
                   continue
                 fi
                 echo "Recovered nonempty $kind research archive from run $run_id (NOT independently qualified)"
+                if [[ "$found" == true ]]; then
+                  mv "calibration_sources/$kind/$run_id" "calibration_history/$kind/"
+                fi
                 found=true
-                break
+                recovered=$((recovered + 1))
+                if (( recovered >= 6 )); then break; fi
+              else
+                rm -rf "calibration_sources/$kind/$run_id"
               fi
             done < <(gh run list --repo "$GITHUB_REPOSITORY" \
               --workflow "$workflow" --branch main --status success \
@@ -118,7 +126,7 @@ jobs:
       - name: Crosslink native Challenger receipts to published finals WITHOUT promotion
         run: |
           python challenger_calibration_evidence_bridge.py \
-            --archive-root calibration_sources \
+            --archive-root calibration_sources --extra-root calibration_history \
             --output-dir challenger_results/calibration_evidence
           python - <<'PY'
           import json
@@ -225,6 +233,8 @@ jobs:
           price_links=bridge.get('native_forecast_quote_final_research_links', 0)
           qualified=bridge.get('independently_qualified_calibration_rows', 0)
           fitted=cal.get('research_artifacts_written', 0)
+          review=bridge.get("unverified_market_review", {})
+          gap=review.get("overall", {}).get("model_minus_market", "unavailable")
           summary_lines=[
               '### Challenger-001 calibration readiness',
               f'- **Actual calibration result:** {status}',
@@ -233,6 +243,8 @@ jobs:
               f'- **Exact original forecast, price pair and final links (research only):** {price_links}',
               f'- **Independently qualified bridge rows:** {qualified}',
               f'- **Research calibrators fitted:** {fitted}',
+              f'- **Unverified paired games vs SharpAPI:** {review.get("paired_games", 0)}',
+              f'- **Brier difference (negative favors model, exploratory only):** {gap}',
               '- **Champion-001:** unchanged; no certified picks or wagers',
               '',
               '**A successful software job does not imply calibration readiness.**',

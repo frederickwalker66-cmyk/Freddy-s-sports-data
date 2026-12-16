@@ -79,6 +79,31 @@ def make_candidate():
 
 
 class NativeCaptureTests(unittest.TestCase):
+    def test_conflicting_same_event_abstains_regardless_of_order(self):
+        a = make_candidate()
+        b = dict(a, features=dict(a["features"], pregame_home_form=.1))
+        for pair in ([a,b], [b,a]):
+            records, _ = capture([make_snapshot()], pair, make_model(), now=NOW)
+            self.assertEqual(records, [])
+
+    def test_form_drafts_are_not_approvals(self):
+        from challenger_native_pregame_capture import form_review
+        snap = make_snapshot()
+        snap["team_form_available_for_both_teams"] = True
+        for side in ("home", "away"):
+            snap[side+"_team_form"] = dict(last_games=3, prior_espn_event_ids=["11","12","13"],
+                win_rate=.666667, margin_average=4, source_urls=[snap["schedule_source_url"]]*3,
+                result_start_embargo_hours=48, retrieval_asof_utc=stamp(SNAP))
+        drafts, _ = form_review([snap], NOW)
+        self.assertEqual(len(drafts), 1)
+        self.assertEqual(len(drafts[0]["features"]), 4)
+        self.assertFalse(drafts[0]["availability_reviewed"])
+        self.assertEqual(capture([snap], drafts, make_model(), now=NOW)[0], [])
+        self.assertEqual(form_review([snap, snap], NOW)[0], [])
+        snap["home_team_form"]["prior_espn_event_ids"][0] = EID
+        self.assertEqual(form_review([snap], NOW)[0], [])
+
+
     def test_missing_model_fails_closed(self):
         records, report = capture([make_snapshot()], [make_candidate()], None, now=NOW)
         self.assertFalse(records)

@@ -121,7 +121,7 @@ def _read_row(row, now):
     if row.get("probability_source") != "native_challenger_model":
         raise ValueError("not_a_native_challenger_probability")
     version = row.get("model_version")
-    if not isinstance(version, str) or not version.lower().startswith("challenger-"):
+    if not isinstance(version, str) or not re.fullmatch(r"challenger-001(?:[-_.][a-z0-9_.-]+)?", version.lower()):
         raise ValueError("not_a_challenger_model_version")
     group = tuple(row.get(k) for k in ("league", "market_type", "selection_key", "model_version"))
     if not all(isinstance(x, str) and x.strip() and len(x) <= 160 for x in group):
@@ -174,6 +174,37 @@ def _artifact_name(group):
     return "_".join(re.sub(r"[^A-Za-z0-9_-]+", "_", x)[:48] for x in group) + "_" + _sha(group)[:10] + ".json"
 
 
+def expanding_replay(history, minimum, block_size):
+    """Replay prior days only. Keep the final evaluation partition untouched."""
+    from sklearn.isotonic import IsotonicRegression
+    folds = []
+    start = minimum
+    while start + block_size <= len(history):
+        day = history[start]["started"].date()
+        while start and history[start-1]["started"].date() == day:
+            start -= 1
+        end = min(start + block_size, len(history))
+        while end < len(history) and history[end]["started"].date() == history[end-1]["started"].date():
+            end += 1
+        batch = history[start:end]
+        cutoff = min(r["captured"] for r in batch)
+        prior = [r for r in history[:start] if r["verified"] < cutoff]
+        start = end
+        if (len(prior) < minimum or len({r["y"] for r in prior}) < 2
+                or len({r["p"] for r in prior}) < 8):
+            continue
+        fit = IsotonicRegression(y_min=EPS, y_max=1-EPS, out_of_bounds="clip")
+        fit.fit([r["p"] for r in prior], [r["y"] for r in prior])
+        raw = [r["p"] for r in batch]
+        truth = [r["y"] for r in batch]
+        calibrated = fit.predict(raw).tolist()
+        folds.append({"cutoff": cutoff.isoformat(), "training": len(prior),
+                      "latest_verified": max(r["verified"] for r in prior).isoformat(),
+                      "evaluated": len(batch), "raw": _metrics(raw, truth),
+                      "recalibrated": _metrics(calibrated, truth)})
+    return folds
+
+
 def recalibrate(rows, as_of=None, min_calibration=MIN_CALIBRATION,
                 min_evaluation=MIN_EVALUATION):
     """Return (honest diagnostic report, research-only artifact dictionaries).
@@ -220,7 +251,7 @@ def recalibrate(rows, as_of=None, min_calibration=MIN_CALIBRATION,
         initial = [i for i in items if i["started"].date() < split_day]
         holdout = [i for i in items if i["started"].date() >= split_day]
         first_capture = min(i["captured"] for i in holdout)
-        fit_rows = [i for i in initial if i["verified"] <= first_capture]
+        fit_rows = [i for i in initial if i["verified"] < first_capture]
         report.update({"calibration_rows": len(fit_rows),
                        "evaluation_rows": len(holdout),
                        "excluded_prior_outcomes_not_known_at_cutoff": len(initial)-len(fit_rows),
@@ -235,6 +266,7 @@ def recalibrate(rows, as_of=None, min_calibration=MIN_CALIBRATION,
         # Lazy import: non-calibration research jobs can validate and report
         # safely without scikit-learn; real fitting requires the dependency.
         from sklearn.isotonic import IsotonicRegression
+        report["prior_walk_forward"] = expanding_replay(fit_rows, min_calibration, min_evaluation)
         calibrator = IsotonicRegression(y_min=EPS, y_max=1-EPS, out_of_bounds="clip")
         calibrator.fit([i["p"] for i in fit_rows], [i["y"] for i in fit_rows])
         truth = [i["y"] for i in holdout]

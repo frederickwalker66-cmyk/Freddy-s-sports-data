@@ -44,6 +44,21 @@ def synthetic(n=360):
 
 
 class TestResearchIsotonic(unittest.TestCase):
+    def test_other_challenger_excluded(self):
+        report, _ = recalibrate([dict(synthetic(1)[0], model_version="challenger-002")])
+        self.assertEqual(report["excluded"]["not_a_challenger_model_version"], 1)
+
+    @unittest.skipUnless(HAS_SKLEARN, "requires sklearn")
+    def test_replay_strict_settlement_and_disjoint_holdout(self):
+        rows = synthetic(500)
+        rows[0]["outcome_verified_at_utc"] = rows[200]["prediction_timestamp_utc"]
+        report, _ = recalibrate(rows)
+        folds = report["groups"][0]["prior_walk_forward"]
+        self.assertEqual([f["training"] for f in folds], [250, 300, 350])
+        self.assertTrue(all(f["latest_verified"] < f["cutoff"] for f in folds))
+        self.assertEqual(report["groups"][0]["evaluation_rows"], 100)
+
+
     def setUp(self):
         self.as_of = datetime(2026, 11, 5, tzinfo=UTC)
 

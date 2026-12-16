@@ -54,6 +54,11 @@ def valid_linked(row, now):
         raise ValueError("missing event or published result")
     if final.get("result") not in ("home", "away"):
         raise ValueError("ambiguous or unsupported result")
+    if "home" in final or "away" in final:
+        h, a = final.get("home"), final.get("away")
+        if (type(h) is not int or type(a) is not int or min(h,a) < 0 or h == a
+                or (h > a) != (final["result"] == "home")):
+            raise ValueError("score and winner disagree")
     src = urlparse(final.get("source_url") or "")
     if src.scheme != "https" or src.hostname != "site.api.espn.com":
         raise ValueError("published result source not ESPN")
@@ -146,6 +151,54 @@ def paired_moneyline(snap, forecast_time, captured):
             "direct_draftkings_checkout_verified": False}
 
 
+def market_review(staged):
+    """Paired Brier differences, clustered by UTC game day. Never training input."""
+    from collections import defaultdict
+    from random import Random
+
+    def implied(odds):
+        return (abs(odds) if odds < 0 else 100) / (100 + abs(odds))
+
+    days = defaultdict(list)
+    for row in staged:
+        pair = row["archived_moneyline_quote_pair_research_only"]
+        if not pair:
+            continue
+        h, a = implied(pair["home_american"]), implied(pair["away_american"])
+        market = h / (h + a)
+        p = row["native_forecast_value_claimed"]
+        y = int(row["published_result_home_win_research_only"])
+        day = utc(row["event_start_utc"]).date()
+        days[day].append(((p-y)**2, (market-y)**2, p-y))
+
+    summary = {"paired_games": sum(map(len, days.values())), "days": len(days),
+               "source": "sharpapi_rest", "eligible_for_training": False}
+    if not days:
+        return summary
+
+    def score(keys):
+        rows = [row for key in keys for row in days[key]]
+        model, market, bias = (sum(x)/len(rows) for x in zip(*rows))
+        return {"games": len(rows), "model_brier": model, "market_brier": market,
+                "model_minus_market": model-market, "mean_prediction_minus_result": bias}
+
+    keys = sorted(days)
+    summary["overall"] = score(keys)
+    if len(keys) >= 30:
+        summary["recent_15_days"] = score(keys[-15:])
+        summary["previous_15_days"] = score(keys[-30:-15])
+        # Resample observed game days, never fabricate outcomes.
+        rng = Random(1)
+        blocks = [(sum(x-y for x, y, _ in days[k]), len(days[k])) for k in keys]
+        draws = []
+        for _ in range(2000):
+            gaps, sizes = zip(*rng.choices(blocks, k=len(blocks)))
+            draws.append(sum(gaps)/sum(sizes))
+        draws.sort()
+        summary["exploratory_day_bootstrap_95pct_gap"] = [draws[49], draws[1949]]
+    return summary
+
+
 def stage_review_queue(linked_rows, native_rows, baseline_scorecard=None, as_of=None,
                        *, snapshots=()):
     """Link only format-valid research receipts; output ZERO calibration-qualified rows."""
@@ -163,16 +216,31 @@ def stage_review_queue(linked_rows, native_rows, baseline_scorecard=None, as_of=
         except (AttributeError, ValueError, TypeError, KeyError, OverflowError):
             rejected["unusable_original_nba_snapshot"] += 1
     linked = {}
+    def score_identity(row):
+        f = row["published_outcome"]
+        return (norm(row["home_team"]), norm(row["away_team"]), utc(row["event_start_utc"]),
+                f["result"], f.get("home"), f.get("away"), f["source_url"])
+
+    repeated_scores = 0
     for row in linked_rows:
         try:
             eid, start, observed = valid_linked(row, now)
             if eid in linked:
-                # Conflicting/duplicate archive records cannot be silently promoted.
+                previous = linked[eid]
+                if (previous and "home" in row["published_outcome"]
+                        and score_identity(previous[0]) == score_identity(row)):
+                    # Re-downloads of one ESPN score are not independent sources.
+                    repeated_scores += 1
+                    if observed < previous[2]:
+                        linked[eid] = (row, start, observed)
+                    continue
                 rejected["duplicate_linked_event"] += 1
                 linked[eid] = None
             else:
                 linked[eid] = (row, start, observed)
         except (ValueError, TypeError, KeyError, OverflowError):
+            if isinstance(row, dict) and row.get("league") == "nba" and row.get("status") == "linked_to_espn_published_final_only":
+                linked[str(row.get("espn_event_id"))] = None
             rejected["unverified_or_unusable_published_final"] += 1
     native = {}
     for row in native_rows:
@@ -258,10 +326,12 @@ def stage_review_queue(linked_rows, native_rows, baseline_scorecard=None, as_of=
         "as_of_utc": now.isoformat(),
         "status": status,
         "linked_rows_seen": len(linked_rows),
+        "consistent_repeated_score_observations": repeated_scores,
         "native_forecast_rows_seen": len(native_rows),
         "untrained_fixed_rule_forecasts_excluded": baseline_count,
         "unqualified_native_forecast_outcome_pairs_staged": len(staged),
         "native_forecast_quote_final_research_links": price_linked,
+        "unverified_market_review": market_review(staged),
         "verified_direct_draftkings_checkout_prices": 0,
         "independently_qualified_calibration_rows": 0,
         "eligible_for_isotonic_fit": False,
@@ -299,15 +369,32 @@ def read_rows(folder, filename):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def archive_rows(primary, extra, kind, filename):
+    """Collapse identical copies across runs only. Retain conflicts for rejection."""
+    rows = read_rows(Path(primary) / kind, filename)
+    if not extra:
+        return rows
+    seen = {json.dumps(row, sort_keys=True) for row in rows}
+    for folder in sorted((Path(extra) / kind).glob("*")):
+        if not folder.is_dir() or not folder.name.isdecimal():
+            continue
+        batch = read_rows(folder, filename)
+        keys = [json.dumps(row, sort_keys=True) for row in batch]
+        rows.extend(row for row, key in zip(batch, keys) if key not in seen)
+        seen.update(keys)
+    return rows
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--archive-root", default="calibration_sources")
     ap.add_argument("--output-dir", default="challenger_results/calibration_evidence")
+    ap.add_argument("--extra-root")
     args = ap.parse_args(argv)
-    linked = read_rows(args.archive_root, LINKED_NAME)
-    native = read_rows(args.archive_root, ARCHIVED_FORECAST_NAME)
+    linked = archive_rows(args.archive_root, args.extra_root, "outcomes", LINKED_NAME)
+    native = archive_rows(args.archive_root, args.extra_root, "pregame", ARCHIVED_FORECAST_NAME)
     baseline = read_rows(args.archive_root, BASELINE_SCORECARD_NAME)
-    snapshots = read_rows(Path(args.archive_root) / "pregame", "prospective_event_evidence.jsonl")
+    snapshots = archive_rows(args.archive_root, args.extra_root, "pregame", "prospective_event_evidence.jsonl")
     staged, report = stage_review_queue(linked, native, baseline, snapshots=snapshots)
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
