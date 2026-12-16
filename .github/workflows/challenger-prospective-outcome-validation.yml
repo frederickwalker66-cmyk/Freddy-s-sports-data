@@ -30,6 +30,8 @@ on:
       - 'challenger_nba_player_two_source_review.py'
       - 'tests/test_challenger_nba_player_two_source_review.py'
       - 'challenger_nba_history_qualification.py'
+      - 'research/challenger001_evidence_gap_report.py'
+      - 'tests/test_challenger001_evidence_gap_report.py'
       - 'challenger_nba_published_daily_score_fallback.py'
       - 'challenger_sportsdataio_nba_final_crosscheck.py'
       - 'challenger_sportsdataio_score_scramble_guard.py'
@@ -655,6 +657,26 @@ jobs:
           assert r["qualified_training_games"]==r["qualified_holdout_games"]==0
           assert r["model_training_authorized"] is False
           assert r["champion_001_modified"] is False
+          PY
+      - name: Report Challenger-001 independent evidence gaps (research only)
+        run: |
+          set -euo pipefail
+          python research/challenger001_evidence_gap_report.py \
+            --review prospective_validation/nba_history_qualification_review.jsonl \
+            --output prospective_validation/nba_evidence_gap_report.json
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          report=json.loads(Path("prospective_validation/nba_evidence_gap_report.json").read_text())
+          assert report["training_authorized"] is False
+          assert report["independently_qualified_games"] == 0
+          assert report["champion_001_modified"] is False
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              out.write("\n### Challenger-001 NBA evidence gaps\n")
+              out.write(f"Candidates reviewed: {report['candidate_games']}\n")
+              for requirement, count in report["missing_by_requirement"].items():
+                  out.write(f"- {requirement}: {count} missing\n")
+              out.write("Training remains on HOLD pending independent authentication.\n")
           PY
       - name: Score only existing fixed-rule $0 research forecasts against published finals
         run: |
