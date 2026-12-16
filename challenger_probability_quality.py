@@ -87,7 +87,7 @@ def walk_forward(rows, names, fit, predict, *, min_train=60, min_validation=20):
             continue
         cutoff = min(instant(r["snapshot_utc"]) for r in validation)
         past = [r for r in rows if instant(r["start_utc"]).date() < days[lo]
-                and instant(r["outcome_verified_at_utc"]) <= cutoff]
+                and instant(r["outcome_verified_at_utc"]) < cutoff]
         if len(past)<min_train or len({r["outcome"] for r in past}) != 2:
             continue
         model = fit(past,names)

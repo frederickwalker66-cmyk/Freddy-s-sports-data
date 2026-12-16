@@ -144,7 +144,7 @@ def choose_strength(training, names, league):
             continue
         cutoff = min(instant(r["snapshot_utc"]) for r in testing)
         earlier = [r for r in training if day(r) < days[lo]
-                   and instant(r["outcome_verified_at_utc"]) <= cutoff]
+                   and instant(r["outcome_verified_at_utc"]) < cutoff]
         if len(earlier) < MIN_INNER_TRAIN or {r["outcome"] for r in earlier} != expected:
             continue
         score = {str(c): metrics(_fit_variant(earlier, names, league, c), testing, league, earlier)
@@ -201,7 +201,7 @@ def train(rows, now=None, min_train=MIN_TRAIN, min_holdout=MIN_HOLDOUT):
         prior = [r for r in games if instant(r["start_utc"]).date() < boundary]
         holdout = [r for r in games if instant(r["start_utc"]).date() >= boundary]
         earliest_holdout_snapshot = min(instant(r["snapshot_utc"]) for r in holdout)
-        training = [r for r in prior if instant(r["outcome_verified_at_utc"]) <= earliest_holdout_snapshot]
+        training = [r for r in prior if instant(r["outcome_verified_at_utc"]) < earliest_holdout_snapshot]
         report.update(chronological_train_games=len(training), later_holdout_games=len(holdout),
                       prior_games_not_settled_at_holdout=len(prior)-len(training))
         if (len(training) < min_train or len(holdout) < min_holdout

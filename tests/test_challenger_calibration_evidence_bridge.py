@@ -69,6 +69,23 @@ def native(snap=None):
 
 
 class BridgeTests(unittest.TestCase):
+    def test_repeated_scores_count_once_and_conflicts_are_quarantined(self):
+        a = linked()
+        a["published_outcome"].update(home=105, away=101)
+        b = deepcopy(a)
+        b["published_outcome"]["published_retrieved_at_utc"] = "2026-11-05T08:00:00+00:00"
+        def review(rows):
+            return stage_review_queue(rows, [native()], as_of=NOW, snapshots=[snapshot()])
+        queue, report = review([b, a])
+        self.assertEqual(len(queue), 1)
+        self.assertEqual(report["consistent_repeated_score_observations"], 1)
+        self.assertEqual(queue[0]["published_final_retrieved_at_utc"], a["published_outcome"]["published_retrieved_at_utc"])
+        for score in (106, 97, 101, None):
+            b["published_outcome"]["home"] = score
+            self.assertEqual(review([a,b,a])[0], [])
+            self.assertEqual(review([b,a])[0], [])
+
+
     def test_market_gap_and_simulation_stay_unqualified(self):
         from challenger_calibration_evidence_bridge import market_review
         queue, report = stage_review_queue([linked()], [native()], as_of=NOW, snapshots=[snapshot()])

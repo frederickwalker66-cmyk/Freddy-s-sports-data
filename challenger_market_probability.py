@@ -79,7 +79,7 @@ def train_market(rows, market, contract, now=None, *, probability_quality=False,
     test = [r for r in accepted if instant(r["start_utc"]).date() >= day]
     cutoff = min(instant(r["snapshot_utc"]) for r in test)
     train = [r for r in accepted if instant(r["start_utc"]).date()<day
-             and instant(r["outcome_verified_at_utc"]) <= cutoff]
+             and instant(r["outcome_verified_at_utc"]) < cutoff]
     report.update(train_rows=len(train), holdout_rows=len(test))
     if len(train)<200 or len(test)<50 or any(len({r["outcome"] for r in part})<2 for part in (train,test)):
         return report, None

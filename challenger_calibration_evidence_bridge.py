@@ -54,6 +54,11 @@ def valid_linked(row, now):
         raise ValueError("missing event or published result")
     if final.get("result") not in ("home", "away"):
         raise ValueError("ambiguous or unsupported result")
+    if "home" in final or "away" in final:
+        h, a = final.get("home"), final.get("away")
+        if (type(h) is not int or type(a) is not int or min(h,a) < 0 or h == a
+                or (h > a) != (final["result"] == "home")):
+            raise ValueError("score and winner disagree")
     src = urlparse(final.get("source_url") or "")
     if src.scheme != "https" or src.hostname != "site.api.espn.com":
         raise ValueError("published result source not ESPN")
@@ -211,16 +216,31 @@ def stage_review_queue(linked_rows, native_rows, baseline_scorecard=None, as_of=
         except (AttributeError, ValueError, TypeError, KeyError, OverflowError):
             rejected["unusable_original_nba_snapshot"] += 1
     linked = {}
+    def score_identity(row):
+        f = row["published_outcome"]
+        return (norm(row["home_team"]), norm(row["away_team"]), utc(row["event_start_utc"]),
+                f["result"], f.get("home"), f.get("away"), f["source_url"])
+
+    repeated_scores = 0
     for row in linked_rows:
         try:
             eid, start, observed = valid_linked(row, now)
             if eid in linked:
-                # Conflicting/duplicate archive records cannot be silently promoted.
+                previous = linked[eid]
+                if (previous and "home" in row["published_outcome"]
+                        and score_identity(previous[0]) == score_identity(row)):
+                    # Re-downloads of one ESPN score are not independent sources.
+                    repeated_scores += 1
+                    if observed < previous[2]:
+                        linked[eid] = (row, start, observed)
+                    continue
                 rejected["duplicate_linked_event"] += 1
                 linked[eid] = None
             else:
                 linked[eid] = (row, start, observed)
         except (ValueError, TypeError, KeyError, OverflowError):
+            if isinstance(row, dict) and row.get("league") == "nba" and row.get("status") == "linked_to_espn_published_final_only":
+                linked[str(row.get("espn_event_id"))] = None
             rejected["unverified_or_unusable_published_final"] += 1
     native = {}
     for row in native_rows:
@@ -306,6 +326,7 @@ def stage_review_queue(linked_rows, native_rows, baseline_scorecard=None, as_of=
         "as_of_utc": now.isoformat(),
         "status": status,
         "linked_rows_seen": len(linked_rows),
+        "consistent_repeated_score_observations": repeated_scores,
         "native_forecast_rows_seen": len(native_rows),
         "untrained_fixed_rule_forecasts_excluded": baseline_count,
         "unqualified_native_forecast_outcome_pairs_staged": len(staged),

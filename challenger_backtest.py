@@ -139,7 +139,7 @@ def backtest(rows, min_train=200, min_test=50):
         # Leakage-safe: a result cannot train a prediction made before it was known.
         first_test_snapshot = min((timestamp(r["snapshot_utc"]) for r in test), default=None)
         train = [r for r in group[:cut]
-                 if timestamp(r["outcome_verified_at_utc"]) <= first_test_snapshot] if first_test_snapshot else []
+                 if timestamp(r["outcome_verified_at_utc"]) < first_test_snapshot] if first_test_snapshot else []
         entry = {"rows": len(group), "eligible_train": len(train), "holdout": len(test),
                  "excluded_train_outcomes_not_known_at_cutoff": cut - len(train),
                  "holdout_is_chronologically_later": True}

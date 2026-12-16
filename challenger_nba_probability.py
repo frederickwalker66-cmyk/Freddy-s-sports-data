@@ -150,7 +150,7 @@ def choose_ridge(training, names):
             continue
         cutoff = min(timestamp(r["snapshot_utc"]) for r in validation)
         past = [r for r in training if game_day(r) < days[lo]
-                and timestamp(r["outcome_verified_at_utc"]) <= cutoff]
+                and timestamp(r["outcome_verified_at_utc"]) < cutoff]
         if (len(past) < MIN_INNER_TRAIN or len({r["outcome"] for r in past}) != 2
                 or len({r["outcome"] for r in validation}) != 2):
             continue
@@ -341,7 +341,7 @@ def train_engine(rows, as_of=None, min_train=MIN_TRAIN, min_test=MIN_TEST, *, pr
     test = [r for r in accepted if timestamp(r["start_utc"]).date() >= split_day]
     earliest_snapshot = min(timestamp(r["snapshot_utc"]) for r in test)
     eligible_train = [r for r in prior
-                      if timestamp(r["outcome_verified_at_utc"]) <= earliest_snapshot]
+                      if timestamp(r["outcome_verified_at_utc"]) < earliest_snapshot]
     report["chronological_train_games"] = len(eligible_train)
     report["chronological_holdout_games"] = len(test)
     report["excluded_prior_unsettled_at_holdout_cutoff"] = len(prior)-len(eligible_train)

@@ -11,6 +11,8 @@ import argparse
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 import hashlib
+import math
+from urllib.parse import urlparse
 import json
 from pathlib import Path
 
@@ -53,6 +55,59 @@ def _read_jsonl(path):
             if x.strip()] if Path(path).is_file() else []
 
 
+def form_review(snapshots, clock):
+    """Prepare unapproved same-run NBA feature drafts, never infer availability."""
+    drafts, counts = [], Counter()
+    occurrences = Counter(str(s.get("espn_schedule_event_id")) for s in snapshots
+                          if isinstance(s, dict) and s.get("league") == "nba")
+    for snap in snapshots:
+        if not isinstance(snap, dict) or snap.get("league") != "nba":
+            continue
+        try:
+            (_, eid), captured = validate_snapshot(snap, clock)
+            if (not eid.isdigit() or occurrences[eid] != 1 or
+                    not clock - timedelta(hours=2) <= captured <= clock < instant(snap["event_start_utc"])):
+                counts["ambiguous_stale_or_started"] += 1
+                continue
+            if snap.get("team_form_available_for_both_teams") is not True:
+                counts["missing_team_form"] += 1
+                continue
+            features, sources = {}, []
+            for side in ("home", "away"):
+                form = snap[side + "_team_form"]
+                n, games = form["last_games"], form["prior_espn_event_ids"]
+                urls = form["source_urls"]
+                if (type(n) is not int or not 3 <= n <= 5 or not isinstance(games, list)
+                        or not isinstance(urls, list) or len(urls) != n or len(games) != n
+                        or len(set(games)) != n or eid in games
+                        or not all(isinstance(g, str) and g.isdigit() for g in games)
+                        or form["result_start_embargo_hours"] != 48
+                        or instant(form["retrieval_asof_utc"]) != captured):
+                    raise ValueError("invalid prior ledger")
+                for url in urls:
+                    u = urlparse(url)
+                    if u.scheme != "https" or u.netloc != "site.api.espn.com":
+                        raise ValueError("unexpected source")
+                sources.extend(urls)
+                for key, label in (("win_rate", "win_rate"), ("margin_average", "margin_avg")):
+                    v = form[key]
+                    if type(v) not in (int, float) or not math.isfinite(v) or (key == "win_rate" and not 0 <= v <= 1):
+                        raise ValueError("bad feature")
+                    features[f"pregame_{side}_prior_{label}"] = v
+            drafts.append(dict(league="nba", market_type="moneyline", selection_type="home",
+                event_id=eid, home_team=snap["home_team"], away_team=snap["away_team"],
+                start_utc=snap["event_start_utc"], snapshot_utc=captured.isoformat(),
+                features_asof_utc=captured.isoformat(), features=features,
+                event_source_url=snap["schedule_source_url"], feature_source_url=sources[0],
+                feature_source_urls=sources, source_snapshot_sha256=_sha(snap),
+                availability_reviewed=False, availability_source_url=None,
+                availability_checked_at_utc=None, qualified_for_challenger_backtest=False,
+                bet_ready=False, champion_001_modified=False))
+        except (KeyError, ValueError, TypeError, OverflowError, AttributeError):
+            counts["invalid_snapshot_or_form"] += 1
+    return drafts, dict(counts)
+
+
 def capture(snapshots, candidates, model, now=None, run_id=None):
     """Return (immutable research receipts, honest fail-closed diagnostic).
 
@@ -77,11 +132,15 @@ def capture(snapshots, candidates, model, now=None, run_id=None):
                 excluded["duplicate_pregame_event"] += 1
             else:
                 schedule[key] = (snap, captured)
-        except (ValueError, TypeError, KeyError, OverflowError):
+        except (ValueError, TypeError, KeyError, OverflowError, AttributeError):
             excluded["invalid_archived_pregame_snapshot"] += 1
 
     receipts = []
     seen = set()
+    variants = {}
+    for item in candidates:
+        if isinstance(item, dict) and isinstance(item.get("event_id"), str):
+            variants.setdefault(item["event_id"], set()).add(json.dumps(item, sort_keys=True))
     valid_model = _approved_model(model)
     if not valid_model:
         status = "blocked_missing_or_invalid_research_model"
@@ -100,6 +159,8 @@ def capture(snapshots, candidates, model, now=None, run_id=None):
                 eid = candidate.get("event_id")
                 if not isinstance(eid, str) or not eid.isdigit():
                     raise ValueError("missing_espn_event_id")
+                if len(variants[eid]) != 1:
+                    raise ValueError("conflicting_candidates")
                 key = ("nba", eid)
                 if key in seen:
                     raise ValueError("duplicate_candidate")
@@ -108,6 +169,8 @@ def capture(snapshots, candidates, model, now=None, run_id=None):
                 if record is None:
                     raise ValueError("no_unique_archived_event_identity")
                 snap, captured = record
+                if "source_snapshot_sha256" in candidate and candidate["source_snapshot_sha256"] != _sha(snap):
+                    raise ValueError("candidate_snapshot_digest_mismatch")
                 if (candidate.get("home_team") != snap["home_team"] or
                         candidate.get("away_team") != snap["away_team"]):
                     raise ValueError("teams_mismatch")
@@ -116,6 +179,9 @@ def capture(snapshots, candidates, model, now=None, run_id=None):
                     raise ValueError("start_or_schedule_source_mismatch")
                 snapshot = instant(candidate["snapshot_utc"])
                 features_asof = instant(candidate["features_asof_utc"])
+                if (clock - captured > timedelta(hours=2)
+                        or clock - instant(candidate["availability_checked_at_utc"]) > timedelta(hours=2)):
+                    raise ValueError("stale_at_scoring")
                 if (not captured <= snapshot <= clock < instant(snap["event_start_utc"])
                         or snapshot - captured > timedelta(hours=2)
                         or not snapshot - timedelta(days=2) <= features_asof <= snapshot):
@@ -182,11 +248,18 @@ def main(argv=None):
     model = json.loads(model_path.read_text(encoding="utf-8")) if model_path.is_file() else None
     snapshots = _read_jsonl(args.snapshots)
     candidates = _read_jsonl(args.candidates)
-    forecasts, report = capture(snapshots, candidates, model, run_id=args.run_id)
+    clock = datetime.now(timezone.utc)
+    drafts, reasons = form_review(snapshots, clock)
+    forecasts, report = capture(snapshots, candidates, model, now=clock, run_id=args.run_id)
+    report["unapproved_team_form_drafts"] = len(drafts)
+    report["team_form_draft_exclusions"] = reasons
     report["model_path_exists"] = model_path.is_file()
     report["candidate_path_exists"] = Path(args.candidates).is_file()
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
+    (out / "nba_home_availability_review.jsonl").write_text(
+        "".join(json.dumps(row, sort_keys=True, allow_nan=False) + "\n" for row in drafts),
+        encoding="utf-8")
     (out / FORECAST_FILE).write_text(
         "".join(json.dumps(x, sort_keys=True, allow_nan=False) + "\n" for x in forecasts),
         encoding="utf-8")
