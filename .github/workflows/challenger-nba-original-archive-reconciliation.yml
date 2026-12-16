@@ -1,5 +1,9 @@
 name: Challenger-001 original NBA archive reconciliation (research only)
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/challenger-nba-original-archive-reconciliation.yml'
   workflow_dispatch:
   schedule:
     - cron: '40 16 * * *'
