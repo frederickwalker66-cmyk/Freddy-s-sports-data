@@ -1,0 +1,99 @@
+name: Challenger-001 original NBA archive reconciliation (research only)
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '40 16 * * *'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reconcile-original-artifacts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing NBA model test dependencies
+        run: python -m pip install -r requirements-calibration.txt
+      - name: Download original ZIP bytes and generate verified manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p nba_vault nba_vault_review
+          python - <<'PY'
+          import hashlib, json, os, subprocess, urllib.request
+          from pathlib import Path
+          repo=os.environ["GITHUB_REPOSITORY"]
+          token=os.environ["GH_TOKEN"]
+          root=Path("nba_vault")
+          files=[]
+          for workflow,kind in (
+              ("challenger-prospective-pregame.yml","evidence"),
+              ("challenger-prospective-outcome-validation.yml","outcome-validation"),
+          ):
+              runs=json.loads(subprocess.check_output(
+                  ["gh","run","list","--repo",repo,"--workflow",workflow,
+                   "--branch","main","--status","success","--limit","12",
+                   "--json","databaseId"],text=True))
+              for run in runs:
+                  rid=run["databaseId"]
+                  response=json.loads(subprocess.check_output(
+                      ["gh","api",f"repos/{repo}/actions/runs/{rid}/artifacts",
+                       "--paginate"],text=True))
+                  matches=[a for a in response.get("artifacts",[])
+                           if not a.get("expired") and
+                           a.get("name")==f"challenger-prospective-{kind}-{rid}"]
+                  if len(matches)>1:
+                      raise SystemExit(f"Ambiguous archive for run {rid}")
+                  for artifact in matches:
+                      aid=artifact["id"]
+                      name=f"fpai-challenger-prospective-{kind}-{rid}-a{aid}.zip"
+                      request=urllib.request.Request(
+                          f"https://api.github.com/repos/{repo}/actions/artifacts/{aid}/zip",
+                          headers={"Authorization":f"Bearer {token}",
+                                   "Accept":"application/vnd.github+json",
+                                   "X-GitHub-Api-Version":"2022-11-28"})
+                      with urllib.request.urlopen(request,timeout=45) as stream:
+                          raw=stream.read(15*1024*1024+1)
+                      if not 0<len(raw)<=15*1024*1024 or not raw.startswith(b"PK"):
+                          raise SystemExit(f"Invalid original archive {aid}")
+                      (root/name).write_bytes(raw)
+                      files.append({"file":name,"source_run_id":rid,
+                                    "github_artifact_id":aid,"bytes":len(raw),
+                                    "sha256":hashlib.sha256(raw).hexdigest()})
+          (root/"index.json").write_text(json.dumps({"files":files},indent=2)+"\\n")
+          print(f"Original ZIP archives verified: {len(files)}")
+          PY
+      - name: Reconcile actual original archive bytes without promoting evidence
+        run: |
+          set -euo pipefail
+          python research/nba_vault_training_review.py \
+            --vault nba_vault --index nba_vault/index.json \
+            --output-dir nba_vault_review
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads(Path("nba_vault_review/nba_vault_training_review.json").read_text())
+          assert r["qualified_training_games"] == 0
+          assert r["vault_rows_written_to_training_input"] == 0
+          assert r["champion_001_modified"] is False
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
+              out.write("### Original NBA archive reconciliation\\n")
+              out.write(f"Archives checked: {r['archives_verified']}\\n")
+              out.write(f"Unique NBA events: {r['unique_nba_events_seen']}\\n")
+              out.write(f"Review stages: {r['counts']}\\n")
+              out.write("Research only; training remains HOLD.\\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: challenger-nba-original-archive-review-${{ github.run_id }}
+          path: |
+            nba_vault/index.json
+            nba_vault_review/
+          retention-days: 30
+          if-no-files-found: warn
