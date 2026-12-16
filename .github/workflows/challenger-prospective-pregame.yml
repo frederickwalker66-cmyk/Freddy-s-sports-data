@@ -714,3 +714,67 @@ jobs:
             challenger_results/prospective_source_integrity.json
           retention-days: 90
           if-no-files-found: warn
+
+  attest-pregame-archive-origin:
+    # Publish only the receipt digest and GitHub workflow identity, never its contents.
+    # No training flags depend on this job. A signing outage must not lose the archive.
+    needs: prospective-source-capture
+    if: >-
+      ${{ needs.prospective-source-capture.result == 'success' &&
+          github.repository_id == '1435924540' &&
+          github.event.repository.private == false &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == 1 }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Download this run's original evidence archive
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: challenger-prospective-evidence-${{ github.run_id }}
+          path: archived-evidence
+      - name: Check receipt binds this run and the original snapshot bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          root = Path("archived-evidence/prospective_pregame")
+          snapshot = root / "prospective_event_evidence.jsonl"
+          receipt = root / "point_in_time_receipt.json"
+          if snapshot.is_symlink() or receipt.is_symlink():
+              raise SystemExit("Unexpected archive symlink")
+          if not 0 < receipt.stat().st_size <= 4 * 1024 * 1024:
+              raise SystemExit("Missing or oversized receipt")
+          if not 0 < snapshot.stat().st_size <= 64 * 1024 * 1024:
+              raise SystemExit("Empty or oversized snapshot")
+          data = json.loads(receipt.read_bytes())
+          if data.get("github_actions_run_id_self_reported") != os.environ["GITHUB_RUN_ID"]:
+              raise SystemExit("Pregame receipt does not belong to this run")
+          if data.get("raw_file_sha256") != hashlib.sha256(snapshot.read_bytes()).hexdigest():
+              raise SystemExit("Pregame archive hash mismatch")
+          if data.get("qualified_for_challenger_training") is not False:
+              raise SystemExit("Refusing to attest anything marked training-qualified")
+          PY
+      - name: Attest the original receipt with GitHub
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-path: archived-evidence/prospective_pregame/point_in_time_receipt.json
+      - name: Explain evidence scope
+        if: success()
+        run: |
+          echo "GitHub-origin attestation covers the archived receipt and its bound snapshot hash only. Compare the trusted signing time to each event's tip-off; this is not publisher timestamp evidence, settlement, or training approval." >> "$GITHUB_STEP_SUMMARY"
+      - name: Report unavailable attestation without withholding the research archive
+        if: failure()
+        run: |
+          echo "::warning::Pregame origin attestation unavailable. Keep the archive research-only; do not infer signed provenance."
