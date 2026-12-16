@@ -661,8 +661,8 @@ jobs:
       - name: Report Challenger-001 independent evidence gaps (research only)
         run: |
           set -euo pipefail
-          python research/challenger001_evidence_gap_report.py \\
-            --review prospective_validation/nba_history_qualification_review.jsonl \\
+          python research/challenger001_evidence_gap_report.py \
+            --review prospective_validation/nba_history_qualification_review.jsonl \
             --output prospective_validation/nba_evidence_gap_report.json
           python - <<'PY'
           import json, os
@@ -672,11 +672,11 @@ jobs:
           assert report["independently_qualified_games"] == 0
           assert report["champion_001_modified"] is False
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
-              out.write("\\n### Challenger-001 NBA evidence gaps\\n")
-              out.write(f"Candidates reviewed: {report['candidate_games']}\\n")
+              out.write("\n### Challenger-001 NBA evidence gaps\n")
+              out.write(f"Candidates reviewed: {report['candidate_games']}\n")
               for requirement, count in report["missing_by_requirement"].items():
-                  out.write(f"- {requirement}: {count} missing\\n")
-              out.write("Training remains on HOLD pending independent authentication.\\n")
+                  out.write(f"- {requirement}: {count} missing\n")
+              out.write("Training remains on HOLD pending independent authentication.\n")
           PY
       - name: Score only existing fixed-rule $0 research forecasts against published finals
         run: |
