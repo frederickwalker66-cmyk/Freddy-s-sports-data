@@ -69,6 +69,32 @@ def native(snap=None):
 
 
 class BridgeTests(unittest.TestCase):
+    def test_market_gap_and_simulation_stay_unqualified(self):
+        from challenger_calibration_evidence_bridge import market_review
+        queue, report = stage_review_queue([linked()], [native()], as_of=NOW, snapshots=[snapshot()])
+        review = report["unverified_market_review"]
+        self.assertFalse(review["eligible_for_training"])
+        fair = (115/215) / (115/215 + 100/205)
+        y = queue[0]["published_result_home_win_research_only"]
+        self.assertAlmostEqual(review["overall"]["market_brier"], (fair-y)**2)
+        rows = [dict(queue[0], event_start_utc=f"2026-10-{i:02}T20:00:00+00:00")
+                for i in range(1, 31)]
+        self.assertEqual(market_review(rows), market_review(rows[::-1]))
+        self.assertIn("exploratory_day_bootstrap_95pct_gap", market_review(rows))
+
+    def test_cross_run_copies_and_conflicts(self):
+        from challenger_calibration_evidence_bridge import archive_rows, ARCHIVED_FORECAST_NAME
+        with TemporaryDirectory() as root:
+            for i, value in enumerate([native(), native(), dict(native(), model_sha256="b"*64)]):
+                folder = Path(root) / ("extra" if i else "primary") / "pregame" / str(i)
+                folder.mkdir(parents=True)
+                (folder / ARCHIVED_FORECAST_NAME).write_text(json.dumps(value))
+            rows = archive_rows(Path(root)/"primary", Path(root)/"extra", "pregame", ARCHIVED_FORECAST_NAME)
+            self.assertEqual(len(rows), 2)
+            queue, _ = stage_review_queue([linked()], rows, as_of=NOW, snapshots=[snapshot()])
+            self.assertEqual(queue, [])
+
+
     def test_no_native_forecasts_is_honestly_blocked(self):
         queue, report = stage_review_queue([linked()], [], as_of=NOW)
         self.assertEqual(queue, [])

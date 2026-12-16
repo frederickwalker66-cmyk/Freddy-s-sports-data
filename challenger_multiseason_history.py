@@ -5,6 +5,7 @@ independent source receipts, point-in-time pregame features, odds, props,
 model performance or bets. Does not call SportsGameOdds or any network API.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -214,20 +215,26 @@ def assemble(root, dest):
     sources = defaultdict(list)
     rejected = []
     run_league = set()
-    for path in files:
+    def inspect(path):
         try:
-            w = _read_window(path, root)
-            key = (w["run_id"], w["league"])
-            if key in run_league:
-                raise ValueError("duplicate window from same run/league")
+            return _read_window(path, root), None
+        except (ValueError, KeyError, TypeError, UnicodeError, OSError) as exc:
+            return None, type(exc).__name__ + ": " + str(exc)[:180]
+
+    # Parallel file I/O, deterministic merge and a single SQLite writer.
+    with ThreadPoolExecutor(max_workers=min(4, len(files))) as pool:
+        for path, (w, error) in zip(files, pool.map(inspect, files)):
+            if error is None:
+                key = (w["run_id"], w["league"])
+                if key in run_league:
+                    error = "ValueError: duplicate window from same run/league"
+            if error:
+                rejected.append({"relative_path": str(path.relative_to(root)), "reason": error})
+                continue
             run_league.add(key)
             windows.append(w)
             for g in w["games"]:
                 sources[(g["league"], g["event"])].append((w["run_id"], g))
-        except (ValueError, KeyError, TypeError, UnicodeError,
-                json.JSONDecodeError, OSError) as exc:
-            rejected.append({"relative_path": str(path.relative_to(root)),
-                             "reason": type(exc).__name__ + ": " + str(exc)[:180]})
     if not windows:
         raise ValueError("all archives rejected; no database may be published")
     conflicts = {}
