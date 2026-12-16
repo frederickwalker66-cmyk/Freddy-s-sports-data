@@ -87,7 +87,7 @@ jobs:
       - name: Reconcile actual original archive bytes without promoting evidence
         run: |
           set -euo pipefail
-          python research/nba_vault_training_review.py \
+          PYTHONPATH="$GITHUB_WORKSPACE${PYTHONPATH:+:$PYTHONPATH}" python research/nba_vault_training_review.py \
             --vault nba_vault --index nba_vault/index.json \
             --output-dir nba_vault_review
           python - <<'PY'
