@@ -29,7 +29,7 @@ jobs:
           set -euo pipefail
           mkdir -p nba_vault nba_vault_review
           python - <<'PY'
-          import hashlib, json, os, subprocess, urllib.request
+          import hashlib, json, os, subprocess, urllib.request, urllib.error
           from pathlib import Path
           repo=os.environ["GITHUB_REPOSITORY"]
           token=os.environ["GH_TOKEN"]
@@ -61,7 +61,19 @@ jobs:
                           headers={"Authorization":f"Bearer {token}",
                                    "Accept":"application/vnd.github+json",
                                    "X-GitHub-Api-Version":"2022-11-28"})
-                      with urllib.request.urlopen(request,timeout=45) as stream:
+                      class NoRedirect(urllib.request.HTTPRedirectHandler):
+                          def redirect_request(self, req, fp, code, msg, headers, newurl):
+                              return None
+                      opener=urllib.request.build_opener(NoRedirect)
+                      try:
+                          opener.open(request,timeout=45)
+                          raise SystemExit("Artifact endpoint did not redirect")
+                      except urllib.error.HTTPError as exc:
+                          if exc.code not in (302,303,307) or not exc.headers.get("Location"):
+                              raise
+                          signed_url=exc.headers["Location"]
+                      # Never forward the GitHub bearer token to artifact storage.
+                      with urllib.request.urlopen(signed_url,timeout=45) as stream:
                           raw=stream.read(15*1024*1024+1)
                       if not 0<len(raw)<=15*1024*1024 or not raw.startswith(b"PK"):
                           raise SystemExit(f"Invalid original archive {aid}")
