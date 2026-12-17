@@ -355,6 +355,14 @@ def compare_minutes_mixture(train, test):
             m,v = minutes_moments(r["minutes_mixture"])
             out.append(dict(r, features=dict(r["features"], mixture_mean=m, mixture_variance=v)))
         return out
+    # Fail closed if the matched cohort has inconsistent feature schemas.
+    names = set(a[0]["features"])
+    if any(set(r["features"]) != names for r in a+b):
+        result["blocker"] = "inconsistent_matched_feature_schema"
+        return result
+    if {"mixture_mean", "mixture_variance"} & names:
+        result["blocker"] = "reserved_mixture_feature_collision"
+        return result
     aa,bb = extended(a),extended(b)
     for label, x,y in (("baseline",a,b),("extended",aa,bb)):
         names = sorted(x[0]["features"])
