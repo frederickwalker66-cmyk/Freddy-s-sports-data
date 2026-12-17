@@ -295,6 +295,19 @@ def score_future_market(model, candidate, now=None):
         quality["context_version"] = model["context_version"]
     readiness = player_readiness_review(candidate, now=now)
     sensitivity = player_scenario_sensitivity(model, candidate, features, readiness, now=now)
+    if model["market"] in ("player_prop", "player_combo"):
+        mixture = {"status": "HOLD", "reason": "missing_minutes_mixture",
+                   "baseline_probability_replaced": False}
+        if "minutes_mixture" in candidate:
+            from challenger_nba_minutes_mixture import minutes_moments
+            mean, variance = minutes_moments(candidate["minutes_mixture"])
+            mixture = {"status": "UNVERIFIED_RESEARCH_DIAGNOSTIC",
+                       "expected_regulation_minutes": mean,
+                       "regulation_minutes_variance": variance,
+                       "baseline_probability_replaced": False,
+                       "independently_authenticated": False}
+        quality["minutes_mixture_review"] = mixture
+
     from v8_nba_player_recent_form import matchup_form_review
     form_matchup = matchup_form_review(candidate, {k:v for k,v in features.items() if k.startswith("ctx_")}, readiness)
     pace_review = pace_possession_review(candidate, market=model["market"], context_features={k:v for k,v in features.items() if k.startswith("ctx_")})
