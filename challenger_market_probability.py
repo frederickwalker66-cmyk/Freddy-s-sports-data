@@ -113,6 +113,8 @@ def train_market(rows, market, contract, now=None, *, probability_quality=False,
         baseline_names = [n for n in names if not n.startswith("ctx_")]
         baseline = lambda rows: [dict(r, features={n: r["features"][n] for n in baseline_names}) for r in rows]
         report["matched_holdout_without_context"] = holdout_metrics(fit(baseline(train), baseline_names), baseline(test))
+    if market in ("player_prop", "player_combo"):
+        report["minutes_mixture_comparison"] = compare_minutes_mixture(train, test)
     artifact["artifact_sha256"] = digest(artifact)
     return report, artifact
 
@@ -320,3 +322,47 @@ def score_future_market(model, candidate, now=None):
                 certified_prediction=False, bet_ready=False, wager_stake=0,
                 champion_001_modified=False, player_readiness=readiness,
                 player_scenario_sensitivity=sensitivity, player_form_matchup_review=form_matchup, pace_possession_review=pace_review, **quality)
+
+def compare_minutes_mixture(train, test):
+    """Matched research comparison, never promotes or replaces incumbent.
+    Review attestations are not independent source authentication.
+    """
+    from challenger_nba_minutes_mixture import minutes_moments
+    def eligible(row):
+        try:
+            block = row["minutes_mixture_evidence"]
+            if not isinstance(row.get("person_id"), str) or not row["person_id"]:
+                return False
+            if any(block.get(k) != row.get(k) for k in ("event_id","person_id","contract")):
+                return False
+            if block.get("independent_review") is not True or not valid_digest(block.get("source_sha256")):
+                return False
+            if not instant(block["as_of_utc"]) <= instant(row["snapshot_utc"]) < instant(row["start_utc"]):
+                return False
+            minutes_moments(row["minutes_mixture"])
+            return math.isclose(row["minutes_mixture"]["competitive_minutes"],
+                                row["features"]["minutes"], abs_tol=1e-6, rel_tol=0)
+        except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+            return False
+    a, b = [r for r in train if eligible(r)], [r for r in test if eligible(r)]
+    result = dict(status="HOLD", train_rows=len(a), holdout_rows=len(b),
+                  independently_authenticated=False, baseline_probability_replaced=False)
+    if len(a)<200 or len(b)<50 or any(len({r["outcome"] for r in part})<2 for part in (a,b)):
+        return result
+    def extended(rows):
+        out = []
+        for r in rows:
+            m,v = minutes_moments(r["minutes_mixture"])
+            out.append(dict(r, features=dict(r["features"], mixture_mean=m, mixture_variance=v)))
+        return out
+    aa,bb = extended(a),extended(b)
+    for label, x,y in (("baseline",a,b),("extended",aa,bb)):
+        names = sorted(x[0]["features"])
+        fitted = fit(x,names)
+        folds, calibration = walk_forward(x,names,fit,predict_probability)
+        if calibration is None:
+            result["blocker"] = "insufficient_matched_calibration"
+            return result
+        result[label] = holdout_calibration(fitted,y,calibration,predict_probability)
+    result["status"] = "MATCHED_RESEARCH_COMPARISON_ONLY"
+    return result
