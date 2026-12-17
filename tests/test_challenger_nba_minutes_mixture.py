@@ -61,3 +61,20 @@ class MinutesMixtureTests(unittest.TestCase):
         self.assertEqual(a["points_rebounds_assists_double_double_probability"], 0)
         with self.assertRaises(ValueError):
             simulate_pra(self.f, dict(points=1), .5, trials=100)
+
+    def test_comparison_evidence_gates(self):
+        from challenger_market_probability import compare_minutes_mixture
+        row = dict(event_id="e", person_id="p", contract="pra_over",
+                   snapshot_utc="2026-01-01T12:00:00Z", start_utc="2026-01-01T19:00:00Z",
+                   features={"minutes":36}, minutes_mixture=self.f,
+                   minutes_mixture_evidence=dict(event_id="e",person_id="p",contract="pra_over",
+                       independent_review=True,source_sha256="a"*64,as_of_utc="2026-01-01T11:00:00Z"))
+        result = compare_minutes_mixture([row], [])
+        self.assertEqual(result["train_rows"],1)
+        self.assertEqual(result["status"],"HOLD")
+        self.assertFalse(result["baseline_probability_replaced"])
+        for change in ({"person_id":"other"},{"as_of_utc":"2026-01-01T20:00:00Z"},
+                       {"independent_review":False},{"source_sha256":"invalid"}):
+            bad = dict(row, minutes_mixture_evidence=dict(row["minutes_mixture_evidence"],**change))
+            self.assertEqual(compare_minutes_mixture([bad],[])["train_rows"],0)
+        self.assertEqual(compare_minutes_mixture([{}],[])["train_rows"],0)
