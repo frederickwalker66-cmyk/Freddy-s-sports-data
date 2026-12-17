@@ -59,3 +59,43 @@ def simulate_count(features, rate, line, *, trials=20000, seed=42):
     return {"status": "UNVERIFIED_RESEARCH_DIAGNOSTIC", "trials": trials,
             "over_probability": hits/trials, "mean_count": total/trials,
             "baseline_probability_replaced": False}
+
+def simulate_pra(features, rates, line, *, trials=20000, seed=42):
+    """Shared minutes induce dependence; conditional counts are independent.
+    Not a fitted residual covariance model or a sportsbook settlement model.
+    """
+    import random
+    minutes_moments(features)
+    if not isinstance(rates, dict) or set(rates) != {"points", "rebounds", "assists"}:
+        raise ValueError("invalid_pra_rates")
+    if any(type(v) not in (int,float) or not math.isfinite(v) or not 0 <= v <= 5 for v in rates.values()):
+        raise ValueError("invalid_pra_rates")
+    if type(line) not in (int,float) or not math.isfinite(line) or line < 0 or line % 1 != .5:
+        raise ValueError("invalid_pra_line")
+    if type(trials) is not int or not 100 <= trials <= 50000 or type(seed) is not int:
+        raise ValueError("invalid_simulation_controls")
+    rng = random.Random(seed)
+    over = dd = 0
+    sums = [0,0,0]
+    for _ in range(trials):
+        prefix = "blowout" if rng.random() < features["blowout_probability"] else "competitive"
+        m = features[prefix+"_minutes"]
+        v = features[prefix+"_minutes_variance"]
+        if 0 < m < 48 and rng.random() < v/(m*(48-m)):
+            m = 48 if rng.random() < m/48 else 0
+        counts = []
+        for key in ("points","rebounds","assists"):
+            n = 0
+            elapsed = rng.expovariate(1)
+            while elapsed <= rates[key]*m:
+                n += 1
+                elapsed += rng.expovariate(1)
+            counts.append(n)
+        sums = [a+b for a,b in zip(sums,counts)]
+        over += sum(counts) > line
+        dd += sum(n >= 10 for n in counts) >= 2
+    return {"status":"UNVERIFIED_RESEARCH_DIAGNOSTIC", "trials":trials,
+            "pra_over_probability":over/trials,
+            "points_rebounds_assists_double_double_probability":dd/trials,
+            "component_means":dict(zip(("points","rebounds","assists"),(s/trials for s in sums))),
+            "residual_covariance_modeled":False, "baseline_probability_replaced":False}
