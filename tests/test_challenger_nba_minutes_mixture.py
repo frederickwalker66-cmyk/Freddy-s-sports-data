@@ -26,3 +26,21 @@ class MinutesMixtureTests(unittest.TestCase):
     def test_invalid_rate(self):
         with self.assertRaises(ValueError):
             projected_count_moments(self.f, -1)
+
+    def test_simulation(self):
+        from challenger_nba_minutes_mixture import simulate_count
+        a = simulate_count(dict(self.f, blowout_probability=0), 1, 28.5, trials=4000)
+        b = simulate_count(dict(self.f, blowout_probability=1), 1, 28.5, trials=4000)
+        self.assertGreater(a["over_probability"], b["over_probability"])
+        self.assertAlmostEqual(a["mean_count"], 36, delta=1)
+        self.assertAlmostEqual(b["mean_count"], 20, delta=1)
+        self.assertEqual(a, simulate_count(dict(self.f, blowout_probability=0), 1, 28.5, trials=4000))
+        self.assertFalse(a["baseline_probability_replaced"])
+    def test_zero_rate(self):
+        from challenger_nba_minutes_mixture import simulate_count
+        self.assertEqual(simulate_count(self.f, 0, .5, trials=100)["over_probability"], 0)
+    def test_invalid_simulation(self):
+        from challenger_nba_minutes_mixture import simulate_count
+        for rate, line in [(6, .5), (1, 2), (1, -.5)]:
+            with self.assertRaises(ValueError):
+                simulate_count(self.f, rate, line, trials=100)
