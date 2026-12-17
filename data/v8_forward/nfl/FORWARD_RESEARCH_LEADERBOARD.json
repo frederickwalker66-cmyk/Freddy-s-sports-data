@@ -6,7 +6,7 @@
   "certified_champion_001_shadows": 0,
   "certified_positive_ev_bets": 0,
   "champion_001_modified": false,
-  "generated_at_utc": "2026-12-17T19:14:03.290982+00:00",
+  "generated_at_utc": "2026-12-17T23:56:02.418679+00:00",
   "graded_research_games": 73,
   "last_synchronization": {
     "due_forecast_rows_checked": 0,
@@ -15,7 +15,7 @@
     "new_NFL_ties_excluded_from_binary_grading": 0,
     "new_conflicting_event_ids_quarantined": 0,
     "new_original_forecasts": 0,
-    "original_source_receipt_files_saved": 0
+    "original_source_receipt_files_saved": 11
   },
   "matured_date_queries_deferred_due_to_budget": 0,
   "original_game_identity_conflicts_quarantined": 0,
@@ -53,7 +53,6 @@
     "independently_certified_predictions": 0,
     "league": "nfl",
     "original_completed_github_run_ids": [
-      44008227126,
       44224434376,
       44411521007,
       44441013723,
@@ -87,12 +86,13 @@
       49251395085,
       49571528441,
       49762696464,
-      49952089628
+      49952089628,
+      50187143948
     ],
     "source_exclusions": {
-      "later_forecast_ignored": 393
+      "later_forecast_ignored": 397
     },
-    "source_forward_rows_loaded": 467
+    "source_forward_rows_loaded": 471
   },
   "sport": "nfl",
   "status": "PROVISIONAL_FORWARD_RESEARCH_RANKING_NOT_BETTING_CERTIFIED",
