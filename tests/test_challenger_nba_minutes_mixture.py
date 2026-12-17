@@ -44,3 +44,20 @@ class MinutesMixtureTests(unittest.TestCase):
         for rate, line in [(6, .5), (1, 2), (1, -.5)]:
             with self.assertRaises(ValueError):
                 simulate_count(self.f, rate, line, trials=100)
+
+    def test_joint_simulation(self):
+        from challenger_nba_minutes_mixture import simulate_pra
+        rates = dict(points=.8, rebounds=.35, assists=.3)
+        a = simulate_pra(dict(self.f, blowout_probability=0), rates, 40.5, trials=4000)
+        b = simulate_pra(dict(self.f, blowout_probability=1), rates, 40.5, trials=4000)
+        self.assertGreater(a["pra_over_probability"], b["pra_over_probability"])
+        self.assertGreater(a["points_rebounds_assists_double_double_probability"],
+                           b["points_rebounds_assists_double_double_probability"])
+        self.assertFalse(a["residual_covariance_modeled"])
+    def test_joint_zero_and_missing(self):
+        from challenger_nba_minutes_mixture import simulate_pra
+        a = simulate_pra(self.f, dict(points=0, rebounds=0, assists=0), .5, trials=100)
+        self.assertEqual(a["pra_over_probability"], 0)
+        self.assertEqual(a["points_rebounds_assists_double_double_probability"], 0)
+        with self.assertRaises(ValueError):
+            simulate_pra(self.f, dict(points=1), .5, trials=100)
