@@ -321,11 +321,13 @@ def alternative_boxscore_urls(row):
     eid, gid = row["espn_research_event_id"], row["official_nba_game_id"]
     if not eid.isdigit() or not re.fullmatch(r"\d{10}", gid):
         raise ValueError("invalid_alternative_game_identity")
-    day = instant(row["official_nba_start_utc"]).astimezone(
-        ZoneInfo("America/New_York")).strftime("%d%m%y")
+    eastern = instant(row["official_nba_start_utc"]).astimezone(ZoneInfo("America/New_York"))
+    day = eastern.strftime("%d%m%y")
+    pdf_day = eastern.strftime("%Y%m%d")
     return {
         "espn_public": "https://www.espn.com/nba/boxscore/_/gameId/" + eid,
         "nba_public": f"https://www.nba.com/game/{away}-vs-{home}-{gid}/box-score",
+        "nba_gamebook": f"https://statsdmz.nba.com/pdfs/{pdf_day}/{pdf_day}_{away.upper()}{home.upper()}_book.pdf",
         "basketusa_public": f"https://www.basketusa.com/resultats/boxscore_{day}_{home}-{away}/",
     }
 
@@ -336,16 +338,21 @@ def fetch_public_boxscore_bytes(url):
         r"https://www\.espn\.com/nba/boxscore/_/gameId/\d+",
         r"https://www\.nba\.com/game/[a-z]{3}-vs-[a-z]{3}-\d{10}/box-score",
         r"https://www\.basketusa\.com/resultats/boxscore_\d{6}_[a-z]{3}-[a-z]{3}/",
+        r"https://statsdmz\.nba\.com/pdfs/(\d{8})/\1_[A-Z]{6}_book\.pdf",
     )
     if not isinstance(url, str) or not any(re.fullmatch(pattern, url) for pattern in allowed):
         raise ValueError("untrusted_public_boxscore_url")
-    req = Request(url, headers={"Accept":"text/html","User-Agent":"Mozilla/5.0"})
+    pdf = url.endswith("_book.pdf")
+    req = Request(url, headers={"Accept":"application/pdf" if pdf else "text/html",
+                                "User-Agent":"Mozilla/5.0"})
     with urlopen(req, timeout=8) as response:
         if response.geturl() != url:
             raise ValueError("noncanonical_public_boxscore_response")
         raw = response.read(MAX_BYTES+1)
     if not isinstance(raw, bytes) or not 0 < len(raw) <= MAX_BYTES:
         raise ValueError("missing_or_oversized_public_boxscore")
+    if pdf and not raw.startswith(b"%PDF"):
+        raise ValueError("non_pdf_gamebook_response")
     return raw
 
 
@@ -397,7 +404,7 @@ def run(crosschecks, fetcher=fetch_json_bytes, now=None, max_games=MAX_GAMES,
         else:
             status = "blocked_" + type(first_error).__name__
         if status != "two_sources_parsed_for_player_review_only" and public_fetcher is not None:
-            # The three public pages are separately archived as unparsed
+            # The public pages and gamebook are separately archived as unparsed
             # alternatives. Their existence is not a match of player stats.
             for source, url in alternative_boxscore_urls(row).items():
                 try:

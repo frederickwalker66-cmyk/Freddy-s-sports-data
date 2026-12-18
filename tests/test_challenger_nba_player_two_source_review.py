@@ -6,10 +6,11 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.error import HTTPError
+from unittest.mock import patch, MagicMock
 import unittest
 
 from challenger_nba_player_two_source_review import (
-    SCHEMA, canonical, choose_games, compare_one, main, run,
+    SCHEMA, canonical, choose_games, compare_one, main, run, fetch_public_boxscore_bytes,
 )
 
 NOW = datetime(2026, 11, 5, 13, tzinfo=timezone.utc)
@@ -201,24 +202,42 @@ class TwoSourceNBAPlayerTests(unittest.TestCase):
             public_calls.append(url)
             if "espn.com" in url:
                 raise HTTPError(url,404,"not found",{},None)
+            if url.endswith("_book.pdf"):
+                return b"%PDF-1.7 research fixture only"
             return b"<html>research fixture only</html>"
         rows,report,complete=run([game_crosscheck()],fetcher=fetch,now=NOW,
             source_archive=archived,public_fetcher=public)
         self.assertEqual(len(calls),2)
-        self.assertEqual(len(public_calls),3)
+        self.assertEqual(len(public_calls),4)
         self.assertIn("https://www.nba.com/game/nyk-vs-bos-0022600001/box-score",public_calls)
         self.assertIn("https://www.basketusa.com/resultats/boxscore_021126_bos-nyk/",public_calls)
+        self.assertIn("https://statsdmz.nba.com/pdfs/20261102/20261102_NYKBOS_book.pdf",public_calls)
         self.assertEqual(rows,[])
         self.assertEqual(complete,{})
         self.assertEqual(archived["401999001_espn.bin"],espn_source())
         self.assertEqual(archived["401999001_nba_public.bin"],b"<html>research fixture only</html>")
         self.assertEqual(archived["401999001_basketusa_public.bin"],b"<html>research fixture only</html>")
+        self.assertEqual(archived["401999001_nba_gamebook.bin"],b"%PDF-1.7 research fixture only")
         obs=report["game_diagnostics"][0]["source_observations"]
         self.assertEqual(obs["nba"]["status"],"HTTP_403")
         self.assertEqual(obs["espn_public"]["status"],"HTTP_404")
         self.assertEqual(obs["espn"]["sha256"],hashlib.sha256(espn_source()).hexdigest())
         self.assertEqual(report["qualified_prop_training_observations"],0)
         self.assertEqual(report["certified_challenger_001_predictions"],0)
+
+    def test_gamebook_retrieval_requires_exact_route_and_pdf_signature(self):
+        url = "https://statsdmz.nba.com/pdfs/20261102/20261102_NYKBOS_book.pdf"
+        with patch("challenger_nba_player_two_source_review.urlopen") as open_url:
+            response = MagicMock()
+            open_url.return_value.__enter__.return_value = response
+            response.geturl.return_value = url
+            response.read.return_value = b"%PDF-1.7 fixture"
+            self.assertEqual(fetch_public_boxscore_bytes(url), b"%PDF-1.7 fixture")
+            response.read.return_value = b"<html>not a PDF</html>"
+            with self.assertRaisesRegex(ValueError, "non_pdf_gamebook_response"):
+                fetch_public_boxscore_bytes(url)
+            with self.assertRaisesRegex(ValueError, "untrusted_public_boxscore_url"):
+                fetch_public_boxscore_bytes(url.replace("/20261102/", "/20261103/"))
 
     def test_primary_espn_failure_does_not_skip_other_publisher(self):
         calls, archived = [], {}

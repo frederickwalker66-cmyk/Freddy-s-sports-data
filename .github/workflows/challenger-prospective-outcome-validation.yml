@@ -648,7 +648,7 @@ jobs:
             event=game["espn_event_id"]
             assert event.isdigit()
             for source,observation in game["source_observations"].items():
-              assert source in ("espn","nba","espn_public","nba_public","basketusa_public")
+              assert source in ("espn","nba","espn_public","nba_public","nba_gamebook","basketusa_public")
               if observation["status"]=="bytes_retrieved_unparsed":
                 p=root/"nba_player_source_observations_unparsed"/(event+"_"+source+".bin")
                 raw=p.read_bytes()
