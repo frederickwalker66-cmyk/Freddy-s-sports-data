@@ -16,6 +16,8 @@ from pathlib import Path
 import re
 import unicodedata
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError
+from zoneinfo import ZoneInfo
 
 from challenger_nba_player_boxes import parse_summary, SUMMARY_BASE
 from challenger_nba_official_final_crosscheck import RESEARCH_STATUS
@@ -310,28 +312,115 @@ def compare_one(crosscheck, espn_bytes, nba_bytes, observed):
     return rows
 
 
-def run(crosschecks, fetcher=fetch_json_bytes, now=None, max_games=MAX_GAMES):
+
+def alternative_boxscore_urls(row):
+    """Canonical public pages for the exact reviewed game; source probes only."""
+    from challenger_nba_injury_pdf_player_rows import TEAMS
+    home = TEAMS[nba_team_name(row["home_team"])].lower()
+    away = TEAMS[nba_team_name(row["away_team"])].lower()
+    eid, gid = row["espn_research_event_id"], row["official_nba_game_id"]
+    if not eid.isdigit() or not re.fullmatch(r"\d{10}", gid):
+        raise ValueError("invalid_alternative_game_identity")
+    eastern = instant(row["official_nba_start_utc"]).astimezone(ZoneInfo("America/New_York"))
+    day = eastern.strftime("%d%m%y")
+    pdf_day = eastern.strftime("%Y%m%d")
+    return {
+        "espn_public": "https://www.espn.com/nba/boxscore/_/gameId/" + eid,
+        "nba_public": f"https://www.nba.com/game/{away}-vs-{home}-{gid}/box-score",
+        "nba_gamebook": f"https://statsdmz.nba.com/pdfs/{pdf_day}/{pdf_day}_{away.upper()}{home.upper()}_book.pdf",
+        "basketusa_public": f"https://www.basketusa.com/resultats/boxscore_{day}_{home}-{away}/",
+    }
+
+
+def fetch_public_boxscore_bytes(url):
+    # Exact allowlisted routes; no proxies or access-control bypass, no retries.
+    allowed = (
+        r"https://www\.espn\.com/nba/boxscore/_/gameId/\d+",
+        r"https://www\.nba\.com/game/[a-z]{3}-vs-[a-z]{3}-\d{10}/box-score",
+        r"https://www\.basketusa\.com/resultats/boxscore_\d{6}_[a-z]{3}-[a-z]{3}/",
+        r"https://statsdmz\.nba\.com/pdfs/(\d{8})/\1_[A-Z]{6}_book\.pdf",
+    )
+    if not isinstance(url, str) or not any(re.fullmatch(pattern, url) for pattern in allowed):
+        raise ValueError("untrusted_public_boxscore_url")
+    pdf = url.endswith("_book.pdf")
+    req = Request(url, headers={"Accept":"application/pdf" if pdf else "text/html",
+                                "User-Agent":"Mozilla/5.0"})
+    with urlopen(req, timeout=8) as response:
+        if response.geturl() != url:
+            raise ValueError("noncanonical_public_boxscore_response")
+        raw = response.read(MAX_BYTES+1)
+    if not isinstance(raw, bytes) or not 0 < len(raw) <= MAX_BYTES:
+        raise ValueError("missing_or_oversized_public_boxscore")
+    if pdf and not raw.startswith(b"%PDF"):
+        raise ValueError("non_pdf_gamebook_response")
+    return raw
+
+
+def source_status(exc):
+    if isinstance(exc, HTTPError) and type(exc.code) is int:
+        return "HTTP_" + str(exc.code)
+    return type(exc).__name__
+
+
+def _capture_bytes(fetcher, url):
+    raw = fetcher(url)
+    if not isinstance(raw, bytes) or not 0 < len(raw) <= MAX_BYTES:
+        raise ValueError("missing_or_oversized_original_boxscore")
+    return raw
+
+
+
+def run(crosschecks, fetcher=fetch_json_bytes, now=None, max_games=MAX_GAMES,
+        *, source_archive=None, public_fetcher=None):
     supplied_clock = now is not None
     now = now or datetime.now(timezone.utc)
     selected = choose_games(crosschecks, now, max_games)
     results, diagnostics, raws, reasons = [], [], {}, Counter()
     for row in selected:
         espn_id, nba_id = row["espn_research_event_id"], row["official_nba_game_id"]
-        try:
-            a = fetcher(SUMMARY_BASE + espn_id)
-            b = fetcher(official_url(nba_id))
-            observed = now if supplied_clock else datetime.now(timezone.utc)
-            compared = compare_one(row, a, b, observed)
-            # Preserve untouched original source bytes; never make the game
-            # pass by imputing missing individual values or guessing names.
-            raws[espn_id] = {"espn": a, "nba": b}
-            results.extend(compared)
-            status = "two_sources_parsed_for_player_review_only"
-        except (ValueError, TypeError, KeyError, OSError, TimeoutError,
-                json.JSONDecodeError, OverflowError, UnicodeError) as exc:
-            status = "blocked_" + type(exc).__name__
+        observed_sources = {}
+        originals = {}
+        first_error = None
+        for source, url in (("espn", SUMMARY_BASE + espn_id), ("nba", official_url(nba_id))):
+            try:
+                originals[source] = _capture_bytes(fetcher, url)
+                observed_sources[source] = {"url":url,"status":"bytes_retrieved_unparsed",
+                    "observed_at_utc":(now if supplied_clock else datetime.now(timezone.utc)).isoformat()}
+            except (ValueError, TypeError, KeyError, OSError, TimeoutError,
+                    OverflowError, UnicodeError) as exc:
+                observed_sources[source] = {"url":url,"status":source_status(exc)}
+                if first_error is None:
+                    first_error = exc
+        if first_error is None:
+            try:
+                observed = now if supplied_clock else datetime.now(timezone.utc)
+                compared = compare_one(row, originals["espn"], originals["nba"], observed)
+                raws[espn_id] = dict(originals)
+                results.extend(compared)
+                status = "two_sources_parsed_for_player_review_only"
+            except (ValueError, TypeError, KeyError, OSError, TimeoutError,
+                    OverflowError, UnicodeError) as exc:
+                status = "blocked_" + type(exc).__name__
+        else:
+            status = "blocked_" + type(first_error).__name__
+        if status != "two_sources_parsed_for_player_review_only" and public_fetcher is not None:
+            # The public pages and gamebook are separately archived as unparsed
+            # alternatives. Their existence is not a match of player stats.
+            for source, url in alternative_boxscore_urls(row).items():
+                try:
+                    originals[source] = _capture_bytes(public_fetcher, url)
+                    observed_sources[source] = {"url":url,"status":"bytes_retrieved_unparsed",
+                        "observed_at_utc":(now if supplied_clock else datetime.now(timezone.utc)).isoformat()}
+                except (ValueError, TypeError, KeyError, OSError, TimeoutError,
+                        OverflowError, UnicodeError) as exc:
+                    observed_sources[source] = {"url":url,"status":source_status(exc)}
+        for source, raw in originals.items():
+            observed_sources[source]["sha256"] = hashlib.sha256(raw).hexdigest()
+            observed_sources[source]["byte_count"] = len(raw)
+            if source_archive is not None:
+                source_archive[espn_id+"_"+source+".bin"] = raw
         diagnostics.append({"espn_event_id": espn_id, "official_nba_game_id": nba_id,
-                            "state": status})
+                            "state": status, "source_observations":observed_sources})
         reasons[status] += 1
     report = {
         "stage": "challenger_nba_two_publisher_player_boxscore_review_only",
@@ -373,7 +462,9 @@ def main(argv=None):
     if not src.is_file():
         raise FileNotFoundError("missing_nba_official_score_crosscheck_file")
     rows = [json.loads(s) for s in src.read_text(encoding="utf8").splitlines() if s.strip()]
-    compared, report, originals = run(rows, max_games=args.max_games)
+    source_archive = {}
+    compared, report, originals = run(rows, max_games=args.max_games,
+        source_archive=source_archive, public_fetcher=fetch_public_boxscore_bytes)
     folder = Path(args.output_dir)
     folder.mkdir(parents=True, exist_ok=True)
     (folder/"nba_player_two_source_review.jsonl").write_text(
@@ -389,6 +480,12 @@ def main(argv=None):
                 if file.exists():
                     raise FileExistsError("refusing_to_overwrite_nba_player_source_bytes")
                 file.write_bytes(raw)
+    if source_archive:
+        root = folder/"nba_player_source_observations_unparsed"
+        root.mkdir(parents=True, exist_ok=True)
+        for name, raw in sorted(source_archive.items()):
+            with (root/name).open("xb") as stream:
+                stream.write(raw)
     print(json.dumps({"nba_games_reviewed": report["games_checked"],
                       "player_rows_for_manual_review": report["player_rows_for_manual_review"],
                       "qualified_prop_training_observations": 0, "certified_player_props": 0}))

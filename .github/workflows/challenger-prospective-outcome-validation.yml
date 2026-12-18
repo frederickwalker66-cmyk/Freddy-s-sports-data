@@ -644,6 +644,19 @@ jobs:
               assert publisher in ("espn","nba")
               p=root/"nba_player_original_source_bytes"/(event+"_"+publisher+".json")
               assert hashlib.sha256(p.read_bytes()).hexdigest() == digest
+          for game in r["game_diagnostics"]:
+            event=game["espn_event_id"]
+            assert event.isdigit()
+            for source,observation in game["source_observations"].items():
+              assert source in ("espn","nba","espn_public","nba_public","nba_gamebook","basketusa_public")
+              if observation["status"]=="bytes_retrieved_unparsed":
+                p=root/"nba_player_source_observations_unparsed"/(event+"_"+source+".bin")
+                raw=p.read_bytes()
+                assert hashlib.sha256(raw).hexdigest()==observation["sha256"]
+                assert len(raw)==observation["byte_count"]
+          print("NBA player source observations (unparsed; no qualification):",
+                [(g["espn_event_id"], {k:v["status"] for k,v in g["source_observations"].items()})
+                 for g in r["game_diagnostics"]])
           print("NBA two-publisher player stats (uncertified):",r["player_statuses"])
           PY
       - name: Stage 3 independent NBA historical qualification review (zero auto promotion)
