@@ -10,7 +10,8 @@ from unittest.mock import patch, MagicMock
 import unittest
 
 from challenger_nba_player_two_source_review import (
-    SCHEMA, canonical, choose_games, compare_one, main, run, fetch_public_boxscore_bytes,
+    GAMEBOOK_COLUMNS, SCHEMA, canonical, choose_games, compare_one, main,
+    parse_nba_gamebook_text, run, fetch_public_boxscore_bytes,
 )
 
 NOW = datetime(2026, 11, 5, 13, tzinfo=timezone.utc)
@@ -110,6 +111,55 @@ class TwoSourceNBAPlayerTests(unittest.TestCase):
         self.assertEqual(row["espn_team_id"],"2")
         self.assertEqual(row["source_pair_sha256"]["nba"],hashlib.sha256(nb).hexdigest())
         self.assertEqual(row["two_source_observed_at_utc"],NOW.isoformat())
+
+    def test_archived_gamebook_can_backfill_when_nba_json_fails(self):
+        header = (
+            "NATIONAL BASKETBALL ASSOCIATION    OFFICIAL SCORER'S REPORT\n"
+            "FINAL BOX\nMonday, November 2, 2026 Boston\n"
+        )
+        def section(label, team, name, featured, others, rebounds, assists, steals, blocks):
+            names = [name, "First Other", "Second Other", "Third Other", "Fourth Other"]
+            rows = []
+            for i, (player, pts) in enumerate(zip(names, [featured]+others)):
+                fg, ft = divmod(pts, 2)
+                reb, ast, stl, blk = (rebounds, assists, steals, blocks) if i == 0 else (0, 0, 0, 0)
+                clock = "31:30" if i == 0 else "20:00"
+                rows.append(f"{i:02} {player}   F   {clock} {fg} {fg} 0 0 {ft} {ft} "
+                            f"0 {reb} {reb} {ast} 0 {stl} 0 {blk} 0 {pts}")
+            return f"{label}: {team} (1-1)\n{GAMEBOOK_COLUMNS}\n" + "\n".join(rows) + "\n"
+        box = header+section("VISITOR","New York Knicks","Jalen Brunson",21,[20,20,20,19],3,9,1,0)
+        box += section("HOME","Boston Celtics","Jayson Tatum",28,[20,20,20,23],7,5,2,1)
+        box += "SCORE BY PERIOD 1 2 3 4 FINAL\n"
+        c = game_crosscheck()
+        for bad in (box.replace("November 2,", "November 3,"),
+                    box.replace("HOME: Boston Celtics", "HOME: Atlanta Hawks"),
+                    box.replace("0 28", "0 27", 1),
+                    box.replace(GAMEBOOK_COLUMNS, "MIN PTS")):
+            with self.assertRaises(ValueError):
+                parse_nba_gamebook_text(bad, c)
+
+        def primary(url):
+            if "summary?event=" in url:
+                return espn_source()
+            raise HTTPError(url, 403, "Forbidden", {}, None)
+        def fallback(url):
+            if url.endswith("_book.pdf"):
+                return b"%PDF fixture"
+            raise OSError("public page unavailable")
+        with patch("challenger_nba_player_two_source_review.subprocess.run") as converter:
+            converter.return_value.stdout = box.encode()
+            rows, report, raws = run([c], primary, NOW, public_fetcher=fallback)
+        self.assertEqual(report["games_compared_using_nba_gamebook"], 1)
+        self.assertEqual(report["qualified_prop_training_observations"], 0)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(set(raws[c["espn_research_event_id"]]), {"espn", "nba_gamebook"})
+        for row in rows:
+            self.assertEqual(row["crosscheck_status"], "two_source_player_stats_agree_research_only")
+            self.assertEqual(row["nba_boxscore_source"], "nba_gamebook")
+            self.assertIsNone(row["nba_official_person_id"])
+            self.assertEqual(row["source_pair_sha256"]["nba_gamebook"],
+                             hashlib.sha256(b"%PDF fixture").hexdigest())
+            self.assertFalse(row["qualified_for_player_prop_training"])
 
     def test_postgame_stat_disagreement_is_reported(self):
         rows=compare_one(game_crosscheck(),espn_source(points=29),nba_source(),NOW)
