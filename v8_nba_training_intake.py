@@ -291,6 +291,16 @@ def market_feature_review(rows, clock, *, prospective=False):
                     raise ValueError("invalid_player_feature_range")
             if market == "player_combo":
                 validate_combo_covariance(features)
+            if "minutes_mixture" in row:
+                if market not in ("player_prop", "player_combo"):
+                    raise ValueError("minutes_mixture_wrong_market")
+                from challenger_nba_minutes_mixture import minutes_moments
+                mean, variance = minutes_moments(row["minutes_mixture"])
+                if not math.isclose(row["minutes_mixture"]["competitive_minutes"],
+                                    features["minutes"], rel_tol=0, abs_tol=1e-6):
+                    raise ValueError("minutes_mixture_baseline_mismatch")
+                counts["minutes_mixture_schema_screened"] += 1
+
             if row.get("context_version") is not None:
                 derive_matchup_features(row, market=market)
             counts[market + "_schema_screened"] += 1
