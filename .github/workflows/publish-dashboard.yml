@@ -5,13 +5,14 @@ on:
   workflow_run:
     workflows:
       - "Freddy's Picks AI V8 — One Command (phone + laptop)"
+      - "Collect SharpAPI DraftKings pregame odds"
       - "Freddy's Picks AI V8 — NBA scoreboard live updates (research only)"
       - "Freddy's Picks AI V8 — NBA + NFL Games & Player Props Sharp Edge (one click)"
       - "Challenger-001 original eight-sport schedule preflight (research only)"
       - "Freddy's Picks AI — Prediction Mode (native evidence only)"
     types: [completed]
     branches: [main]
-  # Refresh the public dashboard after a completed Sharp Edge/schedule audit;
+  # Publish promptly after an existing successful quote capture or schedule audit;
   # this does NOT make archived quotes executable or independently certify EV.
   # Research website data freshness is best-effort, NOT a live sportsbook feed.
   schedule:

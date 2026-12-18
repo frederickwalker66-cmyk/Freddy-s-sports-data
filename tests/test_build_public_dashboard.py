@@ -13,6 +13,19 @@ NOW = datetime(2026, 11, 14, 21, 0, tzinfo=timezone.utc)
 
 
 class RetiredDashboardFeedTests(unittest.TestCase):
+    def test_successful_existing_odds_capture_triggers_publication(self):
+        root = Path(__file__).resolve().parents[1]
+        collector = (root / ".github/workflows/collect-sharpapi.yml").read_text()
+        workflow = (root / ".github/workflows/publish-dashboard.yml").read_text()
+        trigger = workflow.split("  workflow_run:\n", 1)[1].split("  #", 1)[0]
+        collector_name = collector.splitlines()[0].removeprefix("name: ")
+        self.assertEqual(collector_name, "Collect SharpAPI DraftKings pregame odds")
+        self.assertIn(f'      - "{collector_name}"\n', trigger)
+        self.assertIn("types: [completed]", trigger)
+        self.assertIn("branches: [main]", trigger)
+        self.assertIn("github.event.workflow_run.conclusion == 'success'", workflow)
+        self.assertIn("Read existing SharpAPI captures only (NO new paid API calls)", workflow)
+
     def test_checkout_section_does_not_read_or_publish_retired_odds_feed(self):
         root = Path(__file__).resolve().parent.parent
         html = (root / "docs/index.html").read_text()
