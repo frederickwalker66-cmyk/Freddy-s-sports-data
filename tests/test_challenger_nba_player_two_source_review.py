@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from urllib.error import HTTPError
 import unittest
 
 from challenger_nba_player_two_source_review import (
@@ -188,6 +189,51 @@ class TwoSourceNBAPlayerTests(unittest.TestCase):
         self.assertEqual(original,{})
         self.assertEqual(report["statuses"],{"blocked_OSError":1})
         self.assertEqual(report["qualified_prop_training_observations"],0)
+
+    def test_partial_source_and_public_fallback_originals_remain_unparsed(self):
+        calls, public_calls, archived = [], [], {}
+        def fetch(url):
+            calls.append(url)
+            if "cdn.nba.com" in url:
+                raise HTTPError(url,403,"blocked",{},None)
+            return espn_source()
+        def public(url):
+            public_calls.append(url)
+            if "espn.com" in url:
+                raise HTTPError(url,404,"not found",{},None)
+            return b"<html>research fixture only</html>"
+        rows,report,complete=run([game_crosscheck()],fetcher=fetch,now=NOW,
+            source_archive=archived,public_fetcher=public)
+        self.assertEqual(len(calls),2)
+        self.assertEqual(len(public_calls),3)
+        self.assertIn("https://www.nba.com/game/nyk-vs-bos-0022600001/box-score",public_calls)
+        self.assertIn("https://www.basketusa.com/resultats/boxscore_021126_bos-nyk/",public_calls)
+        self.assertEqual(rows,[])
+        self.assertEqual(complete,{})
+        self.assertEqual(archived["401999001_espn.bin"],espn_source())
+        self.assertEqual(archived["401999001_nba_public.bin"],b"<html>research fixture only</html>")
+        self.assertEqual(archived["401999001_basketusa_public.bin"],b"<html>research fixture only</html>")
+        obs=report["game_diagnostics"][0]["source_observations"]
+        self.assertEqual(obs["nba"]["status"],"HTTP_403")
+        self.assertEqual(obs["espn_public"]["status"],"HTTP_404")
+        self.assertEqual(obs["espn"]["sha256"],hashlib.sha256(espn_source()).hexdigest())
+        self.assertEqual(report["qualified_prop_training_observations"],0)
+        self.assertEqual(report["certified_challenger_001_predictions"],0)
+
+    def test_primary_espn_failure_does_not_skip_other_publisher(self):
+        calls, archived = [], {}
+        def fetch(url):
+            calls.append(url)
+            if "espn.com" in url:
+                raise HTTPError(url,429,"limited",{},None)
+            return nba_source()
+        rows,report,complete=run([game_crosscheck()],fetcher=fetch,now=NOW,
+                                  source_archive=archived)
+        self.assertEqual(len(calls),2)
+        self.assertEqual(rows,[])
+        self.assertEqual(complete,{})
+        self.assertEqual(archived["401999001_nba.bin"],nba_source())
+        self.assertEqual(report["game_diagnostics"][0]["source_observations"]["espn"]["status"],"HTTP_429")
 
     def test_successful_raw_archive_hashes_and_bounded_fetches(self):
         def fake(url):
