@@ -320,6 +320,7 @@ def score_future_market(model, candidate, now=None):
                 market=model["market"], contract=model["contract"], line=line,
                 american_odds=odds, model_sha256=sha, scored_at_utc=now.isoformat(),
                 certified_prediction=False, bet_ready=False, wager_stake=0,
+                shortlist_eligible=False, probability_use="research_only",
                 champion_001_modified=False, player_readiness=readiness,
                 player_scenario_sensitivity=sensitivity, player_form_matchup_review=form_matchup, pace_possession_review=pace_review, **quality)
 

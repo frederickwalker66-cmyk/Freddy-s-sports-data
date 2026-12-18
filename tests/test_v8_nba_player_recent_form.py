@@ -112,6 +112,8 @@ class NBAPlayerFeatureTests(unittest.TestCase):
         out=matchup_form_review(candidate,ctx,ready)
         self.assertEqual(out["status"],"REVIEW_ATTESTED_MATCHUP_DIAGNOSTIC_ONLY")
         self.assertEqual(out["observed_form_difference"],2.5)
+        self.assertEqual(out["exact_line_review"]["status"],"HOLD")
+        self.assertIsNone(out["exact_line_review"]["predictive_probability"])
         self.assertFalse(out["probability_replaced"])
         self.assertFalse(out["actual_consecutive_appearance_coverage_verified"])
         self.assertEqual(matchup_form_review(candidate,{},ready)["status"],"HOLD")
@@ -120,6 +122,52 @@ class NBAPlayerFeatureTests(unittest.TestCase):
         candidate["features"]["last_5"]=9
         block["corroborated_rows"]=evidence[:-1]
         self.assertEqual(matchup_form_review(candidate,ctx,ready)["blocker"],"incomplete_same_player_corroborated_form")
+
+    def test_streak_and_boundary_review_is_not_a_probability(self):
+        # Synthetic, 20 fully corroborated observations. Recent ten all hit,
+        # but six barely clear the line and preceding ten achieved one hit.
+        history, evidence = [], []
+        values = [2]*9 + [3] + [3]*6 + [4]*4
+        for i, value in enumerate(values):
+            g = row(1)
+            start = ASOF-timedelta(days=22-i)
+            g.update(event_start_utc=start.isoformat(), event_id=str(6000+i),
+                     source_url=SOURCE_PREFIX+str(6000+i), rebounds=value)
+            history.append(g)
+            evidence.append(dict(record_type="challenger_nba_player_two_publisher_research_review_only",
+                source_observation_is_postgame=True,qualified_for_player_prop_training=False,
+                historical_bookmaker_prop_settlement_verified=False,certified_prediction=False,
+                bet_ready=False,champion_001_modified=False,
+                crosscheck_status="two_source_player_stats_agree_research_only",
+                espn_did_not_play=False,nba_official_played=True,
+                espn_event_id=g["event_id"],espn_player_id="101",espn_team_id="20",
+                nba_official_person_id="900",event_start_utc=g["event_start_utc"],
+                two_source_observed_at_utc=g["fetched_at_utc"],
+                source_pair_sha256={"espn":"a"*64,"nba":"b"*64},
+                corroborated_stats_research_only={"rebounds":value,"points":20,"assists":5}))
+        spec = dict(target(),market="player_prop",contract="rebounds_over",line=2.5)
+        def review(spec, evidence):
+            return build_player_form(history,[spec],ASOF.isoformat(),
+                corroborated_rows=evidence)["players"]["9000:101"]["exact_line_review"]
+        r = review(spec,evidence)
+        w = r["observed_windows"]
+        self.assertEqual(w["last10_observed"]["hit_count"],10)
+        self.assertEqual(w["last10_observed"]["boundary_hit_count"],6)
+        self.assertEqual(w["last10_observed"]["one_unit_tougher_hit_count"],4)
+        self.assertEqual(w["preceding10_observed"]["hit_count"],1)
+        self.assertEqual(w["last20_observed"]["hit_count"],11)
+        self.assertEqual(r["last10_minus_preceding10_observed_hit_fraction"],.9)
+        self.assertIsNone(r["predictive_probability"])
+        self.assertFalse(r["shortlist_eligible"])
+        self.assertEqual(r["status"],"HOLD")
+        self.assertIsNone(review(spec,evidence[:-1])["observed_windows"]["last10_observed"]["hit_count"])
+        under = review(dict(spec,contract="rebounds_under"),evidence)["observed_windows"]
+        self.assertEqual(under["last20_observed"]["hit_count"],9)
+        self.assertEqual(under["last20_observed"]["boundary_hit_count"],9)
+        combo=review(dict(spec,market="player_combo",contract="pra_over",line=27.5),evidence)
+        self.assertEqual(combo["observed_windows"]["last10_observed"]["hit_count"],10)
+        bad=review(dict(spec,line=3),evidence)
+        self.assertEqual(bad["blocker"],"missing_or_invalid_half_point_line")
 
     def test_missing_or_dnp_does_not_pad_window(self):
         report = build_player_form([row(9), row(10, dnp=True), row(11)],

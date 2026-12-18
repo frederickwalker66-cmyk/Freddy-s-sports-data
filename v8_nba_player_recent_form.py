@@ -105,6 +105,72 @@ def _window(games, count):
     }
 
 
+def _exact_line_review(games, market, contract, line):
+    """Descriptive threshold sensitivity on identical, corroborated appearances.
+
+    Not a calibrated estimate, not a sportsbook settlement history, and not
+    proof of consecutive or complete season coverage. Never promote a streak.
+    """
+    result = {"status": "HOLD", "shortlist_eligible": False,
+              "predictive_probability": None, "independent_authentication": False,
+              "actual_consecutive_appearance_coverage_verified": False}
+    if (type(line) not in (int, float) or not 0.5 <= line <= 1000
+            or line % 1 != .5 or not isinstance(contract, str)
+            or "_" not in contract):
+        return dict(result, blocker="missing_or_invalid_half_point_line")
+    stat, side = contract.rsplit("_", 1)
+    singles = {"points": "points", "rebounds": "rebounds", "assists": "assists",
+               "threes": "threes_made", "steals": "steals", "blocks": "blocks"}
+    combos = {"pra": "pra", "points_rebounds": "pr", "points_assists": "pa",
+              "rebounds_assists": "ra", "stocks": "stocks"}
+    if market == "player_prop" and stat in singles:
+        components = (singles[stat],)
+    elif market == "player_combo" and stat in combos:
+        components = COMBOS[combos[stat]]
+    else:
+        return dict(result, blocker="unsupported_stat_contract")
+    if side not in ("over", "under"):
+        return dict(result, blocker="unsupported_stat_side")
+
+    def summary(selected, required):
+        values = []
+        for g in selected:
+            stats = g["corroborated"]
+            if all(k in stats and stats[k] % 1 == 0 for k in components):
+                values.append(sum(stats[k] for k in components))
+        out = {"required_appearances": required, "observed_appearances": len(selected),
+               "corroborated_stat_appearances": len(values),
+               "source_game_event_ids": [g["event_id"] for g in selected],
+               "hit_count": None, "miss_count": None, "boundary_hit_count": None,
+               "one_unit_tougher_hit_count": None, "observed_hit_fraction": None}
+        # Do not drop missing stats from the denominator or invent older games.
+        if not selected or len(values) != len(selected) or len(selected) != required:
+            return out
+        margins = [v-line if side == "over" else line-v for v in values]
+        hits = sum(m > 0 for m in margins)
+        out.update(hit_count=hits, miss_count=len(values)-hits,
+                   boundary_hit_count=sum(m == .5 for m in margins),
+                   one_unit_tougher_hit_count=sum(m > 1 for m in margins),
+                   observed_hit_fraction=round(hits/len(values), 6),
+                   observed_mean=round(mean(values), 3))
+        return out
+
+    recent = summary(games[-10:], 10)
+    earlier = summary(games[-20:-10], 10)
+    windows = {"last5_observed": summary(games[-5:], 5),
+               "last10_observed": recent, "last20_observed": summary(games[-20:], 20),
+               "preceding10_observed": earlier,
+               "all_available_observed": summary(games, len(games))}
+    gap = None
+    if recent["observed_hit_fraction"] is not None and earlier["observed_hit_fraction"] is not None:
+        gap = round(recent["observed_hit_fraction"]-earlier["observed_hit_fraction"], 6)
+    return dict(result, line=line, contract=contract, observed_windows=windows,
+                last10_minus_preceding10_observed_hit_fraction=gap,
+                blocker=("missing_complete_20_game_observed_stat_sample"
+                         if windows["last20_observed"]["hit_count"] is None
+                         else "descriptive_history_not_calibrated_probability"))
+
+
 def build_player_form(box_rows, targets, as_of_utc, *, corroborated_rows=None):
     """Return ESPN-ID-keyed, strictly historical inputs; never a betting edge."""
     asof = parse_time(as_of_utc)
@@ -195,6 +261,8 @@ def build_player_form(box_rows, targets, as_of_utc, *, corroborated_rows=None):
                 str(r["source_team_id"]) for r in eligible if r["source_team_id"] is not None}),
             "player_last5": _window(eligible, 5),
             "player_last10": _window(eligible, 10),
+            **({"exact_line_review": _exact_line_review(eligible, target.get("market"),
+                target.get("contract"), target.get("line"))} if "line" in target else {}),
             "box_score_maturity_hours": LAG_HOURS,
             "statistical_projection_calibrated": False,
             "prop_probability": None, "sharp_edge": None,
@@ -253,7 +321,8 @@ def matchup_form_review(candidate, context_features, readiness):
                or r.get("espn_event_id") == block["espn_event_id"] for r in corroboration):
             return hold("corroborated_person_identity_mismatch")
         form = build_player_form(boxes, [{"player_id":block["espn_player_id"],
-            "espn_event_id":block["espn_event_id"], "start_utc":candidate["start_utc"]}],
+            "espn_event_id":block["espn_event_id"], "start_utc":candidate["start_utc"],
+            "market": market, "contract": candidate["contract"], "line": candidate.get("line")}],
             block["as_of_utc"], corroborated_rows=corroboration)
         player = form["players"][block["espn_event_id"]+":"+block["espn_player_id"]]
         stat, side = candidate["contract"].rsplit("_",1)
@@ -282,6 +351,7 @@ def matchup_form_review(candidate, context_features, readiness):
                 "contract":candidate["contract"], "last5_observed_mean":v5, "last10_observed_mean":v10,
                 "last5_source_events":w5["source_game_event_ids"], "last10_source_events":w10["source_game_event_ids"],
                 "observed_form_difference":round(v5-v10,3), "projected_minutes":values["minutes"],
+                "exact_line_review": player["exact_line_review"],
                 "projected_usage":values["usage"], "opponent_defensive_rating":context_features["ctx_opponent_def_rating"],
                 "positional_allowed_ratio":context_features["ctx_positional_allowed_ratio"],
                 "team_back_to_back":context_features["ctx_team_back_to_back"],
