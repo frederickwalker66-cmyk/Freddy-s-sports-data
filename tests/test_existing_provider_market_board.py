@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
-from scripts.build_existing_provider_market_board import parse,LEAGUES
+from scripts.build_existing_provider_market_board import parse,LEAGUES,merge_captures
 
 NOW=datetime(2026,11,17,17,0,tzinfo=timezone.utc)
 GAME_START=(NOW+timedelta(hours=2)).isoformat()
@@ -98,3 +98,40 @@ class ProviderMarketBoardTests(TestCase):
         d=parse("/does/not/exist.jsonl",public(),now=NOW)
         self.assertEqual(d["capture_status"],"NO_USABLE_CURRENT_PROVIDER_ARTIFACT")
         self.assertEqual(sum(len(x["rows"]) for x in d["leagues"].values()),0)
+
+
+    def test_latest_usable_capture_merges_by_market_not_latest_run(self):
+        nfl = public(lg="nfl",home="New York Giants",away="Dallas Cowboys")
+        source = public()
+        source["leagues"].update(nfl["leagues"])
+        earlier = quote(timestamp=(NOW-timedelta(minutes=10)).isoformat())
+        latest = quote(odds_american=-105)
+        stale = quote(timestamp=(NOW-timedelta(hours=2)).isoformat(),odds_american=-130)
+        other = quote(league="nfl",home_team="New York Giants",away_team="Dallas Cowboys",
+                      market_type="player_rushing_yards", player_name="Runner")
+        with TemporaryDirectory() as td:
+            paths = []
+            for run, items in [(1,[earlier, other]),(2,[latest]),(3,[stale])]:
+                p=Path(td)/f"{run}.jsonl"
+                p.write_text("".join(json.dumps(x)+"\n" for x in items))
+                paths.append((run,p))
+            out=merge_captures(paths,source,now=NOW)
+            nba=out["leagues"]["nba"]["rows"]
+            self.assertEqual(len(nba),1)
+            self.assertEqual(nba[0]["american_odds"],-105)
+            self.assertEqual(nba[0]["provider_run"],2)
+            self.assertEqual(out["leagues"]["nfl"]["rows"][0]["provider_run"],1)
+            self.assertEqual(out["provider_runs"],[1,2])
+            self.assertFalse(nba[0]["bet_ready"])
+
+    def test_conflicting_same_time_market_not_selected(self):
+        with TemporaryDirectory() as td:
+            captures=[]
+            for run,odds in [(1,-110),(2,-120)]:
+                p=Path(td)/f"{run}.jsonl"
+                p.write_text(json.dumps(quote(odds_american=odds))+"\n")
+                captures.append((run,p))
+            x=merge_captures(captures,public(),now=NOW)
+            self.assertEqual(x["conflicting_same_timestamp_selections_omitted"],1)
+            self.assertEqual(x["leagues"]["nba"]["rows"],[])
+            self.assertIsNone(x["provider_run"])

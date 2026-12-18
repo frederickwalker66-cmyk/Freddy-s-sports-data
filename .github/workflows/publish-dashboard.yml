@@ -6,6 +6,7 @@ on:
     workflows:
       - "Freddy's Picks AI V8 — One Command (phone + laptop)"
       - "Collect SharpAPI DraftKings pregame odds"
+      - "Sharp Edge Pro — Bounded Live NBA Ingestion"
       - "Freddy's Picks AI V8 — NBA scoreboard live updates (research only)"
       - "Freddy's Picks AI V8 — NBA + NFL Games & Player Props Sharp Edge (one click)"
       - "Challenger-001 original eight-sport schedule preflight (research only)"
@@ -199,36 +200,48 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          mkdir -p dashboard_inputs/provider
-          echo "BOOK_RUN=0" >> "$GITHUB_ENV"
-          for rid in $(gh run list --repo "$GITHUB_REPOSITORY" \
-              --workflow collect-sharpapi.yml --branch main --status success \
-              --limit 12 --json databaseId --jq '.[].databaseId' || true); do
-            [[ "$rid" =~ ^[0-9]+$ ]] || continue
-            mkdir -p dashboard_inputs/provider/archive
-            if gh run download "$rid" --repo "$GITHUB_REPOSITORY" \
-                 --name "sharpapi-pregame-$rid" \
-                 --dir dashboard_inputs/provider/archive >/dev/null 2>&1; then
-              candidate="$(find dashboard_inputs/provider/archive/snapshots -maxdepth 1 \
-                 -name 'sharpapi_dk_*.jsonl' -type f 2>/dev/null | sort | tail -n 1)"
-              if [[ -n "$candidate" && -s "$candidate" ]]; then
-                cp "$candidate" dashboard_inputs/provider/captured_quotes.jsonl
-                echo "BOOK_RUN=$rid" >> "$GITHUB_ENV"
-                echo "Existing provider artifact from $rid inspected; no provider API usage."
-                break
+          mkdir -p dashboard_inputs/provider/captures
+          # Inspect at most three recent successful captures per existing collector.
+          # This is artifact download only; no calls to the odds provider.
+          for workflow in collect-sharpapi.yml sharp-edge-pro-live-ingestion.yml; do
+            for rid in $(gh run list --repo "$GITHUB_REPOSITORY" \
+                --workflow "$workflow" --branch main --status success \
+                --limit 3 --json databaseId --jq '.[].databaseId' || true); do
+              [[ "$rid" =~ ^[0-9]+$ ]] || continue
+              dest="dashboard_inputs/provider/captures/$rid"
+              mkdir -p "$dest"
+              if [[ "$workflow" == collect-sharpapi.yml ]]; then
+                artifact="sharpapi-pregame-$rid"
+              else
+                artifact="sharp-edge-pro-live-nba-research"
               fi
-            fi
-            rm -rf dashboard_inputs/provider/archive
+              if gh run download "$rid" --repo "$GITHUB_REPOSITORY" \
+                   --name "$artifact" --dir "$dest/archive" >/dev/null 2>&1; then
+                candidate="$(find "$dest/archive" -name 'sharpapi_dk_*.jsonl' \
+                    -type f 2>/dev/null | sort | tail -n 1)"
+                if [[ -n "$candidate" && -s "$candidate" ]]; then
+                  cp "$candidate" "$dest/quotes.jsonl"
+                  echo "Existing provider artifact $rid from $workflow retrieved."
+                fi
+              fi
+              rm -rf "$dest/archive"
+            done
           done
       - name: Prepare current exact-game and player market reference rows
         shell: bash
         run: |
           set -euo pipefail
           python -m unittest discover -s tests -p 'test_existing_provider_market_board.py' -v
+          captures=()
+          for quote_file in dashboard_inputs/provider/captures/*/quotes.jsonl; do
+            [[ -f "$quote_file" ]] || continue
+            rid="$(basename "$(dirname "$quote_file")")"
+            [[ "$rid" =~ ^[0-9]+$ ]] || continue
+            captures+=(--capture "$rid" "$quote_file")
+          done
           python scripts/build_existing_provider_market_board.py \
-            --quotes dashboard_inputs/provider/captured_quotes.jsonl \
             --public dashboard_inputs/public_scoreboard.json \
-            --provider-run "$BOOK_RUN" \
+            "${captures[@]}" \
             --out dashboard_inputs/provider/current_board.json
           python - <<'PY'
           import json

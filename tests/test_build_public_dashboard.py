@@ -25,6 +25,9 @@ class RetiredDashboardFeedTests(unittest.TestCase):
         self.assertIn("branches: [main]", trigger)
         self.assertIn("github.event.workflow_run.conclusion == 'success'", workflow)
         self.assertIn("Read existing SharpAPI captures only (NO new paid API calls)", workflow)
+        self.assertIn('      - "Sharp Edge Pro — Bounded Live NBA Ingestion"\n', trigger)
+        self.assertIn("collect-sharpapi.yml sharp-edge-pro-live-ingestion.yml", workflow)
+        self.assertIn('captures+=(--capture "$rid" "$quote_file")', workflow)
 
     def test_checkout_section_does_not_read_or_publish_retired_odds_feed(self):
         root = Path(__file__).resolve().parent.parent
