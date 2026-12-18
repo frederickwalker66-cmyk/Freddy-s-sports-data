@@ -14,6 +14,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import subprocess
 import unicodedata
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
@@ -271,9 +272,96 @@ def compare_player_rows(espn, official, crosscheck):
     return output
 
 
-def compare_one(crosscheck, espn_bytes, nba_bytes, observed):
+GAMEBOOK_COLUMNS = "POS MIN FG FGA 3P 3PA FT FTA OR DR TOT A PF ST TO BS +/- PTS"
+GAMEBOOK_ROW = re.compile(
+    r"^\s*\d{1,2}\s+(?P<name>.+?)\s{2,}(?:(?:G|F|C|G-F|F-G|C-F|F-C)\s+)?"
+    r"(?:(?P<minutes>\d{1,2}):(?P<seconds>[0-5]\d)\s+(?P<stats>[-+\d\s]+)"
+    r"|(?P<inactive>DNP|DND|NWT)\s*-\s*.+)$"
+)
+
+
+def parse_nba_gamebook_text(text, crosscheck):
+    """Parse only the NBA final-box table, rejecting changed or partial layouts."""
+    if not isinstance(text, str) or len(text) > 100_000:
+        raise ValueError("invalid_gamebook_text")
+    start = instant(crosscheck["official_nba_start_utc"]).astimezone(ZoneInfo("America/New_York"))
+    header = f"{start:%A, %B} {start.day}, {start.year} "
+    lines = text.splitlines()
+    top = " ".join(" ".join(lines[:3]).split())
+    if (not top.startswith("NATIONAL BASKETBALL ASSOCIATION")
+            or "OFFICIAL SCORER'S REPORT FINAL BOX" not in top
+            or not any(line.strip().startswith(header) for line in lines[:4])):
+        raise ValueError("gamebook_final_or_date_mismatch")
+    result, side, columns, ended = {}, None, False, False
+    for line in lines[3:]:
+        stripped = line.strip()
+        if stripped.startswith("SCORE BY PERIOD"):
+            ended = True
+            break
+        match = re.fullmatch(r"(VISITOR|HOME): (.+?) \(\d+-\d+\)", stripped)
+        if match:
+            side = "home" if match[1] == "HOME" else "away"
+            if (side in result or nba_team_name(match[2]) != nba_team_name(crosscheck[side+"_team"])):
+                raise ValueError("gamebook_team_mismatch")
+            result[side] = {"players": {}}
+            columns = False
+            continue
+        if side is None:
+            continue
+        if " ".join(stripped.split()) == GAMEBOOK_COLUMNS:
+            if columns:
+                raise ValueError("duplicate_gamebook_columns")
+            columns = True
+            continue
+        if not re.match(r"^\d{1,2}\s+", stripped):
+            continue
+        row = GAMEBOOK_ROW.fullmatch(line)
+        if not columns or row is None:
+            raise ValueError("unexpected_gamebook_player_line")
+        name = canonical(row["name"])
+        players = result[side]["players"]
+        if not name or name in players:
+            raise ValueError("duplicate_gamebook_player")
+        if row["inactive"]:
+            stats = {}
+        else:
+            fields = list(map(int, row["stats"].split()))
+            if (len(fields) != 16 or any(not 0 <= v <= 100 for v in fields[:14]+fields[15:])
+                    or int(row["minutes"]) > 70 or fields[8] != fields[6]+fields[7]
+                    or fields[15] != 2*fields[0]+fields[2]+fields[4]):
+                raise ValueError("invalid_gamebook_player_stats")
+            stats = dict(zip(("points", "rebounds", "assists", "steals", "blocks", "threes_made"),
+                             (fields[i] for i in (15, 8, 9, 11, 13, 2))))
+            stats["minutes"] = round(int(row["minutes"])+int(row["seconds"])/60, 3)
+        # The official PDF contains names and jersey numbers, not NBA person IDs.
+        players[name] = {"official_player_id": None, "played": not bool(row["inactive"]), "stats": stats}
+    if not ended or set(result) != {"home", "away"}:
+        raise ValueError("incomplete_gamebook_player_tables")
+    for side, group in result.items():
+        players = group["players"]
+        if (not 5 <= len(players) <= 32 or sum(p["played"] for p in players.values()) < 5
+                or sum(p["stats"].get("points", 0) for p in players.values())
+                != crosscheck["official_nba_score"][side]):
+            raise ValueError("gamebook_player_totals_do_not_reconcile")
+    return result
+
+
+def parse_nba_gamebook(raw, crosscheck):
+    if (not isinstance(raw, bytes) or not 0 < len(raw) <= MAX_BYTES
+            or not raw.startswith(b"%PDF")):
+        raise ValueError("invalid_gamebook_bytes")
+    result = subprocess.run(
+        ["pdftotext", "-f", "1", "-l", "1", "-layout", "-", "-"],
+        input=raw, capture_output=True, check=True, timeout=8,
+    )
+    return parse_nba_gamebook_text(result.stdout.decode("utf-8"), crosscheck)
+
+
+def compare_one(crosscheck, espn_bytes, nba_bytes, observed, *, nba_source="nba"):
     validate_crosscheck(crosscheck, observed)
-    a, b = decode_source(espn_bytes), decode_source(nba_bytes)
+    if nba_source not in ("nba", "nba_gamebook"):
+        raise ValueError("unknown_nba_boxscore_source")
+    a = decode_source(espn_bytes)
     espn_rows = parse_summary(a, crosscheck["espn_research_event_id"],
                               observed.astimezone(timezone.utc).isoformat())
     competition = a["header"]["competitions"][0]
@@ -300,14 +388,16 @@ def compare_one(crosscheck, espn_bytes, nba_bytes, observed):
         raise ValueError("same_espn_team_id_both_sides")
     trusted = dict(crosscheck)
     trusted["_espn_team_ids"] = espn_ids
-    official = parse_nba_official(b, crosscheck)
+    official = (parse_nba_official(decode_source(nba_bytes), crosscheck)
+                if nba_source == "nba" else parse_nba_gamebook(nba_bytes, crosscheck))
     rows = compare_player_rows(espn_rows, official, trusted)
     for item in rows:
         item["event_start_utc"] = competition["date"]
         item["two_source_observed_at_utc"] = observed.astimezone(timezone.utc).isoformat()
+        item["nba_boxscore_source"] = nba_source
         item["source_pair_sha256"] = {
             "espn": hashlib.sha256(espn_bytes).hexdigest(),
-            "nba": hashlib.sha256(nba_bytes).hexdigest(),
+            nba_source: hashlib.sha256(nba_bytes).hexdigest(),
         }
     return rows
 
@@ -376,6 +466,7 @@ def run(crosschecks, fetcher=fetch_json_bytes, now=None, max_games=MAX_GAMES,
     now = now or datetime.now(timezone.utc)
     selected = choose_games(crosschecks, now, max_games)
     results, diagnostics, raws, reasons = [], [], {}, Counter()
+    gamebook_matches = 0
     for row in selected:
         espn_id, nba_id = row["espn_research_event_id"], row["official_nba_game_id"]
         observed_sources = {}
@@ -414,6 +505,19 @@ def run(crosschecks, fetcher=fetch_json_bytes, now=None, max_games=MAX_GAMES,
                 except (ValueError, TypeError, KeyError, OSError, TimeoutError,
                         OverflowError, UnicodeError) as exc:
                     observed_sources[source] = {"url":url,"status":source_status(exc)}
+            if {"espn", "nba_gamebook"} <= originals.keys():
+                try:
+                    observed = now if supplied_clock else datetime.now(timezone.utc)
+                    compared = compare_one(row, originals["espn"], originals["nba_gamebook"],
+                                           observed, nba_source="nba_gamebook")
+                    raws[espn_id] = {k: originals[k] for k in ("espn", "nba_gamebook")}
+                    results.extend(compared)
+                    gamebook_matches += 1
+                    observed_sources["nba_gamebook"]["player_comparison"] = "parsed_research_only"
+                    status = "two_sources_parsed_for_player_review_only"
+                except (ValueError, TypeError, KeyError, OSError, UnicodeError,
+                        subprocess.SubprocessError) as exc:
+                    observed_sources["nba_gamebook"]["player_comparison"] = "blocked_" + type(exc).__name__
         for source, raw in originals.items():
             observed_sources[source]["sha256"] = hashlib.sha256(raw).hexdigest()
             observed_sources[source]["byte_count"] = len(raw)
@@ -430,6 +534,7 @@ def run(crosschecks, fetcher=fetch_json_bytes, now=None, max_games=MAX_GAMES,
         "games_checked": len(selected), "games_with_two_parseable_sources":
             reasons["two_sources_parsed_for_player_review_only"],
         "player_rows_for_manual_review": len(results),
+        "games_compared_using_nba_gamebook": gamebook_matches,
         "statuses": dict(sorted(reasons.items())),
         "player_statuses": dict(sorted(Counter(x["crosscheck_status"] for x in results).items())),
         "game_diagnostics": diagnostics,
@@ -476,7 +581,8 @@ def main(argv=None):
         root.mkdir(parents=True, exist_ok=True)
         for eid, srcs in sorted(originals.items()):
             for source, raw in sorted(srcs.items()):
-                file = root/(eid+"_"+source+".json")
+                suffix = ".pdf" if source == "nba_gamebook" else ".json"
+                file = root/(eid+"_"+source+suffix)
                 if file.exists():
                     raise FileExistsError("refusing_to_overwrite_nba_player_source_bytes")
                 file.write_bytes(raw)

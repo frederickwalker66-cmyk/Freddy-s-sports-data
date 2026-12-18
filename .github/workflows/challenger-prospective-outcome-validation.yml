@@ -610,6 +610,12 @@ jobs:
           # Consume the consolidated original-source review: it includes eligible
           # official NBA date-page/scoreboard fallback IDs and quarantines conflicts.
           # The superseded primary file may be empty when the season feed is blocked.
+          # Use the published gamebook when the official JSON endpoint is unavailable.
+          # A missing converter leaves that fallback blocked, never qualified.
+          if ! command -v pdftotext >/dev/null; then
+            timeout 120 bash -c 'sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends poppler-utils' \
+              || echo "::warning::NBA PDF converter unavailable; gamebook fallback remains fail-closed."
+          fi
           python challenger_nba_player_two_source_review.py \
             --official-crosschecks prospective_validation/nba_original_daily_score_fallback_review.jsonl \
             --output-dir prospective_validation \
@@ -638,11 +644,17 @@ jobs:
             assert row["qualified_for_player_prop_training"] is False
             assert row["model_player_prop_probability"] is None
             assert row["bet_ready"] is False and row["champion_001_modified"] is False
+            source=row["nba_boxscore_source"]
+            assert source in ("nba","nba_gamebook")
+            pair=row["source_pair_sha256"]
+            assert set(pair)=={"espn",source}
+            assert pair==r["original_byte_hashes"][row["espn_event_id"]]
           for event, two in r["original_byte_hashes"].items():
             assert event.isdigit()
             for publisher,digest in two.items():
-              assert publisher in ("espn","nba")
-              p=root/"nba_player_original_source_bytes"/(event+"_"+publisher+".json")
+              assert publisher in ("espn","nba","nba_gamebook")
+              suffix=".pdf" if publisher=="nba_gamebook" else ".json"
+              p=root/"nba_player_original_source_bytes"/(event+"_"+publisher+suffix)
               assert hashlib.sha256(p.read_bytes()).hexdigest() == digest
           for game in r["game_diagnostics"]:
             event=game["espn_event_id"]
@@ -654,7 +666,7 @@ jobs:
                 raw=p.read_bytes()
                 assert hashlib.sha256(raw).hexdigest()==observation["sha256"]
                 assert len(raw)==observation["byte_count"]
-          print("NBA player source observations (unparsed; no qualification):",
+          print("NBA original player sources retrieved (no qualification):",
                 [(g["espn_event_id"], {k:v["status"] for k,v in g["source_observations"].items()})
                  for g in r["game_diagnostics"]])
           print("NBA two-publisher player stats (uncertified):",r["player_statuses"])
