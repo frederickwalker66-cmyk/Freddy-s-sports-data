@@ -515,7 +515,7 @@ def sanitize_provider_market_board(provider, public_board, *, now, day):
                     "game": 0, "prop": 0, "combo": 0} for lg in LEAGUES}
     output = {
         "schema": "freddys-fresh-market-display-v1",
-        "leagues": leagues, "provider_run": None,
+        "leagues": leagues, "provider_run": None, "provider_runs": [],
         "source": "Existing SharpAPI artifact; DraftKings-labelled aggregator only",
         "checkout_verified": False, "certified_positive_ev": 0,
     }
@@ -530,6 +530,14 @@ def sanitize_provider_market_board(provider, public_board, *, now, day):
     run_id = provider.get("provider_run")
     output["provider_run"] = (
         int(run_id) if type(run_id) is int and 0 < run_id < 2**63 else None)
+    declared = provider.get("provider_runs")
+    if declared is None:
+        declared = [output["provider_run"]] if output["provider_run"] else []
+    if (not isinstance(declared, list) or len(declared) > 6
+            or any(type(r) is not int or not 0 < r < 2**63 for r in declared)
+            or len(set(declared)) != len(declared)):
+        return output
+    output["provider_runs"] = sorted(declared)
     for lg in LEAGUES:
         parent = provider["leagues"].get(lg) or {}
         raw_rows = parent.get("rows", [])
@@ -549,6 +557,9 @@ def sanitize_provider_market_board(provider, public_board, *, now, day):
                     or raw.get("model_probability") is not None
                     or raw.get("expected_value") is not None
                     or raw.get("provider") != "SharpAPI / DraftKings-labelled"):
+                continue
+            row_run = raw.get("provider_run", output["provider_run"])
+            if type(row_run) is not int or row_run not in declared:
                 continue
             cat = raw.get("category")
             if cat not in ("game", "prop", "combo") or raw.get("side") not in (
@@ -595,6 +606,9 @@ def sanitize_provider_market_board(provider, public_board, *, now, day):
                 "american_odds": odds,
                 "quote_observed_at_utc": quoted.isoformat(),
                 "provider": "SharpAPI / DraftKings-labelled",
+                "provider_run": row_run,
+                "player_identity_verified": False if cat != "game" else None,
+                "player_availability_verified": False if cat != "game" else None,
                 "is_alternate_line": raw.get("is_alternate_line") is True,
                 "bookmaker_checkout_verified": False,
                 "native_model_probability": None, "expected_value": None,

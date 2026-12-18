@@ -158,14 +158,70 @@ def parse(path,public,*,now=None,provider_run=0):
     if rows:result["capture_status"]="RECENT_PROVIDER_ARTIFACT_RESEARCH_ONLY"
     return result
 
+
+def merge_captures(captures, public, *, now=None):
+    """Merge bounded existing capture artifacts per exact selection, not run age.
+
+    Freshness and schedule checks are applied to each original file. A newer
+    unusable/partial NBA capture cannot hide still-current other-sport rows.
+    Same-time price conflicts are omitted, rather than picked retrospectively.
+    """
+    if len(captures) > 6:
+        raise ValueError("bounded_existing_capture_budget_exceeded")
+    now = now or datetime.now(timezone.utc)
+    result = parse(None, public, now=now)
+    latest = {}
+    conflicts = set()
+    for run_id, path in captures:
+        if type(run_id) is not int or run_id <= 0:
+            raise ValueError("invalid_provider_run")
+        board = parse(path, public, now=now, provider_run=run_id)
+        for lg, data in board["leagues"].items():
+            for row in data["rows"]:
+                key = (lg, row["public_game_id"], row["player"], row["market"],
+                       row["side"], row["line"], row["is_alternate_line"])
+                prior = latest.get(key)
+                row = dict(row, provider_run=run_id)
+                if prior is None or row["provider_quote_utc"] > prior["provider_quote_utc"]:
+                    latest[key] = row
+                    conflicts.discard(key)
+                elif row["provider_quote_utc"] == prior["provider_quote_utc"]:
+                    if row["american_odds"] != prior["american_odds"]:
+                        conflicts.add(key)
+                    elif (row["source_received_utc"], run_id) > (
+                            prior["source_received_utc"], prior["provider_run"]):
+                        latest[key] = row
+    rows = sorted((row for key, row in latest.items() if key not in conflicts),
+                  key=lambda row: (row["provider_quote_utc"], row["source_received_utc"],
+                                   row["provider_run"]), reverse=True)
+    used = set()
+    for row in rows[:3000]:
+        league = result["leagues"][row["league"]]
+        if len(league["rows"]) >= 450:
+            continue
+        league["rows"].append(row)
+        league[row["category"]] += 1
+        used.add(row["provider_run"])
+    result["provider_runs"] = sorted(used)
+    result["provider_run"] = rows[0]["provider_run"] if rows else None
+    result["conflicting_same_timestamp_selections_omitted"] = len(conflicts)
+    if used:
+        result["capture_status"] = "RECENT_PROVIDER_ARTIFACT_RESEARCH_ONLY"
+    return result
+
+
 def main():
     arg=argparse.ArgumentParser(description=__doc__)
     arg.add_argument("--quotes");arg.add_argument("--public",required=True);arg.add_argument("--out",required=True)
     arg.add_argument("--provider-run",type=int,default=0)
+    arg.add_argument("--capture", nargs=2, action="append", default=[], metavar=("RUN_ID", "JSONL"))
     args=arg.parse_args()
     try:public=json.loads(Path(args.public).read_text())
     except (OSError,ValueError):public=None
-    d=parse(args.quotes,public,provider_run=args.provider_run)
+    if args.capture:
+        d=merge_captures([(int(run), path) for run, path in args.capture], public)
+    else:
+        d=parse(args.quotes,public,provider_run=args.provider_run)
     Path(args.out).parent.mkdir(parents=True,exist_ok=True)
     Path(args.out).write_text(json.dumps(d,indent=2,sort_keys=True)+"\n")
     print(json.dumps({"status":d["capture_status"],"rows":sum(len(v["rows"]) for v in d["leagues"].values()),"provider_calls":0}))
