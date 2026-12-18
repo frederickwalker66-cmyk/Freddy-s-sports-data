@@ -200,6 +200,25 @@ class TwoSourceNBAPlayerTests(unittest.TestCase):
         self.assertEqual(report["positive_ev_player_props"],0)
         self.assertFalse(report["champion_001_modified"])
 
+    def test_workflow_routes_recovered_nba_ids_to_player_review(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root / ".github/workflows/challenger-prospective-outcome-validation.yml").read_text()
+        step = workflow.split("- name: Cross-check postgame NBA player boxscores",1)[1].split("- name:",1)[0]
+        self.assertIn("--official-crosschecks prospective_validation/nba_original_daily_score_fallback_review.jsonl",step)
+        self.assertNotIn("--official-crosschecks prospective_validation/nba_official_final_crosscheck.jsonl",step)
+        primary = dict(game_crosscheck(),crosscheck_status="nba_official_source_unavailable")
+        fallback = dict(game_crosscheck(),daily_score_fallback_used=True,
+                        official_nba_source_url="https://www.nba.com/games?date=2026-11-02",
+                        official_nba_original_html_sha256_self_attested="a"*64)
+        self.assertEqual(choose_games([primary],NOW),[])
+        self.assertEqual(choose_games([fallback],NOW),[fallback])
+        player_rows, report, _ = run([fallback], now=NOW,
+            fetcher=lambda url:nba_source() if "cdn.nba.com" in url else espn_source())
+        self.assertEqual(len(player_rows),2)
+        self.assertEqual(report["qualified_prop_training_observations"],0)
+        self.assertTrue(all(row["qualified_for_player_prop_training"] is False
+                            and row["bet_ready"] is False for row in player_rows))
+
     def test_duplicate_event_or_official_id_rejected(self):
         p1=game_crosscheck()
         p2=game_crosscheck(eid="401999002")

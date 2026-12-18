@@ -607,8 +607,11 @@ jobs:
       - name: Cross-check postgame NBA player boxscores against league-operated records (no props certified)
         run: |
           set -euo pipefail
+          # Consume the consolidated original-source review: it includes eligible
+          # official NBA date-page/scoreboard fallback IDs and quarantines conflicts.
+          # The superseded primary file may be empty when the season feed is blocked.
           python challenger_nba_player_two_source_review.py \
-            --official-crosschecks prospective_validation/nba_official_final_crosscheck.jsonl \
+            --official-crosschecks prospective_validation/nba_original_daily_score_fallback_review.jsonl \
             --output-dir prospective_validation \
             --max-games 3
           python - <<'PY'
