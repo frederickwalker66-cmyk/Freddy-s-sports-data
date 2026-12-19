@@ -5,6 +5,8 @@ injuries/odds, place wagers, or modify Champion-001. Missing evidence fails clos
 """
 from collections import Counter, defaultdict
 from math import isfinite
+from datetime import datetime, timezone
+from research.nba_prop_workload import workload_blockers
 from challenger_joint_parlay import review_joint_claim
 from ticket_outcome_geometry import analyze_margin_overlap, analyze_player_prop_overlap
 
@@ -28,7 +30,7 @@ def net_win_per_unit(american_odds):
 
 def audit_slip(legs, quoted_parlay_odds=None, joint_probability=None,
                joint_probability_verified=False, parlay_quote_verified=False,
-               joint_settlement_basis=None):
+               joint_settlement_basis=None, *, verified_player_forms=None, now=None):
     """Analyze a research slip; never label it as a certified prediction.
 
     Each leg needs a stable event_id, market_type, selection, American odds,
@@ -49,6 +51,8 @@ def audit_slip(legs, quoted_parlay_odds=None, joint_probability=None,
                 not isfinite(joint_probability) or
                 not 0 <= joint_probability <= 1):
             raise ValueError("joint probability must be finite and in [0,1]")
+    now = now or datetime.now(timezone.utc)
+    workload_blocked = False
     rows = []
     event_counts = Counter()
     player_exposures = defaultdict(list)
@@ -74,6 +78,18 @@ def audit_slip(legs, quoted_parlay_odds=None, joint_probability=None,
         if type(leg.get("is_player_prop")) is not bool:
             reasons.append("player_prop_identity_uncertain")
         is_prop = leg.get("is_player_prop") is True
+        league = str(leg.get("league") or leg.get("sport") or "").strip().lower()
+        player_market = str(leg.get("market_type")).strip().lower().startswith("player_")
+        workload = []
+        if is_prop and not league:
+            workload.append("prop_league_missing")
+        if league == "nba" and (is_prop or player_market):
+            if not is_prop:
+                workload.append("nba_player_market_flag_mismatch")
+            workload.extend(workload_blockers(leg, verified_player_forms, now=now))
+        if workload:
+            reasons.extend(workload)
+            workload_blocked = True
         if is_prop and leg.get("availability_verified") is not True:
             reasons.append("player_availability_or_role_unverified")
         if is_prop and leg.get("workload_evidence_verified") is not True:
@@ -126,7 +142,7 @@ def audit_slip(legs, quoted_parlay_odds=None, joint_probability=None,
             "leg_number": i+1, "event_id": event,
             "selection": leg.get("selection"),
             "break_even_probability": round(implied, 6),
-            "model_ev_per_unit_if_verified": ev,
+            "model_ev_per_unit_if_verified": None if workload else ev,
             "reasons": reasons,
         })
     margin_diagnostic = analyze_margin_overlap([
@@ -180,7 +196,7 @@ def audit_slip(legs, quoted_parlay_odds=None, joint_probability=None,
         blockers.append("validated_joint_probability_missing")
         combined_ev = None
     elif (quoted_parlay_odds is None or parlay_quote_verified is not True
-          or joint_review["reasons"]):
+          or joint_review["reasons"] or workload_blocked):
         combined_ev = None
     else:
         combined_ev = round(float(joint_probability) *
@@ -287,7 +303,7 @@ def summarize_research_stage(staged, validation):
         probe = audit_slip([{
             "event_id": row["event_id"], "market_type": row.get("market_type"),
             "selection": row.get("selection"), "odds_american": odds,
-            "is_player_prop": prop,
+            "is_player_prop": prop, "league": row.get("league"),
             "dk_quote_verified": False,
             "availability_verified": False,
             "model_probability": None, "model_probability_verified": False,

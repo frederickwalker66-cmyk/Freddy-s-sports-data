@@ -30,6 +30,17 @@ class FiveGateTests(unittest.TestCase):
         self.assertIsNone(row["champion_001_probability_percent"])
         self.assertEqual(row["break_even_probability_percent"], 52.38)
 
+    def test_phone_prop_requires_workload_even_with_json_assertions(self):
+        snapshot = {"sport": "run_nba", "selections": [
+            {"quote": {"market": "player_pr_over"}, "verified_player_forms": {"x": True}},
+            {"quote": {"market": "moneyline"}},
+        ]}
+        prop, game = run(snapshot)["rows"]
+        self.assertEqual(prop["workload_blockers"], ["missing_player_readiness_evidence"])
+        self.assertEqual(prop["gates"]["2_roster_injury_starters"], "HOLD_NBA_WORKLOAD")
+        self.assertEqual(game["workload_blockers"], [])
+        self.assertEqual(prop["decision"], "HOLD")
+
     def test_invalid_snapshot(self):
         with self.assertRaises(ValueError):
             run({"selections": "not-a-list"})

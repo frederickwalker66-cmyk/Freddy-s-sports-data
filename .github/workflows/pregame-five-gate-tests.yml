@@ -3,11 +3,23 @@ on:
   push:
     paths:
       - research/pregame_five_gate.py
+      - research/nba_all_markets_best_bet.py
+      - research/nba_prop_workload.py
+      - v8_nba_player_recent_form.py
+      - challenger_ticket_preflight.py
+      - tests/test_nba_prop_workload.py
+      - tests/test_nba_all_markets_best_bet.py
       - tests/test_pregame_five_gate.py
       - .github/workflows/pregame-five-gate-tests.yml
   pull_request:
     paths:
       - research/pregame_five_gate.py
+      - research/nba_all_markets_best_bet.py
+      - research/nba_prop_workload.py
+      - v8_nba_player_recent_form.py
+      - challenger_ticket_preflight.py
+      - tests/test_nba_prop_workload.py
+      - tests/test_nba_all_markets_best_bet.py
       - tests/test_pregame_five_gate.py
       - .github/workflows/pregame-five-gate-tests.yml
   workflow_dispatch:
@@ -22,3 +34,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -p 'test_pregame_five_gate.py' -v
+      - name: Test NBA workload checks and ticket preflight offline
+        run: |
+          python -m unittest discover -s tests -p 'test_nba_prop_workload.py' -v
+          python -m unittest discover -s tests -p 'test_nba_all_markets_best_bet.py' -v
+          python -m unittest discover -s tests -p 'test_challenger_ticket_preflight.py' -v
+          python -m unittest discover -s tests -p 'test_v8_nba_player_recent_form.py' -v

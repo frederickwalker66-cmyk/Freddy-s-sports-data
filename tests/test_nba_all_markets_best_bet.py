@@ -14,8 +14,9 @@ class TestAllMarketBestBet(unittest.TestCase):
         args=dict(champion_verified=True,draftkings_verified=True,
                   odds_integrity_verified=True,calibration_verified=True)
         rows=[{"market":"spread","selection":"A","champion_probability":0.4,"decimal_odds":2.0,"receipts":receipts},
-              {"market":"player_pra_over","selection":"B","champion_probability":0.6,"decimal_odds":2.0,"receipts":receipts}]
+              {"market":"player_pra_over","selection":"B","champion_probability":0.6,"decimal_odds":2.0,"receipts":receipts},
+              {"market":"moneyline","selection":"C","champion_probability":0.55,"decimal_odds":2.0,"receipts":receipts}]
         result=evaluate(rows,**args)
-        self.assertEqual([x["decision"] for x in result["markets"]],["PASS","TAKE"])
-        self.assertEqual(result["best_bet"]["selection"],"B")
+        self.assertEqual([x["decision"] for x in result["markets"]],["PASS","HOLD","TAKE"])
+        self.assertEqual(result["best_bet"]["selection"],"C")
 if __name__=="__main__": unittest.main()
