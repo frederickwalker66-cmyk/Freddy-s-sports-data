@@ -88,6 +88,16 @@ def _avg(values, key):
     return round(mean(found), 3) if len(found) == len(values) and values else None
 
 
+def _personal_fouls(row):
+    """Read the preserved ESPN vector. Missing or ambiguous PF stays unknown."""
+    labels, values = row.get("raw_stat_labels"), row.get("raw_stat_values")
+    if (not isinstance(labels, list) or not isinstance(values, list)
+            or len(labels) != len(values) or labels.count("PF") != 1):
+        return None
+    value = values[labels.index("PF")]
+    return int(value) if isinstance(value, str) and len(value) == 1 and value in "0123456" else None
+
+
 def _window(games, count):
     selected = games[-count:]
     return {
@@ -102,6 +112,9 @@ def _window(games, count):
         "averages_when_every_selected_game_has_stat": {
             k: _avg(selected, k) for k in FIELDS},
         "source_game_event_ids": [g["event_id"] for g in selected],
+        "workload": [{"event_id": g["event_id"], "team_id": g["source_team_id"],
+                      "start_utc": g["started"].isoformat(), "minutes": g["minutes"],
+                      "personal_fouls": g["personal_fouls"]} for g in selected],
     }
 
 
@@ -168,6 +181,7 @@ def build_player_form(box_rows, targets, as_of_utc, *, corroborated_rows=None):
             agreed = {k: v for k,v in match[1].items() if stats[k] == v}
         by_player[player].append({
             **stats, "corroborated": agreed, "started": start, "event_id": eid,
+            "personal_fouls": _personal_fouls(row),
             "source_team_id": row.get("team_id")})
     for games in by_player.values():
         games.sort(key=lambda q: (q["started"], q["event_id"]))
@@ -189,6 +203,7 @@ def build_player_form(box_rows, targets, as_of_utc, *, corroborated_rows=None):
         result[eid + ":" + player] = {
             "forecast_as_of_utc": asof.isoformat(),
             "scheduled_event_id": eid,
+            "scheduled_start_utc": tip.isoformat(),
             "historical_espn_player_id": player,
             "current_team_and_active_status_independently_verified": False,
             "source_player_team_ids_observed": sorted({

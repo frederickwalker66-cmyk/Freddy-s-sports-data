@@ -9,10 +9,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from research.sharp_edge_source_contract import validate_pair
+from research.nba_prop_workload import workload_blockers
 from research.universal_sharp_edge_board import break_even_percent
 
 
-def run(snapshot, now=None):
+def run(snapshot, now=None, *, verified_player_forms=None):
     now = now or datetime.now(timezone.utc)
     if not isinstance(snapshot, dict) or not isinstance(snapshot.get("selections"), list):
         raise ValueError("Expected selections list")
@@ -32,9 +33,27 @@ def run(snapshot, now=None):
             "4_verified_ev": "HOLD_PENDING_AUTHENTICATED_PROBABILITY",
             "5_final_pregame_recheck": "HOLD_PENDING_TRUSTED_REFRESH",
         }
+        sport = item.get("sport") or item.get("league") or snapshot.get("sport")
+        market = str(quote.get("market") or item.get("market") or "").lower()
+        blockers = []
+        if str(sport).lower() in ("nba", "run_nba", "run_nba_best_bets") and (
+                market.startswith("player_") or item.get("is_player_prop") is True
+                or item.get("person_id") or quote.get("person_id")
+                or market in ("points", "rebounds", "assists", "threes", "pra", "pr",
+                              "pa", "ra", "double_double", "points_rebounds")):
+            # The quote fixes the game and the cutoff. Snapshot JSON may
+            # never supply its own independently verified history mapping.
+            candidate = dict(item, event_id=quote.get("event_id"),
+                             person_id=quote.get("person_id", item.get("person_id")),
+                             start_utc=quote.get("event_start_at"),
+                             snapshot_utc=quote.get("observed_at"))
+            blockers = workload_blockers(candidate, verified_player_forms, now=now)
+            if blockers:
+                checks["2_roster_injury_starters"] = "HOLD_NBA_WORKLOAD"
         odds = quote.get("american_odds")
         rows.append({
-            "sport": item.get("sport"),
+            "sport": sport,
+            "workload_blockers": blockers,
             "selection": item.get("selection") or quote.get("selection_id"),
             "sportsbook": quote.get("sportsbook"),
             "american_odds": odds if type(odds) is int else None,
