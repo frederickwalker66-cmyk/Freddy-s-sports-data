@@ -36,11 +36,17 @@ def fetch(endpoint, bearer_token, *, open_request=None):
         "Accept": "application/json",
         "User-Agent": "FreddysPicks-EvidenceReader/1.0",
         "Cache-Control": "no-store",
+        "Accept-Encoding": "identity",
     })
     opener = open_request or build_opener(_RejectRedirect()).open
     with opener(request, timeout=12) as response:
         if response.geturl() != endpoint:
             raise ValueError("unexpected feed redirect")
+        if endpoint == READER + "/v1/candidates" and hasattr(response, "headers"):
+            if response.headers.get("Content-Encoding","identity") != "identity":
+                raise ValueError("encoded feed")
+            if response.headers.get_content_type() != "application/json":
+                raise ValueError("non-json feed")
         raw = response.read(MAX_FEED_BYTES + 1)
     if len(raw) > MAX_FEED_BYTES:
         raise ValueError("feed is oversized")
@@ -71,13 +77,19 @@ def collect(endpoint, token, *, out, status_out, open_request=None):
                 diagnostic = "http_" + str(exc.code)
                 # Never log response bodies, request headers, token claims or URLs.
                 code = exc.headers.get("X-Reader-Status") if exc.headers else None
+                exc.close()
                 if code in ("format", "issuer", "audience", "repository", "workflow", "event",
                             "time", "key", "signature", "storage", "validation"):
                     diagnostic += "_" + code
             except URLError as exc:
                 status = "FEED_UNAVAILABLE_OR_INVALID"
                 diagnostic = type(exc.reason).__name__
-            except (OSError, ValueError, UnicodeError, json.JSONDecodeError):
+            except (OSError, ValueError) as exc:
+                diagnostic = type(exc).__name__
+                if str(exc) in ("non-json feed", "encoded feed", "redirected evidence source is not allowed",
+                                "unexpected feed redirect", "invalid feed schema", "invalid candidate batch",
+                                "invalid candidate row", "feed is oversized"):
+                    diagnostic = str(exc).replace(" ", "_")
                 status = "FEED_UNAVAILABLE_OR_INVALID"
     out = Path(out)
     if out.exists():

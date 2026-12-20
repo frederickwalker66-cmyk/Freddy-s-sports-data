@@ -1,0 +1,56 @@
+name: Compare V8 NBA research forecasts with archived DraftKings prices
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - research/forward_market_comparison.py
+      - .github/workflows/forward-market-comparison.yml
+  pull_request:
+    paths:
+      - research/forward_market_comparison.py
+      - tests/test_forward_market_comparison.py
+      - .github/workflows/forward-market-comparison.yml
+permissions:
+  actions: read
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest tests.test_forward_market_comparison -v
+      - uses: actions/checkout@v4
+        if: github.event_name != 'pull_request'
+        with:
+          ref: research/forward-ledger
+          path: ledger
+          sparse-checkout: data/v8_forward/FORECAST_HISTORY.jsonl
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Reuse archived pairs only
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p archive
+          gh run list -R "$GITHUB_REPOSITORY" -w collect-sharpapi.yml --branch main --status success --limit 100 --json databaseId --jq '.[].databaseId' > ids
+          grep -E '^[0-9]+$' ids | xargs -P 4 -n 1 -r bash -c '
+            rid="$1"
+            gh run download "$rid" -R "$GITHUB_REPOSITORY" -n "sharpapi-pregame-$rid" -D "archive/$rid" >/dev/null 2>&1 || rm -rf "archive/$rid"
+          ' _
+          python -m research.forward_market_comparison ledger/data/v8_forward/FORECAST_HISTORY.jsonl archive | tee comparison.json
+          cat comparison.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: nba-paired-market-comparison
+          path: comparison.json
+          retention-days: 30
