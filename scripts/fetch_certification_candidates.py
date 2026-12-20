@@ -18,8 +18,14 @@ MAX_CANDIDATES = 500
 SCHEMA = "signed-certification-candidates-v1"
 
 
+class AccessLoginRequired(ValueError):
+    pass
+
+
 class _RejectRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if (urlsplit(newurl).hostname or "").endswith(".cloudflareaccess.com"):
+            raise AccessLoginRequired("Interactive Cloudflare Access login refused")
         raise ValueError("redirected evidence source is not allowed")
 
 
@@ -38,6 +44,12 @@ def fetch(endpoint, bearer_token, *, open_request=None):
         "Cache-Control": "no-store",
         "Accept-Encoding": "identity",
     })
+    if endpoint == READER + "/v1/candidates":
+        client_id = os.getenv("CERT_READER_ACCESS_CLIENT_ID")
+        secret = os.getenv("CERT_READER_ACCESS_CLIENT_SECRET")
+        if client_id and secret:
+            request.add_unredirected_header("CF-Access-Client-Id", client_id)
+            request.add_unredirected_header("CF-Access-Client-Secret", secret)
     opener = open_request or build_opener(_RejectRedirect()).open
     with opener(request, timeout=12) as response:
         if response.geturl() != endpoint:
@@ -72,6 +84,9 @@ def collect(endpoint, token, *, out, status_out, open_request=None):
             try:
                 candidates = fetch(endpoint, token, open_request=open_request)
                 status = "FEED_RECEIVED" if candidates else "FEED_EMPTY"
+            except AccessLoginRequired:
+                status = "FEED_ACCESS_LOGIN_REQUIRED"
+                diagnostic = "interactive_login_refused"
             except HTTPError as exc:
                 status = "FEED_UNAVAILABLE_OR_INVALID"
                 diagnostic = "http_" + str(exc.code)

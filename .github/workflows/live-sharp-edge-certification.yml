@@ -59,6 +59,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Retrieve independently signed candidate batch (no fabricated picks)
         env:
+          CERT_READER_ACCESS_CLIENT_ID: ${{ secrets.CERT_READER_ACCESS_CLIENT_ID }}
+          CERT_READER_ACCESS_CLIENT_SECRET: ${{ secrets.CERT_READER_ACCESS_CLIENT_SECRET }}
           SHARP_USE_GITHUB_READER: "1"
           SHARP_CERTIFICATION_FEED_URL: ${{ secrets.SHARP_CERTIFICATION_FEED_URL }}
           SHARP_CERTIFICATION_FEED_TOKEN: ${{ secrets.SHARP_CERTIFICATION_FEED_TOKEN }}
@@ -72,6 +74,12 @@ jobs:
           SHARP_APPROVED_MODEL_VERSIONS: ${{ vars.SHARP_APPROVED_MODEL_VERSIONS }}
         run: |
           python -m unittest tests.test_fetch_certification_candidates tests.test_sharp_edge_certification tests.test_live_certified_predictions -v
+          python - <<'PYCODE'
+          import os,json
+          names = ["SHARP_MODEL_ATTESTATION_KEY","SHARP_ODDS_ATTESTATION_KEY",
+                   "SHARP_RELEASE_ATTESTATION_KEY","SHARP_APPROVED_MODEL_VERSIONS"]
+          print(json.dumps({"missing_verifier_settings":[key for key in names if not os.getenv(key,"").strip()]}))
+          PYCODE
           python -m scripts.live_certified_predictions --feed-status validation_output/certification_feed_status.json
           python - <<'PY'
           import json

@@ -14,3 +14,29 @@ This component transports externally signed candidate records; it does **not** c
 The prediction engine must not possess the odds or release signing secrets. The worker must not possess the model, odds, or release signing keys. The writer token is **not** a certification signature. Deploying this worker alone cannot produce genuine certified predictions.
 
 Cloudflare KV is eventually consistent; allow propagation and use a single independent writer. For higher-assurance intake, use an authenticated database or Durable Object and independent audit logging. Do not upload placeholder, backfilled, or fabricated predictions.
+
+## Private read-only connection
+
+When the custom feed settings are both absent, the main certification job
+requests a short-lived GitHub identity for the fixed reader Worker. The reader
+checks issuer, audience, repository ID, branch, workflow, event, expiry and
+signature. It can only GET the current batch from CERTIFICATION_EVIDENCE.
+It has no publishing endpoint. A separate custodian must supply signed batches.
+
+Where Cloudflare Access also protects this hostname, an administrator can
+authorize a dedicated service token only for the reader application's
+/v1/candidates path. Keep the personal and all-Workers policies intact.
+Store the client ID and secret in Actions secrets CERT_READER_ACCESS_CLIENT_ID
+and CERT_READER_ACCESS_CLIENT_SECRET. Neither header is sent to custom feeds.
+An interactive redirect is rejected. FEED_EMPTY means the authenticated
+reader found no candidates. Three independent attestations and the approved
+model registry are still required. No secrets belong in the repository.
+
+## Existing training jobs
+
+The all-eight-sports job can reuse the existing NBA_HISTORY_RUN_ID and
+NBA_HISTORY_SHA256 settings for nba-reviewed-history/nba_qualified_history.jsonl.
+The other seven leagues use SEVEN_HISTORY_RUN_ID and SEVEN_HISTORY_SHA256
+for seven-league-reviewed-history/qualified_seven_league_history.jsonl.
+Set the SHA-256 of the original JSONL file, excluding its ZIP container.
+Do not substitute the research comparison, raw odds or outcome worklists.

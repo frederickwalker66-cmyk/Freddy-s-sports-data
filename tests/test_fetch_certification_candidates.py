@@ -130,3 +130,19 @@ class ReaderTests(unittest.TestCase):
                              status_out=Path(tmp)/'status', open_request=denied)
             self.assertEqual(result['diagnostic'], 'http_401_workflow')
             self.assertNotIn('sensitive', json.dumps(result))
+
+    def test_access_headers_only_on_configured_reader_and_never_redirect(self):
+        from unittest.mock import patch
+        from scripts.fetch_certification_candidates import READER, _RejectRedirect, AccessLoginRequired
+        def fake(req, timeout):
+            expected = req.full_url.startswith(READER + "/")
+            self.assertEqual(req.has_header("Cf-access-client-id"), expected)
+            self.assertEqual(req.has_header("Cf-access-client-secret"), expected)
+            self.assertNotIn("Cf-access-client-secret",req.headers)
+            return FakeResponse(json.dumps({"schema":SCHEMA,"candidates":[]}).encode(),req.full_url)
+        with patch.dict("os.environ", {"CERT_READER_ACCESS_CLIENT_ID":"fakeid",
+                                        "CERT_READER_ACCESS_CLIENT_SECRET":"fixture"}):
+            fetch(FeedTests.URL, FeedTests.TOKEN, open_request=fake)
+            fetch(READER+"/v1/candidates", FeedTests.TOKEN, open_request=fake)
+        with self.assertRaises(AccessLoginRequired):
+            _RejectRedirect().redirect_request(None,None,302,"",{},"https://example.cloudflareaccess.com/login")
