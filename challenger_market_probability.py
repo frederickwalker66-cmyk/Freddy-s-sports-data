@@ -8,6 +8,7 @@ from challenger_probability_quality import (VERSION as QUALITY_VERSION, walk_for
     holdout_calibration, calibrate, market_comparison, count_bank, count_distribution, count_holdout_diagnostics)
 from challenger_nba_probability import fit, holdout_metrics, valid_digest, digest, predict_probability
 from challenger_prospective_outcome_validation import instant
+from research.nba_player_rotation import player_rotation_review
 from v8_nba_training_intake import market_feature_review
 
 def train_market(rows, market, contract, now=None, *, probability_quality=False, context_version=None):
@@ -183,6 +184,9 @@ def player_scenario_sensitivity(model, candidate, features, readiness, *, now):
         return {"status": "NOT_APPLICABLE"}
     if readiness.get("status") != "REVIEW_ATTESTED_ONLY":
         return hold("player_readiness_not_reviewed")
+    rotation = player_rotation_review(candidate, readiness, now=now)
+    if rotation["status"] == "HOLD":
+        return dict(hold(rotation["blocker"]), rotation_review=rotation)
     block = candidate.get("player_scenario_evidence")
     if not isinstance(block, dict):
         return hold("missing_reviewed_scenario_evidence")
@@ -228,6 +232,7 @@ def player_scenario_sensitivity(model, candidate, features, readiness, *, now):
             probabilities[label] = p
         return {"status": "REVIEW_ATTESTED_SENSITIVITY_ONLY",
                 "scenario_research_scores": probabilities,
+                "rotation_review": rotation,
                 "min_score": min(probabilities.values()), "max_score": max(probabilities.values()),
                 "score_range": max(probabilities.values())-min(probabilities.values()),
                 "scenario_weights": None, "mixture_probability": None,

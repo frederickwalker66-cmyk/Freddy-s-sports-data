@@ -1,6 +1,7 @@
 """Scenario sensitivity checks; synthetic test fixtures only."""
 from copy import deepcopy
 from datetime import datetime, timezone
+from research.nba_player_rotation import VERSION
 import unittest
 from unittest.mock import patch
 from challenger_market_probability import player_scenario_sensitivity, player_readiness_review
@@ -14,7 +15,7 @@ class PlayerScenarioTest(unittest.TestCase):
                      "covariance": [[9, 1, 0], [1, 4, 0], [0, 0, 4]]}
         self.row = {
             "league": "nba", "market": "player_combo", "contract": "pra_over",
-            "event_id": "example-event", "person_id": "example-player",
+            "event_id": "example-event", "person_id": "example-player", "team_id": "example-team",
             "snapshot_utc": "2026-12-11T23:54:00Z",
             "start_utc": "2026-12-12T00:00:00Z", "postgame_ticket": False,
             "features": deepcopy(self.base),
@@ -38,6 +39,26 @@ class PlayerScenarioTest(unittest.TestCase):
             }
         }
 
+        roles = {"example-player": "bench", "p1": "starter", "p2": "starter",
+                 "p3": "starter", "p4": "starter", "p5": "starter",
+                 "p6": "out", "p7": "bench"}
+        current = dict(roles, p5="out", p6="bench", p7="bench")
+        current["example-player"] = "starter"
+        def rotation(event, start, as_of, digest, roster):
+            return {"event_id": event, "team_id": "example-team", "start_utc": start,
+                    "as_of_utc": as_of, "source_sha256": digest*64,
+                    "rotation_coverage_reviewed": True,
+                    "rotation": [{"person_id": k, "role": v} for k,v in roster.items()]}
+        self.row["nba_rotation_evidence"] = {
+            "version": VERSION,
+            "current": rotation("example-event", self.row["start_utc"],
+                                "2026-12-11T23:47:00Z", "c", current),
+            "reference": rotation("example-reference", "2026-12-10T00:00:00Z",
+                                  "2026-12-09T23:50:00Z", "d", roles),
+        }
+        for key in ("player_readiness_evidence", "player_scenario_evidence"):
+            self.row[key]["rotation_snapshot_sha256"] = "c"*64
+
     def review(self, row):
         features = {"minutes": 32, "usage": 25, "combo_mean": 33, "combo_variance": 19, "line": 32.5}
         ready = player_readiness_review(row, now=self.now)
@@ -52,6 +73,42 @@ class PlayerScenarioTest(unittest.TestCase):
         self.assertFalse(out["baseline_probability_replaced"])
         self.assertIsNone(out["mixture_probability"])
         self.assertFalse(out["calibrated_interval"])
+
+    def test_exposes_role_change_and_teammate_absences_without_manual_boost(self):
+        rotation = self.review(self.row)["rotation_review"]
+        self.assertEqual(rotation["reference_role"], "bench")
+        self.assertEqual(rotation["current_role"], "starter")
+        self.assertEqual(rotation["teammates_newly_out"], 1)
+        self.assertEqual(rotation["teammates_returning"], 1)
+        self.assertEqual(rotation["minutes_scenarios"], {"low": 28, "base": 32, "high": 36})
+        self.assertFalse(rotation["probability_replaced"])
+
+    def test_late_lineup_invalidates_old_minutes(self):
+        row = deepcopy(self.row)
+        row["nba_rotation_evidence"]["current"]["as_of_utc"] = "2026-12-11T23:52:00Z"
+        out = self.review(row)
+        self.assertEqual(out["blocker"], "minutes_or_usage_projection_needs_current_lineup")
+        self.assertNotIn("scenario_research_scores", out)
+
+    def test_usage_projection_must_reference_same_lineup(self):
+        row = deepcopy(self.row)
+        row["player_scenario_evidence"]["rotation_snapshot_sha256"] = "f"*64
+        self.assertEqual(self.review(row)["blocker"], "minutes_or_usage_projection_needs_current_lineup")
+
+    def test_missing_unknown_or_future_lineup_not_filled_in(self):
+        for case in ("missing", "scope", "future", "uncertain"):
+            with self.subTest(case=case):
+                row = deepcopy(self.row)
+                rotation = row["nba_rotation_evidence"]["current"]
+                if case == "missing":
+                    del row["nba_rotation_evidence"]
+                elif case == "scope":
+                    rotation["rotation"].pop()
+                elif case == "future":
+                    rotation["as_of_utc"] = row["start_utc"]
+                else:
+                    rotation["rotation"][-1]["role"] = "questionable"
+                self.assertEqual(self.review(row)["status"], "HOLD")
 
     def test_invalid_scenarios_fail_closed(self):
         for key, value in [("minutes", 29), ("usage", 101), ("covariance", [[1, 9, 0], [9, 1, 0], [0, 0, 1]]),
