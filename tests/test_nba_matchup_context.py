@@ -6,6 +6,7 @@ import unittest
 from challenger_nba_matchup_context import VERSION, derive_matchup_features
 from challenger_market_probability import train_market, score_future_market
 from challenger_nba_probability import digest, train_engine
+from research.nba_player_rotation import VERSION as ROTATION_VERSION, player_position_matchup_review
 from v8_nba_training_intake import market_feature_review
 
 UTC = timezone.utc
@@ -53,6 +54,23 @@ def fixture(start=START, event="game", market="player_prop"):
                 postgame_ticket=False, line=19.5,
                 features=dict(minutes=30, usage=24, last_5=21, last_10=20, opponent_defense=116, availability=1))
 
+def with_position_lineup(row):
+    position = row["matchup_context"]["position_defense"]
+    snap = row["snapshot_utc"]
+    position.update(rotation_snapshot_sha256="c"*64, target_position_as_of_utc=snap,
+                    position_stat=row["contract"].rsplit("_", 1)[0])
+    row["nba_rotation_evidence"] = {
+        "version": ROTATION_VERSION,
+        "current": {"team_id": row["team_id"], "event_id": row["event_id"],
+                    "start_utc": row["start_utc"], "as_of_utc": snap,
+                    "source_sha256": "c"*64, "rotation_coverage_reviewed": True,
+                    "rotation": [
+                        dict(person_id=row["person_id"], role="starter", position=position["position"],
+                             position_assignment_reviewed=True),
+                        *[dict(person_id=f"teammate-{i}", role="starter") for i in range(4)]
+                    ]}}
+    return row
+
 
 class MatchupContextTests(unittest.TestCase):
     def test_rest_and_position(self):
@@ -65,6 +83,59 @@ class MatchupContextTests(unittest.TestCase):
         self.assertEqual(values["ctx_positional_allowed_ratio"], 1.2)
         self.assertEqual(values["ctx_position_SG"], 1)
         self.assertEqual(values["ctx_opponent_def_rating"], 116)
+
+    def test_current_role_binds_the_exact_stat_and_position(self):
+        row = with_position_lineup(fixture())
+        features = derive_matchup_features(row, market="player_prop")
+        result = player_position_matchup_review(row, features, now=START-timedelta(hours=2))
+        self.assertEqual(result["position"], "SG")
+        self.assertEqual(result["stat"], "points")
+        self.assertEqual(result["allowed_vs_league_ratio"], 1.2)
+        self.assertEqual(result["opponent_sample_games"], 12)
+        self.assertEqual(result["scope"], "team_vs_position_not_named_defender")
+
+    def test_position_matchup_holds_after_role_or_lineup_changes(self):
+        for change in ("position", "digest", "uncertain", "stat", "time"):
+            with self.subTest(change=change):
+                row = with_position_lineup(fixture())
+                features = derive_matchup_features(row, market="player_prop")
+                packet = row["nba_rotation_evidence"]["current"]
+                role = row["matchup_context"]["position_defense"]
+                if change == "position":
+                    packet["rotation"][0]["position"] = "SF"
+                elif change == "digest":
+                    packet["source_sha256"] = "e"*64
+                elif change == "stat":
+                    role["position_stat"] = "assists"
+                elif change == "time":
+                    role["target_position_as_of_utc"] = (START-timedelta(hours=3)).isoformat()
+                else:
+                    packet["rotation"][0]["position_assignment_reviewed"] = False
+                out = player_position_matchup_review(row, features, now=START-timedelta(hours=2))
+                self.assertEqual(out["status"], "HOLD")
+
+    def test_full_reviewed_window_emits_profile_without_changing_features(self):
+        from test_challenger_nba_position_aggregation import T, window
+        row = fixture(start=T+timedelta(days=5,hours=4))
+        row.update(team_id="0", home_team_id="0", opponent_team_id="15", away_team_id="15")
+        context = row["matchup_context"]
+        block = context.pop("position_defense")
+        for name, key in (("team", "0"), ("opponent", "15")):
+            context[name]["team_id"] = key
+            for game in context[name]["prior_games"]:
+                game["team_id"] = key
+        context["reviewed_position_window"] = window()
+        context["target_position_role"] = {
+            **{k: row[k] for k in ("event_id", "team_id", "opponent_team_id", "person_id", "contract")},
+            "position": "SG", "position_stat": "points", "source_sha256": SHA,
+            "as_of_utc": row["snapshot_utc"], "roster_position_reviewed": True,
+            "target_position_basis": block["target_position_basis"]}
+        profile = {}
+        features = derive_matchup_features(row, market="player_prop", defense_profile=profile)
+        self.assertEqual(features, derive_matchup_features(row, market="player_prop"))
+        self.assertEqual(len(profile["rows"]), 5)
+        self.assertEqual(profile["rows"][1]["allowed_vs_league_ratio"],
+                         features["ctx_positional_allowed_ratio"])
 
     def test_team_markets_do_not_require_position(self):
         row = fixture(market="spread")
@@ -126,8 +197,14 @@ class MatchupContextTests(unittest.TestCase):
                      fit=dict(features=names, means=[0]*len(names), standard_deviations=[1]*len(names),
                               coefficients=[0]*(len(names)+1)))
         model["artifact_sha256"] = digest(model)
-        score = score_future_market(model, row, now)
+        without_lineup = score_future_market(model, row, now)
+        self.assertIsNone(without_lineup["research_probability"])
+        self.assertEqual(without_lineup["player_position_matchup"]["status"], "HOLD")
+        score = score_future_market(model, with_position_lineup(row), now)
         self.assertEqual(score["status"], "HOLD")
+        self.assertEqual(score["research_probability"], 0.5)
+        self.assertEqual(score["player_position_matchup"]["position"], "SG")
+        self.assertEqual(score["opponent_defense_by_position"]["blocker"], "full_reviewed_position_window_missing")
         self.assertFalse(score["certified_prediction"])
         self.assertEqual(score["wager_stake"], 0)
         del row["matchup_context"]

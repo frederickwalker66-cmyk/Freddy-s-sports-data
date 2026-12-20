@@ -53,6 +53,38 @@ class PositionAggregationTests(unittest.TestCase):
         self.assertAlmostEqual(b,30)
         self.assertAlmostEqual(a,100*p["opponent_stat_total"]/p["opponent_offensive_possessions"])
 
+    def test_profile_uses_distinct_position_buckets_and_same_stat(self):
+        w,c=window(),candidate()
+        # Give just one position a distinct allowance against opponent 15.
+        first=w["games"][0]["offenses"][0]
+        first["players"][0]["pts"]+=10
+        first["official_player_stat_totals"]["pts"]+=10
+        profile={}
+        block=build_position_block(w,c,"pra",defense_profile=profile)
+        rows={row["position"]:row for row in profile["rows"]}
+        self.assertEqual(tuple(rows),POSITIONS)
+        self.assertEqual(profile["stat"],"pra")
+        self.assertEqual(profile["opponent_team_id"],"15")
+        self.assertEqual(rows["PG"]["opponent_allowed_per_100"],
+                         rows["PF"]["opponent_allowed_per_100"]+2)
+        self.assertEqual(rows["PF"]["opponent_allowed_per_100"],block["opponent_allowed"])
+        self.assertEqual(rows["SG"]["opponent_sample_games"],5)
+        self.assertEqual(rows["C"]["opponent_possessions"],500)
+        self.assertFalse(profile["probability_replaced"])
+
+    def test_zero_baseline_is_reported_without_a_fake_ratio(self):
+        w,c=window(),candidate()
+        for game in w["games"]:
+            for offense in game["offenses"]:
+                offense["players"][0]["tpm"]=0
+                offense["official_player_stat_totals"]["tpm"]-=2
+        c.update(position_stat="threes",contract="threes_over")
+        profile={}
+        build_position_block(w,c,"threes",defense_profile=profile)
+        self.assertEqual(profile["rows"][0]["position"],"PG")
+        self.assertIsNone(profile["rows"][0]["allowed_vs_league_ratio"])
+        self.assertEqual(profile["rows"][1]["allowed_vs_league_ratio"],1.0)
+
     def test_incomplete_or_unsafe_inputs_rejected(self):
         changes=[
             lambda w:w["games"].pop(),
