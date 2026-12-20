@@ -1,10 +1,18 @@
 name: Freddy's Picks AI — All Eight Sports Native Training
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/all-eight-sports-training.yml'
+  pull_request:
+    paths:
+      - '.github/workflows/all-eight-sports-training.yml'
   schedule:
     - cron: '35 12,22 * * *'
 permissions:
   contents: read
+  actions: read
 jobs:
   all-eight-sports-training:
     runs-on: ubuntu-latest
@@ -19,6 +27,42 @@ jobs:
         run: |
           python -m unittest discover -s tests -p 'test_challenger_nba_probability.py' -v
           python -m unittest discover -s tests -p 'test_challenger_multisport_native_training.py' -v
+      - name: Load reviewed history from existing pinned Actions artifacts
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NBA_HISTORY_RUN_ID: ${{ vars.NBA_HISTORY_RUN_ID }}
+          NBA_HISTORY_SHA256: ${{ vars.NBA_HISTORY_SHA256 }}
+          SEVEN_HISTORY_RUN_ID: ${{ vars.SEVEN_HISTORY_RUN_ID }}
+          SEVEN_HISTORY_SHA256: ${{ vars.SEVEN_HISTORY_SHA256 }}
+        run: |
+          set -euo pipefail
+          mkdir -p prediction_input
+          load_reviewed_history() {
+            local run_id="$1" digest="$2" name="$3" filename="$4" output="$5" tmp file
+            if [[ -z "$run_id" && -z "$digest" ]]; then
+              if [[ -f "$output" && ! -L "$output" ]]; then
+                echo "Using existing reviewed input for $name"
+              else
+                echo "::warning::No reviewed artifact configured for $name"
+              fi
+              return 0
+            fi
+            [[ "$run_id" =~ ^[0-9]+$ && "$digest" =~ ^[a-f0-9]{64}$ ]] || exit 1
+            tmp="$(mktemp -d)"
+            gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name "$name" --dir "$tmp"
+            file="$tmp/$filename"
+            [[ -s "$file" && -f "$file" && ! -L "$file" && "$(stat -c%s "$file")" -le 15000000 ]] || exit 1
+            printf '%s  %s\n' "$digest" "$file" | sha256sum --check --status
+            if [[ "$name" == nba-reviewed-history ]]; then
+              python -m research.nba_historical_ingestion --source "$file" --output "$output"
+            else
+              install -m 600 "$file" "$output"
+            fi
+          }
+          load_reviewed_history "$NBA_HISTORY_RUN_ID" "$NBA_HISTORY_SHA256" nba-reviewed-history nba_qualified_history.jsonl prediction_input/qualified_nba_history.jsonl
+          load_reviewed_history "$SEVEN_HISTORY_RUN_ID" "$SEVEN_HISTORY_SHA256" seven-league-reviewed-history qualified_seven_league_history.jsonl prediction_input/qualified_seven_league_history.jsonl
       - name: Train NBA from reviewed historical evidence only
         run: |
           python challenger_nba_probability.py \
@@ -62,6 +106,7 @@ jobs:
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:f.write('\n'.join(lines)+'\n')
           PY
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
           name: all-eight-sports-training-readiness
           path: |
