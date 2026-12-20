@@ -38,3 +38,13 @@ position and contract with the matched league baseline, and displays the
 sample size. It is not an estimate against a named defender or an automatic
 increase/decrease to any live pick. Keep multi-position uncertainty on HOLD
 rather than guessing a role or counting a player in two buckets.
+
+### Five-position defense breakdown
+
+A contextual prop with a complete reviewed positional history window can
+also return `opponent_defense_by_position`. It shows PG, SG, SF, PF, and C
+for the exact stat or supported combo, with the opponent and matched league
+rates per 100 offensive possessions and each sample size. It uses the same
+single aggregation as the selected matchup and does not add features or
+modify the forecast. A single-position evidence block cannot fill in other
+positions; the breakdown stays on HOLD without the complete reviewed window.

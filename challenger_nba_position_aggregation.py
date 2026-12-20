@@ -113,7 +113,29 @@ def aggregate(window, snapshot_utc):
         "certified_prediction":False,"bet_ready":False}
 
 
-def build_position_block(window, candidate, stat):
+def summarize_defense_profile(aggregated, opponent, stat, window):
+    """Describe all five positions using the same verified-as-of sample."""
+    require(stat in STATS and opponent in aggregated["teams"], "unsupported defense profile")
+    rows = []
+    for pos in POSITIONS:
+        team, league = aggregated["teams"][opponent][pos], aggregated["league"][pos]
+        team_rate = 100 * team["stat_totals"][stat] / team["possessions"]
+        league_rate = 100 * league["stat_totals"][stat] / league["possessions"]
+        rows.append({"position": pos, "opponent_allowed_per_100": team_rate,
+                     "league_allowed_per_100": league_rate,
+                     "allowed_vs_league_ratio": team_rate / league_rate if league_rate > 0 else None,
+                     "opponent_sample_games": team["games"],
+                     "opponent_possessions": team["possessions"],
+                     "league_sample_team_games": league["games"]})
+    return {"status": "REVIEW_ATTESTED_DEFENSE_PROFILE_ONLY",
+            "opponent_team_id": opponent, "stat": stat, "rows": rows,
+            "window_start_utc": window["window_start_utc"],
+            "window_end_utc": window["window_end_utc"],
+            "as_of_utc": window["as_of_utc"], "unit": "stat_per_100_offensive_possessions",
+            "independent_authentication": False, "probability_replaced": False}
+
+
+def build_position_block(window, candidate, stat, *, defense_profile=None):
     """Build the exact existing v2 feature contract; no alternative model fit."""
     require(stat in STATS,"unsupported positional stat")
     require(candidate.get("position_stat")==stat
@@ -149,4 +171,6 @@ def build_position_block(window, candidate, stat):
         opponent_offensive_possessions=team["possessions"],league_offensive_possessions=league["possessions"],
         opponent_allowed=rate(team),league_allowed=rate(league),unit="stat_per_100_possessions")
     validate_position_rates(p,instant(candidate["snapshot_utc"]))
+    if defense_profile is not None:
+        defense_profile.update(summarize_defense_profile(out, candidate["opponent_team_id"], stat, window))
     return p

@@ -129,7 +129,7 @@ def validate_position_rates(block, snapshot):
     return rates
 
 
-def derive_matchup_features(row, *, market):
+def derive_matchup_features(row, *, market, defense_profile=None):
     """Use identical feature derivation in retrospective training and live scoring."""
     require(row.get("context_version") == VERSION, "unsupported matchup schema")
     context = row.get("matchup_context")
@@ -185,7 +185,8 @@ def derive_matchup_features(row, *, market):
                     and re.fullmatch(r"[0-9a-f]{64}",role["source_sha256"]),
                     "missing target role source digest")
             p=build_position_block(context["reviewed_position_window"],
-                dict(role,snapshot_utc=row["snapshot_utc"]), role["position_stat"])
+                dict(role,snapshot_utc=row["snapshot_utc"]), role["position_stat"],
+                defense_profile=defense_profile)
         captured = evidence(p, snapshot)
         position = p.get("position")
         require(isinstance(row.get("person_id"), str) and row["person_id"]

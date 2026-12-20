@@ -114,6 +114,29 @@ class MatchupContextTests(unittest.TestCase):
                 out = player_position_matchup_review(row, features, now=START-timedelta(hours=2))
                 self.assertEqual(out["status"], "HOLD")
 
+    def test_full_reviewed_window_emits_profile_without_changing_features(self):
+        from test_challenger_nba_position_aggregation import T, window
+        row = fixture(start=T+timedelta(days=5,hours=4))
+        row.update(team_id="0", home_team_id="0", opponent_team_id="15", away_team_id="15")
+        context = row["matchup_context"]
+        block = context.pop("position_defense")
+        for name, key in (("team", "0"), ("opponent", "15")):
+            context[name]["team_id"] = key
+            for game in context[name]["prior_games"]:
+                game["team_id"] = key
+        context["reviewed_position_window"] = window()
+        context["target_position_role"] = {
+            **{k: row[k] for k in ("event_id", "team_id", "opponent_team_id", "person_id", "contract")},
+            "position": "SG", "position_stat": "points", "source_sha256": SHA,
+            "as_of_utc": row["snapshot_utc"], "roster_position_reviewed": True,
+            "target_position_basis": block["target_position_basis"]}
+        profile = {}
+        features = derive_matchup_features(row, market="player_prop", defense_profile=profile)
+        self.assertEqual(features, derive_matchup_features(row, market="player_prop"))
+        self.assertEqual(len(profile["rows"]), 5)
+        self.assertEqual(profile["rows"][1]["allowed_vs_league_ratio"],
+                         features["ctx_positional_allowed_ratio"])
+
     def test_team_markets_do_not_require_position(self):
         row = fixture(market="spread")
         del row["matchup_context"]["position_defense"]
@@ -181,6 +204,7 @@ class MatchupContextTests(unittest.TestCase):
         self.assertEqual(score["status"], "HOLD")
         self.assertEqual(score["research_probability"], 0.5)
         self.assertEqual(score["player_position_matchup"]["position"], "SG")
+        self.assertEqual(score["opponent_defense_by_position"]["blocker"], "full_reviewed_position_window_missing")
         self.assertFalse(score["certified_prediction"])
         self.assertEqual(score["wager_stake"], 0)
         del row["matchup_context"]
