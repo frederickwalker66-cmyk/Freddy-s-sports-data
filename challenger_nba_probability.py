@@ -15,6 +15,7 @@ import re
 from challenger_backtest import sigmoid, source_url, timestamp, validate_record
 from challenger_sportsdataio_ingestion_trust import reject_untrusted_quantitative_evidence
 from challenger_nba_matchup_context import VERSION as CONTEXT_VERSION, derive_matchup_features
+from challenger_nba_travel_context import VERSION as TRAVEL_VERSION, derive_travel_features
 from challenger_probability_quality import (VERSION as QUALITY_VERSION, walk_forward,
     holdout_calibration, calibrate, market_comparison)
 
@@ -261,6 +262,15 @@ def holdout_metrics(model, test):
     }
 
 
+def moneyline_context_features(row):
+    if row.get("context_version") == TRAVEL_VERSION:
+        # Reuse v2 rest/defense validation without changing its existing contract.
+        return dict(derive_matchup_features(dict(row, context_version=CONTEXT_VERSION),
+                                           market="moneyline"),
+                    **derive_travel_features(row))
+    return derive_matchup_features(row, market="moneyline")
+
+
 def train_engine(rows, as_of=None, min_train=MIN_TRAIN, min_test=MIN_TEST, *, probability_quality=False, context_version=None):
     """Train research model only on review-attested, point-in-time rows.
 
@@ -273,7 +283,7 @@ def train_engine(rows, as_of=None, min_train=MIN_TRAIN, min_test=MIN_TEST, *, pr
     if not isinstance(now, datetime) or now.tzinfo is None:
         raise ValueError("as_of must be a timezone-aware datetime")
     now = now.astimezone(timezone.utc)
-    if context_version not in (None, CONTEXT_VERSION):
+    if context_version not in (None, CONTEXT_VERSION, TRAVEL_VERSION):
         raise ValueError("unsupported context version")
     accepted, withheld, not_qualified = [], 0, 0
     seen = set()
@@ -302,7 +312,7 @@ def train_engine(rows, as_of=None, min_train=MIN_TRAIN, min_test=MIN_TEST, *, pr
                 if set(features) != {"pregame_away_prior_margin_avg", "pregame_away_prior_win_rate",
                                      "pregame_home_prior_margin_avg", "pregame_home_prior_win_rate"}:
                     raise ValueError("unexpected moneyline features")
-                features.update(derive_matchup_features(row, market="moneyline"))
+                features.update(moneyline_context_features(row))
                 row = dict(row, features=features)
             except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
                 not_qualified += 1
@@ -328,6 +338,8 @@ def train_engine(rows, as_of=None, min_train=MIN_TRAIN, min_test=MIN_TEST, *, pr
         "automated_bets_placed": 0,
         "champion_001_modified": False,
     }
+    if context_version == TRAVEL_VERSION:
+        report["context_version"] = TRAVEL_VERSION
     if len(accepted) < min_train + min_test:
         report["blocker"] = "not_enough_point_in_time_review_attested_settled_nba_games"
         return report, None
@@ -409,6 +421,19 @@ def train_engine(rows, as_of=None, min_train=MIN_TRAIN, min_test=MIN_TEST, *, pr
         base = [n for n in names if not n.startswith("ctx_")]
         restrict = lambda rows: [dict(r, features={n: r["features"][n] for n in base}) for r in rows]
         report["matched_holdout_without_context"] = holdout_metrics(fit(restrict(eligible_train), base), restrict(test))
+    if context_version == TRAVEL_VERSION:
+        # Measure only the extra venue/travel columns. Fixed identical ridge,
+        # identical rows, and raw probabilities in both arms.
+        without = [n for n in names if not n.startswith("ctx_travel_")]
+        no_travel = lambda rows: [dict(r, features={n: r["features"][n] for n in without})
+                                  for r in rows]
+        report["matched_holdout_travel_ablation"] = {
+            "games": len(test),
+            "ridge": BASELINE_RIDGE,
+            "with_travel": probability_losses(fit(eligible_train, names), test),
+            "without_travel": probability_losses(fit(no_travel(eligible_train), without), no_travel(test)),
+            "real_world_improvement_established": False,
+        }
     model["artifact_sha256"] = digest(model)
     report["result"] = "fitted_unverified_research_model"
     report["fit_artifact_sha256"] = model["artifact_sha256"]
@@ -468,7 +493,7 @@ def score_future_event(model, candidate, now=None):
         if not isinstance(features, dict) or set(features) != {"pregame_away_prior_margin_avg", "pregame_away_prior_win_rate",
                                      "pregame_home_prior_margin_avg", "pregame_home_prior_win_rate"}:
             raise ValueError("unexpected moneyline features")
-        features = dict(features, **derive_matchup_features(candidate, market="moneyline"))
+        features = dict(features, **moneyline_context_features(candidate))
     raw = predict_probability(model["fit"], features)
     quality = {}
     p = raw
@@ -516,7 +541,9 @@ def main(argv=None):
     parser.add_argument("--output-dir", default="challenger_results/nba_probability")
     parser.add_argument("--candidate", help="single future NBA event JSON; research only")
     parser.add_argument("--probability-quality", action="store_true", help="Walk-forward calibrated research fit")
-    parser.add_argument("--matchup-context", action="store_true", help="Train contextual research cohort only")
+    context = parser.add_mutually_exclusive_group()
+    context.add_argument("--matchup-context", action="store_true", help="Train contextual research cohort only")
+    context.add_argument("--travel-context", action="store_true", help="Train reviewed venue/travel research cohort only")
     args = parser.parse_args(argv)
     dest = Path(args.output_dir)
     dest.mkdir(parents=True, exist_ok=True)
@@ -531,7 +558,8 @@ def main(argv=None):
         target.unlink(missing_ok=True)
     rows = ([json.loads(line) for line in history_path.read_text(encoding="utf-8").splitlines()
              if line.strip()] if history_path.is_file() else [])
-    report, model = train_engine(rows, probability_quality=args.probability_quality, context_version=CONTEXT_VERSION if args.matchup_context else None)
+    version = TRAVEL_VERSION if args.travel_context else CONTEXT_VERSION if args.matchup_context else None
+    report, model = train_engine(rows, probability_quality=args.probability_quality, context_version=version)
     if model is not None:
         (dest / "research_model.json").write_text(
             json.dumps(model, sort_keys=True, indent=2) + "\n", encoding="utf-8")
