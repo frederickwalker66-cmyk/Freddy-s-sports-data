@@ -8,6 +8,10 @@ on:
       - research/nba_player_rotation.py
       - challenger_market_probability.py
       - tests/test_challenger_player_scenarios.py
+      - tests/test_nba_matchup_context.py
+      - challenger_nba_matchup_context.py
+      - challenger_nba_position_aggregation.py
+      - tests/test_challenger_nba_position_aggregation.py
       - v8_nba_player_recent_form.py
       - challenger_ticket_preflight.py
       - tests/test_nba_prop_workload.py
@@ -22,6 +26,10 @@ on:
       - research/nba_player_rotation.py
       - challenger_market_probability.py
       - tests/test_challenger_player_scenarios.py
+      - tests/test_nba_matchup_context.py
+      - challenger_nba_matchup_context.py
+      - challenger_nba_position_aggregation.py
+      - tests/test_challenger_nba_position_aggregation.py
       - v8_nba_player_recent_form.py
       - challenger_ticket_preflight.py
       - tests/test_nba_prop_workload.py
@@ -44,6 +52,8 @@ jobs:
         run: |
           python -m unittest discover -s tests -p 'test_nba_prop_workload.py' -v
           python -m unittest discover -s tests -p 'test_challenger_player_scenarios.py' -v
+          python -m unittest discover -s tests -p 'test_nba_matchup_context.py' -v
+          python -m unittest discover -s tests -p 'test_challenger_nba_position_aggregation.py' -v
           python -m unittest discover -s tests -p 'test_nba_all_markets_best_bet.py' -v
           python -m unittest discover -s tests -p 'test_challenger_ticket_preflight.py' -v
           python -m unittest discover -s tests -p 'test_v8_nba_player_recent_form.py' -v

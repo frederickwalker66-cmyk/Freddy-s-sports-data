@@ -3,6 +3,7 @@ from datetime import timedelta
 import re
 
 from challenger_prospective_outcome_validation import instant
+from challenger_nba_matchup_context import POSITIONS
 
 VERSION = "nba_reviewed_rotation_v1"
 ACTIVE = {"starter", "bench"}
@@ -91,3 +92,47 @@ def player_rotation_review(candidate, readiness, *, now):
                 "probability_replaced": False}
     except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
         return hold("invalid_or_incomplete_rotation_packet")
+
+
+def player_position_matchup_review(candidate, features, *, now):
+    """Verify the matchup bucket still matches the reviewed pregame role."""
+    def hold(code):
+        return {"status": "HOLD", "blocker": code, "independent_authentication": False}
+
+    try:
+        evidence = candidate.get("nba_rotation_evidence")
+        if not isinstance(evidence, dict) or evidence.get("version") != VERSION:
+            return hold("missing_current_lineup_for_position_matchup")
+        current = evidence["current"]
+        team, player = candidate["team_id"], candidate["person_id"]
+        roles = _snapshot(current, team)
+        snap, start = instant(candidate["snapshot_utc"]), instant(candidate["start_utc"])
+        lineup_at = instant(current["as_of_utc"])
+        if (current["event_id"] != candidate["event_id"] or instant(current["start_utc"]) != start
+                or not now-timedelta(minutes=30) <= lineup_at <= snap <= now < start):
+            return hold("stale_or_wrong_event_position_lineup")
+        entry = next((r for r in current["rotation"] if r["person_id"] == player), {})
+        position = entry.get("position")
+        if (roles.get(player) not in ACTIVE or position not in POSITIONS
+                or entry.get("position_assignment_reviewed") is not True):
+            return hold("current_player_position_uncertain")
+        context = candidate["matchup_context"]
+        raw = "reviewed_position_window" in context
+        role = context["target_position_role"] if raw else context["position_defense"]
+        position_at = instant(role["as_of_utc" if raw else "target_position_as_of_utc"])
+        if (role.get("rotation_snapshot_sha256") != current["source_sha256"]
+                or not lineup_at <= position_at <= snap):
+            return hold("position_matchup_needs_current_lineup")
+        if (role.get("position") != position or features.get("ctx_position_"+position) != 1):
+            return hold("position_matchup_role_mismatch")
+        stat, side = candidate["contract"].rsplit("_", 1)
+        if side not in ("over", "under") or role.get("position_stat") != stat:
+            return hold("position_matchup_stat_mismatch")
+        return {"status": "REVIEW_ATTESTED_POSITION_MATCHUP_ONLY", "position": position,
+                "stat": stat, "opponent_team_id": candidate["opponent_team_id"],
+                "allowed_vs_league_ratio": features["ctx_positional_allowed_ratio"],
+                "opponent_sample_games": int(features["ctx_position_sample_games"]),
+                "scope": "team_vs_position_not_named_defender",
+                "independent_authentication": False}
+    except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
+        return hold("invalid_position_matchup_lineup_evidence")

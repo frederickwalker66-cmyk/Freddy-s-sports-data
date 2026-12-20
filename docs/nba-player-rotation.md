@@ -19,3 +19,22 @@ returning/out teammates, and low/base/high minutes with no automatic boost.
 No additional provider calls, model fitting, certification, or changes to
 Champion-001. Inputs are review attestations, not independently verified
 source truth merely because they meet the schema.
+
+## Defense vs. position
+
+For a contextual NBA prop or combo, add `position` (PG, SG, SF, PF, or C)
+and `position_assignment_reviewed: true` to the target player's entry in
+the current lineup. It must match the bucket selected by the existing
+positional defense evidence. With raw reviewed history, bind the
+`target_position_role` to the current `rotation_snapshot_sha256`. With an
+assembled `position_defense` block, include that digest,
+`target_position_as_of_utc`, and the exact `position_stat`. If the lineup or
+role changes after the assignment, the research probability stays HOLD
+until the matchup is reviewed again. Team markets and historical training
+features are unchanged.
+
+The output compares the opponent's per-possession allowance for that
+position and contract with the matched league baseline, and displays the
+sample size. It is not an estimate against a named defender or an automatic
+increase/decrease to any live pick. Keep multi-position uncertainty on HOLD
+rather than guessing a role or counting a player in two buckets.

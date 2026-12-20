@@ -8,7 +8,7 @@ from challenger_probability_quality import (VERSION as QUALITY_VERSION, walk_for
     holdout_calibration, calibrate, market_comparison, count_bank, count_distribution, count_holdout_diagnostics)
 from challenger_nba_probability import fit, holdout_metrics, valid_digest, digest, predict_probability
 from challenger_prospective_outcome_validation import instant
-from research.nba_player_rotation import player_rotation_review
+from research.nba_player_rotation import player_rotation_review, player_position_matchup_review
 from v8_nba_training_intake import market_feature_review
 
 def train_market(rows, market, contract, now=None, *, probability_quality=False, context_version=None):
@@ -282,8 +282,18 @@ def score_future_market(model, candidate, now=None):
     if candidate.get("context_version") != model.get("context_version"):
         raise ValueError("context schema mismatch")
     features = dict(candidate["features"])
+    position_review = {"status": "NOT_APPLICABLE"}
     if model.get("context_version"):
         features.update(derive_matchup_features(candidate, market=model["market"]))
+        if model["market"] in ("player_prop", "player_combo"):
+            position_review = player_position_matchup_review(candidate, features, now=now)
+            if position_review["status"] == "HOLD":
+                return dict(status="HOLD", event_id=candidate["event_id"],
+                            market=model["market"], contract=model["contract"], line=line,
+                            research_probability=None, research_ev=None,
+                            positive_research_ev=False, certified_prediction=False,
+                            bet_ready=False, wager_stake=0, champion_001_modified=False,
+                            player_position_matchup=position_review)
     if model["market"] == "player_combo":
         features["combo_mean"] = sum(features.pop("component_distributions"))
         features["combo_variance"] = sum(map(sum,features.pop("covariance")))
@@ -311,4 +321,4 @@ def score_future_market(model, candidate, now=None):
                 american_odds=odds, model_sha256=sha, scored_at_utc=now.isoformat(),
                 certified_prediction=False, bet_ready=False, wager_stake=0,
                 champion_001_modified=False, player_readiness=readiness,
-                player_scenario_sensitivity=sensitivity, player_form_matchup_review=form_matchup, pace_possession_review=pace_review, **quality)
+                player_scenario_sensitivity=sensitivity, player_position_matchup=position_review, player_form_matchup_review=form_matchup, pace_possession_review=pace_review, **quality)
