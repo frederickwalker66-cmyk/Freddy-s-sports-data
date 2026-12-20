@@ -736,6 +736,13 @@ def main(argv=None):
         snapshot = json.loads(pregame_path.read_text(encoding="utf-8"))
     pregame = run_pregame_five_gate(snapshot)
     report["pregame_five_gate"] = pregame
+    if requested_user_command == "run_audit":
+        from research.nfl_result_audit import audit
+        results = audit(snapshot)
+        report["comprehensive_audit"]["nfl_selection_results"] = results
+        (Path(args.output_dir) / "FULL_AUDIT_REPORT.json").write_text(
+            json.dumps(report["comprehensive_audit"], indent=2, sort_keys=True) + "\n",
+            encoding="utf-8")
     exact_input = {"legs": []}
     if args.exact_market_input:
         exact_path = Path(args.exact_market_input)

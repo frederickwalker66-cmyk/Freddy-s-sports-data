@@ -1,7 +1,6 @@
 """Fail-closed Sharp Edge certification gate.
 
-A TAKE requires two independently signed attestations: one for the model
-probability and one for the exact sportsbook quote. Keys must be held by
+A TAKE requires independent model, sportsbook and release attestations. Keys must be held by
 different custodians and supplied as environment secrets, never committed.
 This gate cannot authenticate Champion-001 by itself.
 """
@@ -32,7 +31,7 @@ def parse_time(s):
     try:
         t = datetime.fromisoformat(s.replace("Z", "+00:00"))
         return t.astimezone(timezone.utc) if t.tzinfo else None
-    except (ValueError, AttributeError, TypeError):
+    except (ValueError, AttributeError, TypeError, OverflowError):
         return None
 
 def evaluate(candidate, *, model_key=None, odds_key=None, release_key=None, approved_model_versions=(), now=None):
@@ -92,13 +91,47 @@ def evaluate(candidate, *, model_key=None, odds_key=None, release_key=None, appr
         reasons.append("UNSUPPORTED_BOOK")
     now = now or datetime.now(timezone.utc)
     observed, start = parse_time(o.get("observed_at")), parse_time(o.get("event_start"))
-    if not observed or not start or not -60 <= (now-observed).total_seconds() <= 120:
+    if not observed or not start or not 0 <= (now-observed).total_seconds() <= 120:
         reasons.append("QUOTE_NOT_FRESH")
     if not start or start <= now:
         reasons.append("EVENT_NOT_PREGAME")
     model_time = parse_time(m.get("predicted_at"))
-    if not model_time or not observed or model_time > observed or model_time >= start:
+    if not model_time or not observed or not start or model_time > observed or model_time >= start:
         reasons.append("MODEL_PREDICTION_NOT_PREMARKET")
+    if any(str(record.get(k, "")).strip().lower() == "nfl"
+           for record in (o, m) for k in ("sport", "league")):
+        # The final checkout binds the exact player, display text and side.
+        fields = ("sport", "event_id", "selection_id", "market_id", "selection", "side")
+        if str(o.get("market_id")).startswith("player_"):
+            fields += ("person_id",)
+        if any(not isinstance(o.get(k), str) or not o[k].strip() or o[k] != m.get(k)
+               for k in fields):
+            reasons.append("NFL_SELECTION_IDENTITY_MISMATCH")
+        if (m.get("roster_injury_verified") is not True
+                or not isinstance(m.get("roster_source_receipt_id"), str)
+                or not m["roster_source_receipt_id"].strip()):
+            reasons.append("NFL_ROSTER_INJURY_RECEIPT_REQUIRED")
+        if o.get("market_id") == "player_anytime_touchdown" and (
+                o.get("line") != 0.5 or o.get("side") != "yes"):
+            reasons.append("NFL_UNSUPPORTED_TOUCHDOWN_MARKET")
+        if o.get("market_id") == "player_rushing_attempts" and o.get("side") not in ("under", "over"):
+            reasons.append("NFL_INVALID_CARRIES_SIDE")
+        if o.get("market_id") == "point_spread" and o.get("side") not in ("home", "away"):
+            reasons.append("NFL_INVALID_SPREAD_SIDE")
+        if o.get("final_pregame_recheck") is not True:
+            reasons.append("NFL_FINAL_RECHECK_REQUIRED")
+        if o.get("market_id") in ("point_spread", "player_rushing_attempts",
+                                  "player_anytime_touchdown"):
+            line = o.get("line")
+            if (type(line) not in (int, float) or type(m.get("line")) not in (int, float)
+                    or not -10000 < line < 10000):
+                reasons.append("INVALID_NFL_LINE")
+            elif float(line).is_integer():
+                # Binary EV for whole spreads is per non-push wager only.
+                if m.get("probability_basis") != "conditional_on_no_push":
+                    reasons.append("NFL_NON_PUSH_PROBABILITY_REQUIRED")
+                else:
+                    result["probability_basis"] = "conditional_on_no_push"
     if reasons:
         return result
     ev = p * price - 1
