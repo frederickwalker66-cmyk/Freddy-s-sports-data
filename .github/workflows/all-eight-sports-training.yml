@@ -26,6 +26,7 @@ jobs:
       - name: Validate independent NBA and seven-league training engines
         run: |
           python -m unittest discover -s tests -p 'test_challenger_nba_probability.py' -v
+          python -m unittest discover -s tests -p 'test_challenger_nba_travel_context.py' -v
           python -m unittest discover -s tests -p 'test_challenger_multisport_native_training.py' -v
       - name: Load reviewed history from existing pinned Actions artifacts
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -34,6 +35,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NBA_HISTORY_RUN_ID: ${{ vars.NBA_HISTORY_RUN_ID }}
           NBA_HISTORY_SHA256: ${{ vars.NBA_HISTORY_SHA256 }}
+          NBA_TRAVEL_HISTORY_RUN_ID: ${{ vars.NBA_TRAVEL_HISTORY_RUN_ID }}
+          NBA_TRAVEL_HISTORY_SHA256: ${{ vars.NBA_TRAVEL_HISTORY_SHA256 }}
           SEVEN_HISTORY_RUN_ID: ${{ vars.SEVEN_HISTORY_RUN_ID }}
           SEVEN_HISTORY_SHA256: ${{ vars.SEVEN_HISTORY_SHA256 }}
         run: |
@@ -57,17 +60,26 @@ jobs:
             printf '%s  %s\n' "$digest" "$file" | sha256sum --check --status
             if [[ "$name" == nba-reviewed-history ]]; then
               python -m research.nba_historical_ingestion --source "$file" --output "$output"
+            elif [[ "$name" == nba-travel-reviewed-history ]]; then
+              python -m research.nba_historical_ingestion --source "$file" --output "$output" --report challenger_results/nba_travel_context/ingestion_report.json
             else
               install -m 600 "$file" "$output"
             fi
           }
           load_reviewed_history "$NBA_HISTORY_RUN_ID" "$NBA_HISTORY_SHA256" nba-reviewed-history nba_qualified_history.jsonl prediction_input/qualified_nba_history.jsonl
+          load_reviewed_history "$NBA_TRAVEL_HISTORY_RUN_ID" "$NBA_TRAVEL_HISTORY_SHA256" nba-travel-reviewed-history nba_travel_qualified_history.jsonl prediction_input/qualified_nba_travel_history.jsonl
           load_reviewed_history "$SEVEN_HISTORY_RUN_ID" "$SEVEN_HISTORY_SHA256" seven-league-reviewed-history qualified_seven_league_history.jsonl prediction_input/qualified_seven_league_history.jsonl
       - name: Train NBA from reviewed historical evidence only
         run: |
           python challenger_nba_probability.py \
             --history prediction_input/qualified_nba_history.jsonl \
             --output-dir challenger_results/nba_probability
+      - name: Evaluate Challenger NBA venue and travel context separately
+        run: |
+          python challenger_nba_probability.py \
+            --history prediction_input/qualified_nba_travel_history.jsonl \
+            --output-dir challenger_results/nba_travel_context \
+            --travel-context
       - name: Train NFL MLB NHL NCAAF NCAAB MLS UCL from reviewed evidence only
         run: |
           python challenger_multisport_native_training.py \
@@ -82,6 +94,8 @@ jobs:
           nba=Path('challenger_results/nba_probability')
           other=Path('challenger_results/native_model_training')
           n=json.loads((nba/'report.json').read_text())
+          travel=json.loads(Path('challenger_results/nba_travel_context/report.json').read_text())
+          assert travel['champion_001_modified'] is False and travel['bet_ready_selections'] == 0
           m=json.loads((other/'research_training_report.json').read_text())
           assert m['champion_001_modified'] is False
           assert m['certified_positive_ev_bets'] == 0
@@ -98,7 +112,7 @@ jobs:
               assert a['qualified_for_real_money_wagers'] is False
               assert a['holdout_excluded_from_coefficients'] is True
           lines=['## Eight-sport native training readiness','',
-                 'NBA: '+str(n.get('result')),'Seven-league research artifacts: '+(', '.join(m['trained_research_models']) or 'none'),'',
+                 'NBA: '+str(n.get('result')),'NBA venue/travel: '+str(travel.get('result')),'Seven-league research artifacts: '+(', '.join(m['trained_research_models']) or 'none'),'',
                  '| League | Training status |','|---|---|']
           lines += ['| '+k.upper()+' | '+str(v.get('status'))+' |' for k,v in sorted(m['by_league'].items())]
           lines += ['','Independent source authentication not performed by this workflow.',
@@ -111,5 +125,6 @@ jobs:
           name: all-eight-sports-training-readiness
           path: |
             challenger_results/nba_probability/
+            challenger_results/nba_travel_context/report.json
             challenger_results/native_model_training/
           retention-days: 30
