@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - 'cloudflare/certification-feed/reader*.mjs'
       - 'scripts/certify_sharp_edge.py'
       - 'scripts/live_certified_predictions.py'
       - 'tests/test_sharp_edge_certification.py'
@@ -16,6 +17,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'cloudflare/certification-feed/reader*.mjs'
       - 'scripts/certify_sharp_edge.py'
       - 'scripts/live_certified_predictions.py'
       - 'scripts/fetch_certification_candidates.py'
@@ -40,16 +42,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test cloudflare/certification-feed/reader.test.mjs
       - name: Test feed and certification fail-closed contracts without secrets
         run: python -m unittest tests.test_fetch_certification_candidates tests.test_sharp_edge_certification tests.test_live_certified_predictions -v
   certify:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - name: Retrieve independently signed candidate batch (no fabricated picks)
         env:
+          SHARP_USE_GITHUB_READER: "1"
           SHARP_CERTIFICATION_FEED_URL: ${{ secrets.SHARP_CERTIFICATION_FEED_URL }}
           SHARP_CERTIFICATION_FEED_TOKEN: ${{ secrets.SHARP_CERTIFICATION_FEED_TOKEN }}
         run: |
@@ -95,6 +105,7 @@ jobs:
               "## Sharp Edge certification readiness",
               "",
               f"**Feed:** {feed_state}",
+              f"**Transport:** {feed.get('transport', 'unknown')}",
               f"**Signed candidates received:** {feed.get('candidate_count', 0)}",
               f"**Certified TAKE count:** {count}",
               f"**Decision:** {'TAKE candidates available' if count and feed_state == 'FEED_RECEIVED' else 'HOLD — not certified'}",
