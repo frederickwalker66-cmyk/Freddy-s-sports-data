@@ -103,3 +103,20 @@ class FeedTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReaderTests(unittest.TestCase):
+    def test_oidc_only_to_fixed_reader(self):
+        from scripts.fetch_certification_candidates import reader_credentials, READER
+        env = {"SHARP_USE_GITHUB_READER": "1", "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "fixture",
+               "ACTIONS_ID_TOKEN_REQUEST_URL": "https://test.actions.githubusercontent.com/id?api-version=2"}
+        def fake(request, timeout):
+            self.assertIn("audience=https%3A%2F%2Ffreddys-certification-reader.", request.full_url)
+            self.assertEqual(request.get_header("Authorization"), "Bearer fixture")
+            return FakeResponse(json.dumps({"value": "a"*64}).encode(), request.full_url)
+        self.assertEqual(reader_credentials(env, open_request=fake),
+                         (READER + "/v1/candidates", "a"*64, "github_oidc"))
+        env["ACTIONS_ID_TOKEN_REQUEST_URL"] = "https://other.example/"
+        self.assertEqual(reader_credentials(env)[2], "github_identity_unavailable")
+        env["SHARP_CERTIFICATION_FEED_URL"] = "https://private.example/"
+        self.assertEqual(reader_credentials(env), ("https://private.example/", "", "configured_feed"))

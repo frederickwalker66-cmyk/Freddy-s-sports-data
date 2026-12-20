@@ -8,7 +8,7 @@ import argparse
 import json
 import os
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 
 
@@ -85,17 +85,47 @@ def collect(endpoint, token, *, out, status_out, open_request=None):
     return summary
 
 
+READER = "https://freddys-certification-reader.frederickwalker66.workers.dev"
+
+
+def reader_credentials(env, *, open_request=None):
+    """Preserve configured private feeds. Never send OIDC tokens to custom hosts."""
+    endpoint = env.get("SHARP_CERTIFICATION_FEED_URL", "")
+    token = env.get("SHARP_CERTIFICATION_FEED_TOKEN", "")
+    if endpoint or token or env.get("SHARP_USE_GITHUB_READER") != "1":
+        return endpoint, token, "configured_feed"
+    url, key = env.get("ACTIONS_ID_TOKEN_REQUEST_URL", ""), env.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
+    try:
+        parsed = urlsplit(url)
+        if (parsed.scheme != "https" or not parsed.hostname or not key
+                or not parsed.hostname.endswith(".actions.githubusercontent.com")
+                or parsed.username or parsed.password or parsed.fragment or parsed.port not in (None, 443)):
+            raise ValueError("unavailable GitHub identity")
+        url += ("&" if parsed.query else "?") + "audience=" + quote(READER, safe="")
+        request = Request(url, headers={"Authorization": "Bearer " + key})
+        opener = open_request or build_opener(_RejectRedirect()).open
+        with opener(request, timeout=10) as response:
+            if response.geturl() != url:
+                raise ValueError("redirected identity request")
+            jwt = json.loads(response.read(65536))["value"]
+        if not isinstance(jwt, str) or not 32 <= len(jwt) <= 16384:
+            raise ValueError("unavailable GitHub token")
+        return READER + "/v1/candidates", jwt, "github_oidc"
+    except (ValueError, TypeError, OSError, KeyError):
+        return "", "", "github_identity_unavailable"
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", default="certification_input/candidates.json")
     parser.add_argument("--status", default="validation_output/certification_feed_status.json")
     args = parser.parse_args()
-    report = collect(
-        os.getenv("SHARP_CERTIFICATION_FEED_URL", ""),
-        os.getenv("SHARP_CERTIFICATION_FEED_TOKEN", ""),
-        out=args.input,
-        status_out=args.status,
-    )
+    endpoint, token, transport = reader_credentials(os.environ)
+    report = collect(endpoint, token, out=args.input, status_out=args.status)
+    report["transport"] = transport
+    if transport == "github_identity_unavailable":
+        report["status"] = "GITHUB_IDENTITY_UNAVAILABLE"
+    Path(args.status).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(report))
 
 
