@@ -58,14 +58,14 @@ def with_position_lineup(row):
     position = row["matchup_context"]["position_defense"]
     snap = row["snapshot_utc"]
     position.update(rotation_snapshot_sha256="c"*64, target_position_as_of_utc=snap,
-                    position_stat="points")
+                    position_stat=row["contract"].rsplit("_", 1)[0])
     row["nba_rotation_evidence"] = {
         "version": ROTATION_VERSION,
         "current": {"team_id": row["team_id"], "event_id": row["event_id"],
                     "start_utc": row["start_utc"], "as_of_utc": snap,
                     "source_sha256": "c"*64, "rotation_coverage_reviewed": True,
                     "rotation": [
-                        dict(person_id=row["person_id"], role="starter", position="SG",
+                        dict(person_id=row["person_id"], role="starter", position=position["position"],
                              position_assignment_reviewed=True),
                         *[dict(person_id=f"teammate-{i}", role="starter") for i in range(4)]
                     ]}}

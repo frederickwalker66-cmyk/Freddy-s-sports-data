@@ -6,6 +6,7 @@ import unittest
 from challenger_probability_quality import (VERSION, implied, market_comparison,
     walk_forward, calibrate, count_bank, count_distribution)
 from challenger_market_probability import train_market, score_future_market
+from test_nba_matchup_context import with_position_lineup
 
 UTC=timezone.utc
 START=datetime(2024,1,1,20,tzinfo=UTC)
@@ -183,7 +184,7 @@ class UnifiedQualityTests(unittest.TestCase):
         candidate.update(event_id="future",snapshot_utc=snap.isoformat(),
             start_utc=(snap+timedelta(hours=1)).isoformat(),features_asof_utc=snap.isoformat(),
             availability_checked_at_utc=snap.isoformat(),availability_reviewed=True)
-        candidate=quote(contextual(candidate))
+        candidate=with_position_lineup(quote(contextual(candidate)))
         score=score_future_market(model,candidate,snap+timedelta(minutes=1))
         self.assertEqual(score["status"],"HOLD")
         self.assertEqual(score["context_version"],CONTEXT_VERSION)

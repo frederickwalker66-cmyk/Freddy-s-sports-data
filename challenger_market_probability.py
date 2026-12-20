@@ -293,6 +293,7 @@ def score_future_market(model, candidate, now=None):
                             research_probability=None, research_ev=None,
                             positive_research_ev=False, certified_prediction=False,
                             bet_ready=False, wager_stake=0, champion_001_modified=False,
+                            context_version=model["context_version"],
                             player_position_matchup=position_review)
     if model["market"] == "player_combo":
         features["combo_mean"] = sum(features.pop("component_distributions"))
