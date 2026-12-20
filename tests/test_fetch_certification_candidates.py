@@ -120,3 +120,13 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual(reader_credentials(env)[2], "github_identity_unavailable")
         env["SHARP_CERTIFICATION_FEED_URL"] = "https://private.example/"
         self.assertEqual(reader_credentials(env), ("https://private.example/", "", "configured_feed"))
+
+    def test_reports_only_allowlisted_transport_errors(self):
+        from urllib.error import HTTPError
+        def denied(req, timeout):
+            raise HTTPError(req.full_url, 401, 'sensitive', {'X-Reader-Status': 'workflow'}, None)
+        with tempfile.TemporaryDirectory() as tmp:
+            result = collect(FeedTests.URL, FeedTests.TOKEN, out=Path(tmp)/'batch',
+                             status_out=Path(tmp)/'status', open_request=denied)
+            self.assertEqual(result['diagnostic'], 'http_401_workflow')
+            self.assertNotIn('sensitive', json.dumps(result))

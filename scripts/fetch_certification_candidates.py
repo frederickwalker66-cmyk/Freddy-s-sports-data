@@ -8,6 +8,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 
@@ -33,6 +34,7 @@ def fetch(endpoint, bearer_token, *, open_request=None):
     request = Request(endpoint, headers={
         "Authorization": "Bearer " + bearer_token,
         "Accept": "application/json",
+        "User-Agent": "FreddysPicks-EvidenceReader/1.0",
         "Cache-Control": "no-store",
     })
     opener = open_request or build_opener(_RejectRedirect()).open
@@ -54,6 +56,7 @@ def fetch(endpoint, bearer_token, *, open_request=None):
 
 
 def collect(endpoint, token, *, out, status_out, open_request=None):
+    diagnostic = None
     status = "FEED_NOT_CONFIGURED"
     candidates = []
     if endpoint:
@@ -63,6 +66,17 @@ def collect(endpoint, token, *, out, status_out, open_request=None):
             try:
                 candidates = fetch(endpoint, token, open_request=open_request)
                 status = "FEED_RECEIVED" if candidates else "FEED_EMPTY"
+            except HTTPError as exc:
+                status = "FEED_UNAVAILABLE_OR_INVALID"
+                diagnostic = "http_" + str(exc.code)
+                # Never log response bodies, request headers, token claims or URLs.
+                code = exc.headers.get("X-Reader-Status") if exc.headers else None
+                if code in ("format", "issuer", "audience", "repository", "workflow", "event",
+                            "time", "key", "signature", "storage", "validation"):
+                    diagnostic += "_" + code
+            except URLError as exc:
+                status = "FEED_UNAVAILABLE_OR_INVALID"
+                diagnostic = type(exc.reason).__name__
             except (OSError, ValueError, UnicodeError, json.JSONDecodeError):
                 status = "FEED_UNAVAILABLE_OR_INVALID"
     out = Path(out)
@@ -74,6 +88,7 @@ def collect(endpoint, token, *, out, status_out, open_request=None):
         out.chmod(0o600)
     summary = {
         "status": status,
+        "diagnostic": diagnostic,
         "candidate_count": len(candidates),
         "certification_performed": False,
         "model_probability_generated": False,
