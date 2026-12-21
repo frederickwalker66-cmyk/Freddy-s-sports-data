@@ -23,20 +23,26 @@ jobs:
           from pathlib import Path
           repo=os.environ['REPO']
           headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','User-Agent':'freddys-readiness'}
-          url=f'https://api.github.com/repos/{repo}/actions/runs?per_page=100'
-          with urllib.request.urlopen(urllib.request.Request(url,headers=headers),timeout=20) as response:
-              runs=json.load(response).get('workflow_runs',[])
-          names=[
-            "Freddy's Picks AI — One Command Train + Certification Gate",
-            'V8 durable NBA forward research ledger and leaderboard',
-            'Challenger-001 prospective outcome linkage validation (research only)',
-            'V10 Sportsbook Source Research — Signed DraftKings/FanDuel Snapshots',
-            "Freddy's Picks AI V8 — NBA scoreboard live updates (research only)",
-          ]
+          # Query each existing workflow directly instead of searching a busy global run window.
+          import urllib.error
+          targets={
+            'all-eight-sports-training.yml': "Freddy's Picks AI — All Eight Sports Native Training",
+            'v8-durable-forward-ledger.yml': 'V8 durable NBA forward research ledger and leaderboard',
+            'challenger-prospective-outcome-validation.yml': 'Challenger-001 prospective outcome linkage validation (research only)',
+            'collect-sharpapi.yml': 'Collect SharpAPI DraftKings pregame odds (research source; not verified checkout)',
+            'v8-nba-live-updates.yml': "Freddy's Picks AI V8 — NBA scoreboard live updates (research only)",
+            'live-sharp-edge-certification.yml': 'Sharp Edge — Live Certification Audit (fail closed)'
+          }
           checks={}
-          for name in names:
-              found=next((r for r in runs if r.get('name')==name),None)
-              checks[name]={'status':found.get('status'),'conclusion':found.get('conclusion'),'url':found.get('html_url')} if found else {'status':'missing','conclusion':None}
+          for file,name in targets.items():
+              url=f'https://api.github.com/repos/{repo}/actions/workflows/{file}/runs?branch=main&per_page=1'
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url,headers=headers),timeout=20) as response:
+                      runs=json.load(response).get('workflow_runs',[])
+                  found=runs[0] if runs else None
+                  checks[name]={'status':found.get('status'),'conclusion':found.get('conclusion'),'url':found.get('html_url'),'run_id':found.get('id'),'updated_at':found.get('updated_at')} if found else {'status':'no_run_found','conclusion':None}
+              except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+                  checks[name]={'status':'lookup_failed','conclusion':None,'diagnostic':type(exc).__name__}
           blockers=['DraftKings executable checkout prices not independently verified',
                     'Champion-001 genuine calibrated probabilities not independently verified',
                     'Current roster/injury and point-in-time source identity not independently verified',
@@ -44,6 +50,7 @@ jobs:
           report={'checked_at_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),
                   'operational_status':'HOLD','certified_take_count':0,
                   'production_model':'Champion-001 frozen',
+                  'provider_policy':'SportsGameOdds excluded; existing SharpAPI snapshots research-only; no provider calls by monitor',
                   'workflow_checks':checks,'certification_blockers':blockers}
           Path('operational_readiness.json').write_text(json.dumps(report,indent=2)+'\n')
           lines=['# Freddy\'s Picks AI operational readiness','',
@@ -51,7 +58,7 @@ jobs:
                  '| Workflow | Latest status | Conclusion |','|---|---|---|']
           for name,value in checks.items():
               lines.append(f"| {name} | {value['status']} | {value['conclusion'] or 'not established'} |")
-          lines.extend(['','## Remaining certification blockers']+['- '+x for x in blockers])
+          lines.extend(['', 'SportsGameOdds is excluded. Green workflow runs establish execution, not executable prices or certified forecasts.', '', '## Remaining certification blockers']+['- '+x for x in blockers])
           Path(os.environ['GITHUB_STEP_SUMMARY']).write_text('\n'.join(lines)+'\n')
           print(json.dumps(report,sort_keys=True))
           PY
