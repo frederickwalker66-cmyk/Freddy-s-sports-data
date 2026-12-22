@@ -135,3 +135,19 @@ class ProviderMarketBoardTests(TestCase):
             self.assertEqual(x["conflicting_same_timestamp_selections_omitted"],1)
             self.assertEqual(x["leagues"]["nba"]["rows"],[])
             self.assertIsNone(x["provider_run"])
+from unittest import TestCase
+from scripts.build_existing_provider_market_board import distribute_event_coverage
+class CoverageDistributionTests(TestCase):
+    def test_heavy_first_event_does_not_hide_next_game(self):
+        rows=[{'league':'nba','public_game_id':'a','market':'player_points','n':n} for n in range(900)]
+        rows += [{'league':'nba','public_game_id':'b','market':'moneyline','n':i} for i in range(2)]
+        sampled=list(distribute_event_coverage(rows))
+        self.assertEqual(len(sampled),450)
+        self.assertEqual(sum(x['public_game_id']=='b' for x in sampled),2)
+    def test_moneyline_pair_prioritized_and_other_league_retained(self):
+        rows=[{'league':'nba','public_game_id':'a','market':'player_points'} for _ in range(900)]
+        rows += [{'league':'nba','public_game_id':'a','market':'moneyline'} for _ in range(2)]
+        rows += [{'league':'nfl','public_game_id':'a','market':'moneyline'}]
+        out=list(distribute_event_coverage(rows))
+        self.assertTrue(all(x['market']=='moneyline' for x in out[:3]))
+        self.assertEqual(sum(x['league']=='nfl' for x in out),1)
