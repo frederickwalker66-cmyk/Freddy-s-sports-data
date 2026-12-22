@@ -30,6 +30,7 @@ jobs:
             'v8-durable-forward-ledger.yml': 'V8 durable NBA forward research ledger and leaderboard',
             'challenger-prospective-outcome-validation.yml': 'Challenger-001 prospective outcome linkage validation (research only)',
             'collect-sharpapi.yml': 'Collect SharpAPI DraftKings pregame odds (research source; not verified checkout)',
+            'dunkapi-nba-connection-check.yml': 'DunkAPI private NBA reference and historical candidate check (manual, credit-gated)',
             'v8-nba-live-updates.yml': "Freddy's Picks AI V8 — NBA scoreboard live updates (research only)",
             'live-sharp-edge-certification.yml': 'Sharp Edge — Live Certification Audit (fail closed)'
           }
@@ -50,7 +51,7 @@ jobs:
           report={'checked_at_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),
                   'operational_status':'HOLD','certified_take_count':0,
                   'production_model':'Champion-001 frozen',
-                  'provider_policy':'SportsGameOdds excluded; existing SharpAPI snapshots research-only; no provider calls by monitor',
+                  'provider_policy':'SportsGameOdds excluded; SharpAPI and DunkAPI references research-only; DunkAPI requires manual credit authorization; no provider calls by monitor',
                   'workflow_checks':checks,'certification_blockers':blockers}
           Path('operational_readiness.json').write_text(json.dumps(report,indent=2)+'\n')
           lines=['# Freddy\'s Picks AI operational readiness','',

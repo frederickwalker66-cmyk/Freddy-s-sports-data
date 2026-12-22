@@ -3,10 +3,21 @@ on:
   workflow_dispatch:
     inputs:
       confirm_one_day:
-        description: "Authorize one historical date request (10 DunkAPI credits)"
+        description: "Authorize one date request (up to 10 DunkAPI credits; confirm available credits)"
         type: boolean
         default: false
         required: true
+      mode:
+        description: "Research only; pregame or historical"
+        type: choice
+        options:
+          - historical
+          - pregame
+        default: historical
+      date:
+        description: "YYYY-MM-DD in Eastern time; blank = today for pregame or previous ET day for historical"
+        type: string
+        required: false
 permissions:
   contents: read
 jobs:
@@ -24,46 +35,41 @@ jobs:
       - name: Authenticate and count research candidates (no raw export)
         env:
           DUNKAPI_API_KEY: ${{ secrets.DUNKAPI_API_KEY }}
+          DUNKAPI_MODE: ${{ inputs.mode }}
+          DUNKAPI_DATE: ${{ inputs.date }}
         run: |
           python - <<'PY'
-          import json, os, urllib.request, urllib.error
-          from scripts.dunkapi_nba_history import candidate
+          import datetime as dt, json, os, urllib.error
+          from scripts.dunkapi_nba_history import ET, fetch_day, inspect_day
           key = os.environ.get("DUNKAPI_API_KEY", "").strip()
           if not key:
               raise SystemExit("HOLD: DUNKAPI_API_KEY missing")
-          day = "2026-11-20"
-          req = urllib.request.Request(
-              "https://mcp.dunkapi.com/v1/get_odds",
-              data=json.dumps({"league":"nba","date":day}).encode(),
-              headers={"Content-Type":"application/json","x-api-key":key},
-              method="POST")
-          class NoRedirect(urllib.request.HTTPRedirectHandler):
-              def redirect_request(self, *args, **kwargs):
-                  return None
+          mode = os.environ.get("DUNKAPI_MODE", "historical")
+          today = dt.datetime.now(ET).date()
           try:
-              with urllib.request.build_opener(NoRedirect()).open(req, timeout=45) as res:
-                  payload = json.load(res)
-              games = payload["data"]["games"]
-              if not isinstance(games, list):
+              if mode not in ("pregame", "historical"):
                   raise ValueError()
-              dated = [g for g in games if isinstance(g, dict) and g.get("date") == day]
-              candidates = {r["game_id"] for g in dated if (r := candidate(g)) is not None}
+              default = today if mode == "pregame" else today - dt.timedelta(days=1)
+              selected = dt.date.fromisoformat(os.environ.get("DUNKAPI_DATE", "").strip() or str(default))
+              if (mode == "pregame" and selected != today) or (mode == "historical" and selected >= today):
+                  raise ValueError()
+              day = selected.isoformat()
+          except ValueError:
+              raise SystemExit("HOLD: invalid research mode/date; no provider request") from None
+          try:
+              _, payload = fetch_day(day, key)
+              _, report = inspect_day(payload, day, dt.datetime.now(dt.timezone.utc).isoformat(), mode)
           except urllib.error.HTTPError as e:
               raise SystemExit(f"HOLD: provider HTTP {e.code}; no retry") from None
           except Exception:
               raise SystemExit("HOLD: connection or response validation failed; no retry") from None
-          report = {"date": day, "authenticated": True,
-                    "games_returned_for_date": len(dated),
-                    "candidate_unique_ids": len(candidates),
-                    "independently_qualified": 0,
-                    "training_executed": False,
-                    "champion_modified": False}
+          report["authenticated"] = True
           print(json.dumps(report))
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
               out.write("## DunkAPI aggregate connection check\n\n")
               for k, v in report.items():
                   out.write(f"- {k}: {v}\n")
               out.write("\nNo raw odds retained or published. This is not training qualification.\n")
-          if not candidates:
+          if not report["candidate_unique_ids"]:
               raise SystemExit("HOLD: no complete strict pre-schedule candidates")
           PY
