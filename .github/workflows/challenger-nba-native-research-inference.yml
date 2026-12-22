@@ -10,15 +10,61 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
+  attestations: read
 jobs:
   offline-safety:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Read-only verification of previously signed NBA capture (temporary audit PR)
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh --version
+          dest="$RUNNER_TEMP/archived-receipt-verification"
+          mkdir -p "$dest"
+          gh run download 49912859461 --repo "$GITHUB_REPOSITORY" --name challenger-prospective-evidence-49912859461 --dir "$dest"
+          receipt="$dest/prospective_pregame/point_in_time_receipt.json"
+          raw="$dest/prospective_pregame/prospective_event_evidence.jsonl"
+          echo '76646cc474eb189ee7f5bebbe556f65a6bb28a1a6b0aa559737645c0b6d04cfa  '"$receipt" | sha256sum --check
+          echo 'b08e72b3f44134bd6a7e12473aa3baaf390280b6f92de00233705bc2d811fb98  '"$raw" | sha256sum --check
+          gh attestation verify "$receipt" --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/challenger-prospective-pregame.yml" --source-ref refs/heads/main --source-digest a8a43808cb99318497a5b21c44d6ddca5455e15f --predicate-type https://slsa.dev/provenance/v1 --format json > "$dest/verified-attestations.json"
+          python - "$receipt" "$raw" "$dest/verified-attestations.json" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          receipt = json.loads(Path(sys.argv[1]).read_bytes())
+          raw = Path(sys.argv[2]).read_bytes()
+          results = json.loads(Path(sys.argv[3]).read_text())
+          assert results, "empty verification results"
+          assert receipt["raw_file_sha256"] == hashlib.sha256(raw).hexdigest()
+          lines = raw.splitlines(keepends=True)
+          selected = [record for record in receipt["records"] if record["league"] == "nba"]
+          assert len(selected) == 13
+          for record in selected:
+              line = lines[record["line"] - 1]
+              assert hashlib.sha256(line).hexdigest() == record["raw_jsonl_line_sha256"]
+              assert json.loads(line)["event_id"] == record["event_id"]
+          def scan(obj):
+              if isinstance(obj, dict):
+                  for key, val in obj.items():
+                      if key == "integratedTime":
+                          yield val
+                      yield from scan(val)
+              elif isinstance(obj, list):
+                  for val in obj:
+                      yield from scan(val)
+          print("VERIFIED_ORIGINAL_RECEIPT_SIGNATURE_AND_13_BOUND_NBA_RECORDS")
+          print("Observed attestation integratedTime fields:", json.dumps(list(scan(results))))
+          print("No publisher-as-of validation, independent adjudication, training or promotion authorized.")
+          PY
       - name: Test missing and invalid artifacts fail closed
         run: |
           python -m unittest discover -s tests -p 'test_challenger_nba_native_research_inference.py' -v
