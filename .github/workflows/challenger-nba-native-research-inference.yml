@@ -37,6 +37,7 @@ jobs:
           echo '76646cc474eb189ee7f5bebbe556f65a6bb28a1a6b0aa559737645c0b6d04cfa  '"$receipt" | sha256sum --check
           echo 'b08e72b3f44134bd6a7e12473aa3baaf390280b6f92de00233705bc2d811fb98  '"$raw" | sha256sum --check
           gh attestation verify "$receipt" --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/challenger-prospective-pregame.yml" --source-ref refs/heads/main --source-digest a8a43808cb99318497a5b21c44d6ddca5455e15f --predicate-type https://slsa.dev/provenance/v1 --format json > "$dest/verified-attestations.json"
+          echo "GH_ATTESTATION_VERIFY_EXIT_0"
           python - "$receipt" "$raw" "$dest/verified-attestations.json" <<'PY'
           import hashlib, json, sys
           from pathlib import Path
@@ -51,7 +52,7 @@ jobs:
           for record in selected:
               line = lines[record["line"] - 1]
               assert hashlib.sha256(line).hexdigest() == record["raw_jsonl_line_sha256"]
-              assert json.loads(line)["event_id"] == record["event_id"]
+              assert json.loads(line)["espn_schedule_event_id"] == record["event_id"]
           def scan(obj):
               if isinstance(obj, dict):
                   for key, val in obj.items():
