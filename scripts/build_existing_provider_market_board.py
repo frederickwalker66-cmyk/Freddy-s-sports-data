@@ -5,6 +5,7 @@ book label is an aggregator attribution, not executable checkout or certified EV
 """
 from __future__ import annotations
 import argparse
+from collections import defaultdict, deque
 from datetime import datetime, timezone
 import json, math, re
 from pathlib import Path
@@ -46,6 +47,37 @@ def decimal(v):
 
 def signed_line(v):
     return v if type(v) in (int,float) and math.isfinite(v) and -1000<=v<=1000 else None
+
+def distribute_event_coverage(rows):
+    """Bound public reference rows fairly across event IDs and leagues.
+    Inputs are already validated/deduplicated. Preserve ordering within each
+    event, except showing the moneyline pair before other markets.
+    """
+    grouped = defaultdict(dict)
+    for row in rows:
+        grouped[row["league"]].setdefault(row["public_game_id"], []).append(row)
+    queues = {}
+    for league, events in grouped.items():
+        queues[league] = deque(
+            deque(sorted(event, key=lambda r: r["market"] != "moneyline"))
+            for event in events.values()
+        )
+    counts = defaultdict(int)
+    emitted = 0
+    while queues and emitted < 3000:
+        for league in list(queues):
+            q = queues[league]
+            if not q or counts[league] >= 450:
+                del queues[league]
+                continue
+            event = q.popleft()
+            yield event.popleft()
+            emitted += 1
+            counts[league] += 1
+            if event:
+                q.append(event)
+            if emitted >= 3000:
+                return
 
 def parse(path,public,*,now=None,provider_run=0):
     now=now or datetime.now(timezone.utc)
@@ -151,7 +183,7 @@ def parse(path,public,*,now=None,provider_run=0):
             if prev is None or row["provider_quote_utc"]>prev["provider_quote_utc"]:
                 seen[key]=row
     rows=sorted(seen.values(),key=lambda q:(q["event_start_et"],q["public_game_id"],q["player"] or "",q["market"],q["side"]))
-    for row in rows[:3000]:
+    for row in distribute_event_coverage(rows):
         league=result["leagues"][row["league"]]
         if len(league["rows"])>=450:continue
         league["rows"].append(row);league[row["category"]]+=1
@@ -195,7 +227,7 @@ def merge_captures(captures, public, *, now=None):
                   key=lambda row: (row["provider_quote_utc"], row["source_received_utc"],
                                    row["provider_run"]), reverse=True)
     used = set()
-    for row in rows[:3000]:
+    for row in distribute_event_coverage(rows):
         league = result["leagues"][row["league"]]
         if len(league["rows"]) >= 450:
             continue
