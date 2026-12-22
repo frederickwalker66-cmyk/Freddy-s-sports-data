@@ -6,10 +6,10 @@
   "certified_v8_probabilities": 0,
   "champion_001_modified": false,
   "database_is_externally_immutable_or_audited": false,
-  "forward_calibration_graded_NBA_games": 265,
+  "forward_calibration_graded_NBA_games": 271,
   "forward_calibration_report_version": "v8-nba-forward-calibration-v1",
   "forward_calibration_status": "HOLD_WAITING_FOR_100_FORWARD_GRADED_AND_WELL_POPULATED_BINS",
-  "generated_at_utc": "2026-12-21T22:41:39.608949+00:00",
+  "generated_at_utc": "2026-12-22T20:55:27.747377+00:00",
   "grade_runway_report": "data/v8_forward/GRADE_RUNWAY.json",
   "independently_verified_checkout_odds": 0,
   "last_graded_batch": {
@@ -20,9 +20,9 @@
     "certified_v8_predictions": 0,
     "champion_001_modified": false,
     "classification_accuracy_provisional": null,
-    "classification_decisions_home_vs_away": 12,
-    "evaluated_at_utc": "2026-12-21T22:41:39.431879+00:00",
-    "forecast_rows_in_scope": 12,
+    "classification_decisions_home_vs_away": 6,
+    "evaluated_at_utc": "2026-12-22T20:55:26.985076+00:00",
+    "forecast_rows_in_scope": 6,
     "forecasts_still_pending_or_unmatched": 0,
     "independent_publisher_or_GitHub_signatures_verified": false,
     "independently_verified_executable_DraftKings_odds": 0,
@@ -35,11 +35,11 @@
     "original_champion_001_executable_authenticated": false,
     "original_champion_001_shadows_certified": 0,
     "outcome_status_counts": {
-      "GRADED_ESPN_PUBLISHED_FINAL_RESEARCH_ONLY": 12
+      "GRADED_ESPN_PUBLISHED_FINAL_RESEARCH_ONLY": 6
     },
     "probability_research_Brier": null,
     "probability_research_log_loss": null,
-    "real_forward_research_forecasts_graded": 12,
+    "real_forward_research_forecasts_graded": 6,
     "status": "PROVISIONAL_FORWARD_RESEARCH_RESULTS_NOT_CERTIFIED",
     "version": "v8-NBA-forward-outcome-grader-v1",
     "warning": "Only the FIRST archived genuine pretipoff V8 Elo research probability per ESPN game is graded; no research probability is backfilled from the final. Results are public ESPN scores observed >=48h after the original start, not official league settlement or independent model validation. No Champion-001 certified shadows, live DraftKings odds, profitable EV or bets."
@@ -47,8 +47,8 @@
   "mature_grading_completeness_pct": 100.0,
   "matured_ungraded_source_dates_deferred_due_to_budget": 0,
   "nba_forecasts_due_without_published_grade": 0,
-  "nba_forecasts_pending_48h": 24,
-  "nba_forward_forecasts_graded_research_only": 265,
+  "nba_forecasts_pending_48h": 21,
+  "nba_forward_forecasts_graded_research_only": 271,
   "nba_graded_minimum_required_for_research_ranking": 50,
   "nba_market_research_counts": {
     "combo": {
@@ -85,12 +85,12 @@
     }
   },
   "nba_original_forecasts_quarantined": 0,
-  "nba_unique_original_forecasts_archived": 289,
+  "nba_unique_original_forecasts_archived": 292,
   "new_forecast_sync": {
-    "existing_or_later_forecasts_ignored": 110,
-    "mature_outcome_source_days_checked": 1,
-    "new_ESPN_published_outcomes_recorded": 12,
-    "new_forecasts_inserted": 0,
+    "existing_or_later_forecasts_ignored": 108,
+    "mature_outcome_source_days_checked": 2,
+    "new_ESPN_published_outcomes_recorded": 6,
+    "new_forecasts_inserted": 3,
     "new_identity_or_earliest_timestamp_conflicts_quarantined": 0,
     "original_receipt_files_added": 15
   },
@@ -98,12 +98,10 @@
   "ranking_status": "PROVISIONAL_RESEARCH_RANKING_NOT_CERTIFIED",
   "raw_archive_receipt": {
     "excluded_archive_or_duplicate_reasons": {
-      "later_duplicate_forecast_not_regraded": 271
+      "later_duplicate_forecast_not_regraded": 274
     },
-    "raw_forward_rows_seen": 381,
+    "raw_forward_rows_seen": 385,
     "source_github_run_ids": [
-      47318042687,
-      47468645562,
       47470297413,
       47595340264,
       47597798713,
@@ -136,16 +134,18 @@
       50556138139,
       50644179613,
       50696723841,
-      50700619907
+      50700619907,
+      50953003544,
+      50956203302
     ],
-    "unique_earliest_forecasts": 110
+    "unique_earliest_forecasts": 111
   },
   "research_model_scorecards_including_small_samples": [
     {
-      "graded_forward_research_games": 265,
-      "home_vs_away_classification_accuracy": 0.596226,
-      "mean_Brier_lower_is_better": 0.23708953,
-      "mean_log_loss_lower_is_better": 0.66596456,
+      "graded_forward_research_games": 271,
+      "home_vs_away_classification_accuracy": 0.594096,
+      "mean_Brier_lower_is_better": 0.23711157,
+      "mean_log_loss_lower_is_better": 0.66602715,
       "minimum_games_for_published_performance_metrics": 50,
       "model_version": "v8-nba-elo-forward-research-v0-fixed-k20-ha60",
       "neutral_half_Brier_not_sportsbook": 0.25,
@@ -154,15 +154,15 @@
       "ranking_eligible": true,
       "research_only_not_certified": true,
       "sport": "nba",
-      "win_direction_decisions": 265
+      "win_direction_decisions": 271
     }
   ],
   "research_only_ranked_models": [
     {
-      "graded_forward_research_games": 265,
-      "home_vs_away_classification_accuracy": 0.596226,
-      "mean_Brier_lower_is_better": 0.23708953,
-      "mean_log_loss_lower_is_better": 0.66596456,
+      "graded_forward_research_games": 271,
+      "home_vs_away_classification_accuracy": 0.594096,
+      "mean_Brier_lower_is_better": 0.23711157,
+      "mean_log_loss_lower_is_better": 0.66602715,
       "minimum_games_for_published_performance_metrics": 50,
       "model_version": "v8-nba-elo-forward-research-v0-fixed-k20-ha60",
       "neutral_half_Brier_not_sportsbook": 0.25,
@@ -171,7 +171,7 @@
       "ranking_eligible": true,
       "research_only_not_certified": true,
       "sport": "nba",
-      "win_direction_decisions": 265
+      "win_direction_decisions": 271
     }
   ],
   "version": "v8-durable-forward-NBA-research-scoreboard-v1",
