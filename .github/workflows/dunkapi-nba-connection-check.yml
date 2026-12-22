@@ -8,12 +8,13 @@ on:
         default: false
         required: true
       mode:
-        description: "Research only; pregame or historical"
+        description: "Free credential check, or explicitly authorized research data"
         type: choice
         options:
+          - credential
           - historical
           - pregame
-        default: historical
+        default: credential
       date:
         description: "YYYY-MM-DD in Eastern time; blank = today for pregame or previous ET day for historical"
         type: string
@@ -22,7 +23,7 @@ permissions:
   contents: read
 jobs:
   smoke:
-    if: github.ref == 'refs/heads/main' && inputs.confirm_one_day
+    if: github.ref == 'refs/heads/main' && (inputs.mode == 'credential' || inputs.confirm_one_day)
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -39,12 +40,38 @@ jobs:
           DUNKAPI_DATE: ${{ inputs.date }}
         run: |
           python - <<'PY'
-          import datetime as dt, json, os, urllib.error
-          from scripts.dunkapi_nba_history import ET, fetch_day, inspect_day
+          import datetime as dt, json, os, urllib.error, urllib.request
+          from scripts.dunkapi_nba_history import ET, NoRedirect, fetch_day, inspect_day
           key = os.environ.get("DUNKAPI_API_KEY", "").strip()
           if not key:
               raise SystemExit("HOLD: DUNKAPI_API_KEY missing")
-          mode = os.environ.get("DUNKAPI_MODE", "historical")
+          mode = os.environ.get("DUNKAPI_MODE", "credential")
+          if mode == "credential":
+              # Documented zero-credit, read-only endpoint. Never log watchlist or key.
+              req = urllib.request.Request("https://mcp.dunkapi.com/v1/list_watches",
+                  data=b"{}", method="POST", headers={"Content-Type": "application/json", "x-api-key": key})
+              try:
+                  with urllib.request.build_opener(NoRedirect()).open(req, timeout=30) as response:
+                      raw = response.read(1_000_001)
+                  if len(raw) > 1_000_000:
+                      raise ValueError("response too large")
+                  data = json.loads(raw)["data"]
+                  if not isinstance(data, dict) or not isinstance(data.get("watches"), list):
+                      raise ValueError("unexpected response")
+              except urllib.error.HTTPError as e:
+                  raise SystemExit(f"HOLD: credential endpoint HTTP {e.code}; no retry") from None
+              except Exception:
+                  raise SystemExit("HOLD: credential endpoint could not be validated; no retry") from None
+              report = {"source": "DunkAPI", "mode": "credential", "authenticated": True,
+                        "credits_charged_by_documented_endpoint": 0,
+                        "credit_balance_verified": False, "training_executed": False,
+                        "champion_modified": False, "shadow_stake": 0, "status": "HOLD"}
+              print(json.dumps(report))
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+                  out.write("## DunkAPI zero-credit credential check\n\n")
+                  for k, v in report.items():
+                      out.write(f"- {k}: {v}\n")
+              raise SystemExit(0)
           today = dt.datetime.now(ET).date()
           try:
               if mode not in ("pregame", "historical"):
