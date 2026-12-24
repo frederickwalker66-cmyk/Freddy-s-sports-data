@@ -7,6 +7,7 @@ on:
       - 'sharp-edge-pro/generate_all_sports.py'
       - 'sharp-edge-pro/run_sport.py'
       - 'sharp-edge-pro/split_existing_sharpapi.py'
+      - 'sharp-edge-pro/split_existing_sharpapi.py'
       - 'sharp-edge-pro/import_collector_snapshots.py'
       - 'sharp-edge-pro/tests/**'
   schedule:
@@ -22,7 +23,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Run P0 evidence-gate regression tests
+      - name: Run all offline archive and evidence-gate regression tests
         run: python -m unittest discover -s sharp-edge-pro/tests -p 'test_*.py' -v
       - name: Generate sport-specific research timelines and enforce evidence gates
         run: python sharp-edge-pro/generate_all_sports.py
