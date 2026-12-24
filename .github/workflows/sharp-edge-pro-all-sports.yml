@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - '.github/workflows/sharp-edge-pro-all-sports.yml'
+      - 'sharp-edge-pro/generate_all_sports.py'
   schedule:
     - cron: '12 * * * *'
 permissions:
@@ -17,67 +18,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Generate sport-specific timelines with strict snapshot routing
-        shell: bash
-        run: |
-          set -uo pipefail
-          mkdir -p sharp-edge-pro/output
-          failures=0
-          for sport in nba nfl nhl mlb ncaaf ncaab mls uefa_champions_league; do
-            # Only route filenames explicitly prefixed with this sport.
-            # Never reuse the latest global JSONL across multiple sports.
-            snapshot=$(SPORT="$sport" python - <<'PY'
-import os
-from pathlib import Path
-sport = os.environ["SPORT"]
-candidates = [p for p in Path("snapshots").glob("*.jsonl")
-              if p.is_file() and p.name.startswith((sport + "_", sport + "-", sport + "."))]
-print(str(max(candidates, key=lambda p: (p.stat().st_mtime_ns, p.name))) if candidates else "")
-PY
-            )
-            if [ -z "$snapshot" ]; then
-              SPORT="$sport" python - <<'PY'
-import json, os
-from pathlib import Path
-sport = os.environ["SPORT"]
-out = Path("sharp-edge-pro/output") / f"{sport}_timeline.json"
-out.write_text(json.dumps({"sport":sport,"status":"HOLD","certified_takes":0,
-    "reason":"No sport-matched archived odds snapshot available","markets":[]})+"\n")
-PY
-              echo "::error title=Missing sport-specific snapshot::$sport has no matching JSONL snapshot"
-              failures=$((failures+1))
-              continue
-            fi
-            if ! python sharp-edge-pro/run_sport.py --sport "$sport" --input "$snapshot"; then
-              echo "::error title=Invalid sport snapshot::$sport processor failed on $snapshot"
-              failures=$((failures+1))
-              continue
-            fi
-            if ! SPORT="$sport" python - <<'PY'
-import json,os,sys
-from pathlib import Path
-sport=os.environ["SPORT"]
-p=Path("sharp-edge-pro/output")/f"{sport}_timeline.json"
-try:
-    data=json.loads(p.read_text())
-    assert data.get("sport")==sport
-    assert len(data.get("markets",[]))>0, "No matching pregame observations"
-    assert data.get("status")=="HOLD" and data.get("certified_takes")==0, "Unexpected certification"
-except (OSError,ValueError,AssertionError) as e:
-    print(f"Invalid/empty {sport} output: {e}",file=sys.stderr)
-    sys.exit(1)
-PY
-            then
-              echo "::error title=Empty or invalid timeline::$sport has no valid observations"
-              failures=$((failures+1))
-            fi
-          done
-          echo "Unready sports: $failures / 8" >> "$GITHUB_STEP_SUMMARY"
-          echo "All timeline outputs are research-only HOLD; workflow success is not certified betting readiness." >> "$GITHUB_STEP_SUMMARY"
-          if [ "$failures" -ne 0 ]; then
-            echo "::error title=All-sports readiness failed::$failures sports missing or invalid"
-            exit 1
-          fi
+      - name: Generate sport-specific research timelines and enforce evidence gates
+        run: python sharp-edge-pro/generate_all_sports.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
