@@ -59,7 +59,7 @@ def split(source, destination):
         target=dest/f"{sport}_{suffix}.jsonl"
         if target.exists():
             raise FileExistsError(f"Refusing to overwrite existing evidence: {target}")
-        target.write_text("".join(json.dumps(r,sort_keys=True)+"\\n" for r in items),encoding="utf8")
+        target.write_text("".join(json.dumps(r,sort_keys=True)+"\n" for r in items),encoding="utf8")
         written[sport]=len(items)
     return {"sport_rows":written,"rejected_rows":rejected,"source_file":src.name,"research_only":True,"certified_takes":0}
 
