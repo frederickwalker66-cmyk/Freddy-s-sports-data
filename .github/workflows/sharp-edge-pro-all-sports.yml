@@ -6,6 +6,7 @@ on:
       - '.github/workflows/sharp-edge-pro-all-sports.yml'
       - 'sharp-edge-pro/generate_all_sports.py'
       - 'sharp-edge-pro/run_sport.py'
+      - 'sharp-edge-pro/import_collector_snapshots.py'
       - 'sharp-edge-pro/tests/**'
   schedule:
     - cron: '12 * * * *'
