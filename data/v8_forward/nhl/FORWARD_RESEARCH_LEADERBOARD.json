@@ -6,8 +6,8 @@
   "certified_champion_001_shadows": 0,
   "certified_positive_ev_bets": 0,
   "champion_001_modified": false,
-  "generated_at_utc": "2026-12-24T00:50:41.513793+00:00",
-  "graded_research_games": 304,
+  "generated_at_utc": "2026-12-24T20:10:46.230021+00:00",
+  "graded_research_games": 306,
   "last_synchronization": {
     "due_forecast_rows_checked": 3,
     "later_repeated_forecasts_ignored": 223,
@@ -15,12 +15,12 @@
     "new_NFL_ties_excluded_from_binary_grading": 0,
     "new_conflicting_event_ids_quarantined": 0,
     "new_original_forecasts": 0,
-    "original_source_receipt_files_saved": 6
+    "original_source_receipt_files_saved": 0
   },
   "matured_date_queries_deferred_due_to_budget": 0,
   "original_game_identity_conflicts_quarantined": 0,
   "original_saved_forecasts": 318,
-  "pending_48h": 13,
+  "pending_48h": 11,
   "published_NFL_ties_excluded": 0,
   "research_model_scorecards_including_insufficient_samples": [
     {
@@ -28,11 +28,11 @@
       "market_betting_ready": false,
       "model": "v8-nhl-elo-forward-v0-k16-ha35",
       "model_independently_calibrated": false,
-      "original_forward_ESPN_games_graded": 304,
+      "original_forward_ESPN_games_graded": 306,
       "rank_eligible_after_50": true,
-      "research_Brier": 0.25146608,
-      "research_direction_accuracy": 0.506579,
-      "research_log_loss": 0.69625696
+      "research_Brier": 0.25184454,
+      "research_direction_accuracy": 0.503268,
+      "research_log_loss": 0.69701729
     }
   ],
   "research_ranked_models_after_50": [
@@ -41,11 +41,11 @@
       "market_betting_ready": false,
       "model": "v8-nhl-elo-forward-v0-k16-ha35",
       "model_independently_calibrated": false,
-      "original_forward_ESPN_games_graded": 304,
+      "original_forward_ESPN_games_graded": 306,
       "rank_eligible_after_50": true,
-      "research_Brier": 0.25146608,
-      "research_direction_accuracy": 0.506579,
-      "research_log_loss": 0.69625696
+      "research_Brier": 0.25184454,
+      "research_direction_accuracy": 0.503268,
+      "research_log_loss": 0.69701729
     }
   ],
   "source_research_receipts": {
