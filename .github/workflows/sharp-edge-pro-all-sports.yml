@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Run P0 evidence-gate regression tests
-        run: python -m unittest discover -s sharp-edge-pro/tests -p 'test_all_sports_gate.py' -v
+        run: python -m unittest discover -s sharp-edge-pro/tests -p 'test_*.py' -v
       - name: Generate sport-specific research timelines and enforce evidence gates
         run: python sharp-edge-pro/generate_all_sports.py
       - uses: actions/upload-artifact@v4
