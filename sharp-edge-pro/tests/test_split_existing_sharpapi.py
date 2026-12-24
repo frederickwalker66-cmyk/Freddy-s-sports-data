@@ -26,7 +26,7 @@ class SplitArchiveTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder)
             source=root/"sharpapi_dk_20261225T195500Z.jsonl"
-            original="".join(json.dumps(x)+"\\n" for x in rows)
+            original="".join(json.dumps(x)+"\n" for x in rows)
             source.write_text(original)
             dest=root/"snapshots"
             result=mod.split(source,dest)
