@@ -2,6 +2,7 @@
 Research only; all selections HOLD until independently certified.
 """
 import argparse,json
+from datetime import datetime
 from pathlib import Path
 from pregame_timeline import timeline
 SPORTS={"nba","nfl","nhl","mlb","ncaaf","ncaab","mls","uefa_champions_league"}
@@ -19,6 +20,22 @@ def main():
         row=json.loads(raw)
         if not isinstance(row,dict) or row.get("league")!=args.sport or row.get("record_type")!="pregame_odds_observation":
             rejected+=1;continue
+        # Fail closed on unverified sportsbook, timestamps and non-pregame prices.
+        try:
+            start_dt=datetime.fromisoformat(row["event_start_time"].replace("Z","+00:00"))
+            observed=datetime.fromisoformat(row["timestamp"].replace("Z","+00:00"))
+            if start_dt.tzinfo is None or observed.tzinfo is None:
+                raise ValueError("Timezone required")
+            age=(start_dt-observed).total_seconds()
+            if age<=0 or age>7*86400:
+                raise ValueError("Not a timely pregame observation")
+            if row.get("sportsbook")!="DraftKings":
+                raise ValueError("Unverified sportsbook")
+            if not row.get("event_id") or row.get("odds_american") is None:
+                raise ValueError("Missing event or price")
+        except (KeyError,ValueError,TypeError,AttributeError):
+            rejected+=1
+            continue
         start=row.get("event_start_time")
         try:tl=timeline(start) if start else {"status":"HOLD","reason":"Missing start time"}
         except (ValueError,TypeError,AttributeError):tl={"status":"HOLD","reason":"Invalid start time"}
