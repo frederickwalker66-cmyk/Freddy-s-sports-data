@@ -224,7 +224,11 @@ def summarize_full_game_markets(rows, *, now=None, archive_run_ids=()):
             "verified_sportsbook_checkout": False,
             "qualified_model_probability": False,
             "certified_positive_ev_bets": 0,
-            "decision": "HOLD_RESEARCH_ONLY",
+            "decision": ("HOLD_NFL_FINAL_ROSTER_AND_USAGE_REVIEW_REQUIRED"
+                         if k[0] == "nfl" else "HOLD_RESEARCH_ONLY"),
+            **({"nfl_team_usage_review_required": True,
+                "nfl_injury_adjusted_projection": None,
+                "nfl_final_active_list_verified": False} if k[0] == "nfl" else {}),
         })
     watch = [m for m in moves if (
         parse_time(m["start_utc"]).astimezone(NY).date() == today

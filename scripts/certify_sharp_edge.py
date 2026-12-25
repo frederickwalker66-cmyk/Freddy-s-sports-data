@@ -13,6 +13,7 @@ import math
 import os
 import re
 from pathlib import Path
+from urllib.parse import urlparse
 
 def canonical(obj):
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
@@ -111,6 +112,55 @@ def evaluate(candidate, *, model_key=None, odds_key=None, release_key=None, appr
                 or not isinstance(m.get("roster_source_receipt_id"), str)
                 or not m["roster_source_receipt_id"].strip()):
             reasons.append("NFL_ROSTER_INJURY_RECEIPT_REQUIRED")
+        # A generic roster-verification Boolean is insufficient: the signed
+        # model must bind a final, event-specific roster review and a revised
+        # team usage/availability scenario. The independent checkout signer
+        # must confirm the same roster snapshot at recheck. Never infer these
+        # from absence on the injury report or a listed sportsbook price.
+        context = m.get("nfl_roster_context")
+        if not isinstance(context, dict):
+            reasons.append("NFL_FINAL_ACTIVE_LIST_AND_USAGE_CONTEXT_REQUIRED")
+        else:
+            checked = parse_time(context.get("verified_at"))
+            final_check = parse_time(o.get("roster_rechecked_at"))
+            digest = context.get("official_active_list_sha256")
+            usage_digest = context.get("recalculated_team_usage_sha256")
+            source = context.get("official_active_list_url")
+            try:
+                parts = urlparse(source) if isinstance(source, str) else None
+                host = parts.hostname if parts else None
+                official = (parts is not None and parts.scheme == "https"
+                            and host is not None
+                            and (host == "nfl.com" or host.endswith(".nfl.com"))
+                            and not parts.username and not parts.password)
+            except ValueError:
+                official = False
+            if (context.get("event_id") != o.get("event_id")
+                    or not official
+                    or context.get("status_conflict") is not False
+                    or context.get("final_inactive_list_confirmed") is not True
+                    or context.get("both_team_rosters_reviewed") is not True
+                    or not isinstance(digest, str) or not sha.fullmatch(digest)
+                    or not isinstance(usage_digest, str) or not sha.fullmatch(usage_digest)
+                    or context.get("team_usage_recalculated_after_roster_review") is not True):
+                reasons.append("NFL_FINAL_ACTIVE_LIST_AND_USAGE_CONTEXT_UNVERIFIED")
+            if (not checked or not final_check or not start or not model_time
+                    or not observed or not (checked <= model_time <= final_check <= observed <= now < start)
+                    or not 0 < (start - checked).total_seconds() <= 120 * 60
+                    or not 0 <= (now - final_check).total_seconds() <= 120):
+                reasons.append("NFL_FINAL_ROSTER_RECHECK_STALE_OR_OUT_OF_ORDER")
+            if o.get("roster_active_list_sha256") != digest:
+                reasons.append("NFL_ROSTER_CHANGED_RECALCULATE_AND_REPRICE")
+            if str(o.get("market_id")).startswith("player_"):
+                player = context.get("selected_player")
+                if (not isinstance(player, dict)
+                        or player.get("person_id") != o.get("person_id")
+                        or player.get("roster_status") != "active"
+                        or player.get("injury_status") != "available"
+                        or player.get("final_active_status") != "confirmed_active"):
+                    reasons.append("NFL_SELECTED_PLAYER_NOT_CONFIRMED_ACTIVE")
+        if o.get("sportsbook") != "DraftKings":
+            reasons.append("NFL_DRAFTKINGS_CHECKOUT_REQUIRED")
         if o.get("market_id") == "player_anytime_touchdown" and (
                 o.get("line") != 0.5 or o.get("side") != "yes"):
             reasons.append("NFL_UNSUPPORTED_TOUCHDOWN_MARKET")

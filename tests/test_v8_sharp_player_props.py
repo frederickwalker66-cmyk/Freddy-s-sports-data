@@ -88,6 +88,14 @@ class NFLPlayerPropSharpResearchTests(unittest.TestCase):
                 self.assertFalse(moves[0]["direct_draftkings_checkout_verified"])
                 self.assertEqual(moves[0]["direction"],"toward_over")
 
+    def test_nfl_market_reference_is_not_an_active_player_shortlist(self):
+        report, moves = summarize_player_props(two_snapshots(), now=NOW)
+        self.assertEqual(len(moves), 1)
+        self.assertEqual(report["nfl_unverified_prop_repricing_archive_only"], 1)
+        self.assertEqual(report["ranked_prop_repricing_watchlist"], [])
+        self.assertEqual(report["nfl_shortlist_eligible"], 0)
+        self.assertFalse(report["today_player_prop_market_probability_board"]["nfl"][0]["shortlist_eligible"])
+
     def test_changed_stat_player_or_line_never_reuses_same_market(self):
         rows=two_snapshots()
         rows[2]["line"]=65.5

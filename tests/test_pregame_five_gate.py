@@ -1,5 +1,5 @@
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from research.pregame_five_gate import run
 
 
@@ -62,6 +62,23 @@ class NFLTests(unittest.TestCase):
                           selection_id="qb-under", selection="QB under 8.5 carries", line=8.5)
         self.model.update(roster_injury_verified=True, roster_source_receipt_id="fixture")
         self.price["final_pregame_recheck"] = True
+        # Fictional signed final-inactives/usage receipts. No real data.
+        asof = datetime.fromisoformat(self.price["observed_at"])
+        self.price["event_start"] = (asof + timedelta(minutes=60)).isoformat()
+        self.model["nfl_roster_context"] = {
+            "event_id": "test-nfl", "status_conflict": False,
+            "final_inactive_list_confirmed": True, "both_team_rosters_reviewed": True,
+            "verified_at": (asof - timedelta(minutes=3)).isoformat(),
+            "official_active_list_sha256": "c" * 64,
+            "official_active_list_url": "https://www.nfl.com/synthetic-test-only",
+            "recalculated_team_usage_sha256": "d" * 64,
+            "team_usage_recalculated_after_roster_review": True,
+            "selected_player": {"person_id": "test-qb", "roster_status": "active",
+                                "injury_status": "available",
+                                "final_active_status": "confirmed_active"},
+        }
+        self.price["roster_rechecked_at"] = asof.isoformat()
+        self.price["roster_active_list_sha256"] = "c" * 64
         self.quote = dict(sportsbook="DraftKings", market=self.price["market_id"],
                           event_id="test-nfl", selection_id="qb-under", side="under",
                           person_id="test-qb", line=8.5, american_odds=100,
@@ -102,6 +119,39 @@ class NFLTests(unittest.TestCase):
         self.assertEqual(self.signed_review()["decision"], "HOLD")
         self.model["probability_basis"] = "conditional_on_no_push"
         self.assertEqual(self.signed_review()["probability_basis"], "conditional_on_no_push")
+
+    def test_unavailable_injured_reserve_and_unconfirmed_players_hold(self):
+        player = self.model["nfl_roster_context"]["selected_player"]
+        for field, value in (("roster_status", "injured_reserve"),
+                             ("injury_status", "out"), ("injury_status", "questionable"),
+                             ("final_active_status", "inactive")):
+            old = player[field]
+            player[field] = value
+            row = self.signed_review()
+            self.assertEqual(row["decision"], "HOLD")
+            self.assertIn("NFL_SELECTED_PLAYER_NOT_CONFIRMED_ACTIVE", row["reason"])
+            player[field] = old
+
+    def test_roster_digest_change_or_missing_usage_holds(self):
+        self.price["roster_active_list_sha256"] = "e" * 64
+        self.assertIn("NFL_ROSTER_CHANGED_RECALCULATE_AND_REPRICE", self.signed_review()["reason"])
+        self.price["roster_active_list_sha256"] = "c" * 64
+        self.model["nfl_roster_context"]["team_usage_recalculated_after_roster_review"] = False
+        self.assertEqual(self.signed_review()["decision"], "HOLD")
+
+    def test_final_list_missing_stale_and_other_book_hold(self):
+        context = self.model.pop("nfl_roster_context")
+        self.assertEqual(self.signed_review()["decision"], "HOLD")
+        self.model["nfl_roster_context"] = context
+        old = context["verified_at"]
+        context["verified_at"] = "2020-01-01T00:00:00Z"
+        self.assertEqual(self.signed_review()["decision"], "HOLD")
+        context["verified_at"] = old
+        context["official_active_list_url"] = "https://nfl.com.example.org/untrusted"
+        self.assertEqual(self.signed_review()["decision"], "HOLD")
+        context["official_active_list_url"] = "https://www.nfl.com/synthetic-test-only"
+        self.price["sportsbook"] = self.quote["sportsbook"] = "FanDuel"
+        self.assertEqual(self.signed_review()["decision"], "HOLD")
 
     def test_roster_final_recheck_and_stale_price(self):
         self.model["roster_injury_verified"] = False

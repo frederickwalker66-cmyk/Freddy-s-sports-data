@@ -244,6 +244,8 @@ def summarize_player_props(rows, *, now=None, archive_run_ids=()):
                     "under_american_odds": under["raw"]["odds_american"],
                     **probabilities,
                     "active_player_independently_verified": False,
+                    "shortlist_eligible": False,
+                    "availability_review_required": True,
                     "bet_ready": False,
                     "decision": "HOLD_NO_VERIFIED_MODEL_PLAYER_OR_CHECKOUT",
                 })
@@ -338,7 +340,14 @@ def summarize_player_props(rows, *, now=None, archive_run_ids=()):
         "upcoming_repricing_research_observations": len(upcoming),
         "stale_upcoming_repricing_excluded": stale,
         "excluded_prop_rows_or_snapshots": dict(sorted(rejected.items())),
-        "ranked_prop_repricing_watchlist": upcoming[:10],
+        # Preserve NFL price movement for audit, but never place an unverified
+        # NFL athlete on the ranked watchlist. Native/trusted active status
+        # and checkout must be evaluated in the separate certification gate.
+        "ranked_prop_repricing_watchlist": [
+            x for x in upcoming if x["league"] != "nfl"][:10],
+        "nfl_unverified_prop_repricing_archive_only": sum(
+            x["league"] == "nfl" for x in upcoming),
+        "nfl_shortlist_eligible": 0,
         "today_recent_two_sided_prop_markets": len(current_prop_markets),
         "today_player_prop_market_probability_board": probability_board,
         "current_source_prop_markets_total_before_display_cap": len(current_prop_markets),
