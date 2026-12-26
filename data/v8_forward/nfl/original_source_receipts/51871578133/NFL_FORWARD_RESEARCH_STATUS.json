@@ -1,0 +1,65 @@
+{
+  "automated_wagers": 0,
+  "bet_ready": false,
+  "certified_positive_ev_bets": 0,
+  "certified_v8_predictions": 0,
+  "champion_001_modified": false,
+  "forecast_probabilities_recorded_before_start": 14,
+  "forecast_target_is_true_DraftKings_moneyline": false,
+  "github_run_id_self_reported": "51871578133",
+  "history_collection_started_at_utc": "2026-12-26T00:34:46.020213+00:00",
+  "history_minimum_binary_games": 35,
+  "hold_reasons": {},
+  "independently_verified_executable_DraftKings_quotes": 0,
+  "league": "nfl",
+  "matured_binary_games": 72,
+  "matured_games": 73,
+  "matured_ties_excluded": 1,
+  "model_version": "v8-nfl-elo-forward-v0-k18-ha45",
+  "original_champion_001_certified_predictions": 0,
+  "published_history_retrieved": 74,
+  "recorded_at_utc": "2026-12-26T00:34:58.937694+00:00",
+  "schedule_future_events_identified": 14,
+  "source_days_attempted": 35,
+  "source_days_failed": 0,
+  "source_days_ok": 35,
+  "source_original_schedules_saved": [
+    {
+      "completed_source_response_at_utc": "2026-12-26T00:34:57.757956+00:00",
+      "file": "nfl_original_future_schedule_20261225.json",
+      "sha256": "8e4d5101ea69a17c8a6406b20d66075607958e5194890cfa1f9fd4dc01da7470"
+    },
+    {
+      "completed_source_response_at_utc": "2026-12-26T00:34:57.976077+00:00",
+      "file": "nfl_original_future_schedule_20261226.json",
+      "sha256": "6dcffe92cc92b3de925f21588765aa31d9e7003327715020fed9f80e011bdc57"
+    },
+    {
+      "completed_source_response_at_utc": "2026-12-26T00:34:58.210026+00:00",
+      "file": "nfl_original_future_schedule_20261227.json",
+      "sha256": "05bed1db985996ba02ca62f1194687201e3c3d1bbc8152e9787e2282569f0883"
+    },
+    {
+      "completed_source_response_at_utc": "2026-12-26T00:34:58.415947+00:00",
+      "file": "nfl_original_future_schedule_20261228.json",
+      "sha256": "ebcbd26ae5e7ddd0358aa827b1827083d70db635b70e04aaf530966f4da2136b"
+    },
+    {
+      "completed_source_response_at_utc": "2026-12-26T00:34:58.606668+00:00",
+      "file": "nfl_original_future_schedule_20261229.json",
+      "sha256": "50b9c3dd9a55bf543ce5d94f0c58250eaefe529e3de9280c6664ad88d1768e05"
+    },
+    {
+      "completed_source_response_at_utc": "2026-12-26T00:34:58.766662+00:00",
+      "file": "nfl_original_future_schedule_20261230.json",
+      "sha256": "50b9c3dd9a55bf543ce5d94f0c58250eaefe529e3de9280c6664ad88d1768e05"
+    },
+    {
+      "completed_source_response_at_utc": "2026-12-26T00:34:58.937164+00:00",
+      "file": "nfl_original_future_schedule_20261231.json",
+      "sha256": "653cbd5439fb598d39d0826e9f9fa432915bec1919d40e038b98dcaed2894705"
+    }
+  ],
+  "stage": "v8_nfl_nhl_forward_original_source_research_only",
+  "warning": "Original schedule bytes and capture times are local/GitHub receipts, not independent authentication. ESPN historical finals were retrieved at the actual scan time and earlier outcomes are assumed mature after 48h. NFL tie outcomes are excluded: binary forecast conditions on no tie and MUST NOT be marketed as an actionable NFL moneyline price. NHL overtime/shootout settlement is also unaudited. These are not Champion-001 predictions or independently certified positive EV."
+}
