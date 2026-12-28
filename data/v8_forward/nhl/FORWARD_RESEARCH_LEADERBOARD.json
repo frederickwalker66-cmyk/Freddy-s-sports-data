@@ -6,21 +6,21 @@
   "certified_champion_001_shadows": 0,
   "certified_positive_ev_bets": 0,
   "champion_001_modified": false,
-  "generated_at_utc": "2026-12-28T00:18:11.741266+00:00",
-  "graded_research_games": 317,
+  "generated_at_utc": "2026-12-28T23:56:03.061005+00:00",
+  "graded_research_games": 318,
   "last_synchronization": {
-    "due_forecast_rows_checked": 1,
-    "later_repeated_forecasts_ignored": 219,
-    "new_ESPN_binary_research_outcomes": 0,
+    "due_forecast_rows_checked": 2,
+    "later_repeated_forecasts_ignored": 226,
+    "new_ESPN_binary_research_outcomes": 1,
     "new_NFL_ties_excluded_from_binary_grading": 0,
     "new_conflicting_event_ids_quarantined": 0,
-    "new_original_forecasts": 7,
-    "original_source_receipt_files_saved": 6
+    "new_original_forecasts": 0,
+    "original_source_receipt_files_saved": 0
   },
   "matured_date_queries_deferred_due_to_budget": 0,
   "original_game_identity_conflicts_quarantined": 0,
   "original_saved_forecasts": 343,
-  "pending_48h": 25,
+  "pending_48h": 24,
   "published_NFL_ties_excluded": 0,
   "research_model_scorecards_including_insufficient_samples": [
     {
@@ -28,11 +28,11 @@
       "market_betting_ready": false,
       "model": "v8-nhl-elo-forward-v0-k16-ha35",
       "model_independently_calibrated": false,
-      "original_forward_ESPN_games_graded": 317,
+      "original_forward_ESPN_games_graded": 318,
       "rank_eligible_after_50": true,
-      "research_Brier": 0.25126932,
-      "research_direction_accuracy": 0.501577,
-      "research_log_loss": 0.69583766
+      "research_Brier": 0.25091393,
+      "research_direction_accuracy": 0.503145,
+      "research_log_loss": 0.69511156
     }
   ],
   "research_ranked_models_after_50": [
@@ -41,11 +41,11 @@
       "market_betting_ready": false,
       "model": "v8-nhl-elo-forward-v0-k16-ha35",
       "model_independently_calibrated": false,
-      "original_forward_ESPN_games_graded": 317,
+      "original_forward_ESPN_games_graded": 318,
       "rank_eligible_after_50": true,
-      "research_Brier": 0.25126932,
-      "research_direction_accuracy": 0.501577,
-      "research_log_loss": 0.69583766
+      "research_Brier": 0.25091393,
+      "research_direction_accuracy": 0.503145,
+      "research_log_loss": 0.69511156
     }
   ],
   "source_research_receipts": {
