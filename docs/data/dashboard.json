@@ -67,10 +67,10 @@
     "source": "Existing SharpAPI artifact; DraftKings-labelled aggregator only"
   },
   "games": [],
-  "generated_at_utc": "2026-12-28T23:03:55.929779+00:00",
+  "generated_at_utc": "2026-12-28T23:19:33.633737+00:00",
   "leagues": {
     "mlb": {
-      "age_minutes": 1841.0,
+      "age_minutes": 1856.6,
       "as_of_utc": "2026-12-27T16:22:55.625575+00:00",
       "forecasts": 0,
       "player_last10": 0,
@@ -81,7 +81,7 @@
       "team_last5": 0
     },
     "mls": {
-      "age_minutes": 1841.0,
+      "age_minutes": 1856.6,
       "as_of_utc": "2026-12-27T16:22:55.625575+00:00",
       "forecasts": 0,
       "player_last10": 0,
@@ -92,7 +92,7 @@
       "team_last5": 0
     },
     "nba": {
-      "age_minutes": 1314.6,
+      "age_minutes": 1330.2,
       "as_of_utc": "2026-12-28T01:09:21.915869+00:00",
       "forecasts": 3,
       "player_last10": 409,
@@ -103,7 +103,7 @@
       "team_last5": 30
     },
     "ncaab": {
-      "age_minutes": 1841.0,
+      "age_minutes": 1856.6,
       "as_of_utc": "2026-12-27T16:22:55.625575+00:00",
       "forecasts": 0,
       "player_last10": 0,
@@ -114,7 +114,7 @@
       "team_last5": 0
     },
     "ncaaf": {
-      "age_minutes": 1841.0,
+      "age_minutes": 1856.6,
       "as_of_utc": "2026-12-27T16:22:55.625575+00:00",
       "forecasts": 0,
       "player_last10": 0,
@@ -125,7 +125,7 @@
       "team_last5": 0
     },
     "nfl": {
-      "age_minutes": 1841.0,
+      "age_minutes": 1856.6,
       "as_of_utc": "2026-12-27T16:22:55.625575+00:00",
       "forecasts": 0,
       "player_last10": 0,
@@ -136,7 +136,7 @@
       "team_last5": 0
     },
     "nhl": {
-      "age_minutes": 1841.0,
+      "age_minutes": 1856.6,
       "as_of_utc": "2026-12-27T16:22:55.625575+00:00",
       "forecasts": 0,
       "player_last10": 0,
@@ -147,7 +147,7 @@
       "team_last5": 0
     },
     "uefa_champions_league": {
-      "age_minutes": 1841.0,
+      "age_minutes": 1856.6,
       "as_of_utc": "2026-12-27T16:22:55.625575+00:00",
       "forecasts": 0,
       "player_last10": 0,
@@ -166,9 +166,9 @@
     "archived_quotes": 6948,
     "certified_positive_ev": 0,
     "market_blocker": "NO_FRESH_EXACT_PAIRED_MARKETS",
-    "model_age_minutes_at_publication": 1314.6,
+    "model_age_minutes_at_publication": 1330.2,
     "odds_age_minutes_at_model_run": 291.2,
-    "odds_age_minutes_at_publication": 1605.8,
+    "odds_age_minutes_at_publication": 1621.4,
     "odds_receipt_utc": "2026-12-27T20:18:09.943254+00:00",
     "paired_game_markets": null,
     "paired_market_reference_current": false,
@@ -183,7 +183,7 @@
       "archived_quotes": 0,
       "certified_positive_ev": 0,
       "market_blocker": "NO_ARCHIVED_PROVIDER_QUOTES",
-      "model_age_minutes_at_publication": 1841.0,
+      "model_age_minutes_at_publication": 1856.6,
       "odds_age_minutes_at_publication": null,
       "odds_receipt_utc": null,
       "paired_game_markets": null,
@@ -197,7 +197,7 @@
       "archived_quotes": 0,
       "certified_positive_ev": 0,
       "market_blocker": "NO_ARCHIVED_PROVIDER_QUOTES",
-      "model_age_minutes_at_publication": 1841.0,
+      "model_age_minutes_at_publication": 1856.6,
       "odds_age_minutes_at_publication": null,
       "odds_receipt_utc": null,
       "paired_game_markets": null,
@@ -211,8 +211,8 @@
       "archived_quotes": 6948,
       "certified_positive_ev": 0,
       "market_blocker": "NO_FRESH_EXACT_PAIRED_MARKETS",
-      "model_age_minutes_at_publication": 1314.6,
-      "odds_age_minutes_at_publication": 1605.8,
+      "model_age_minutes_at_publication": 1330.2,
+      "odds_age_minutes_at_publication": 1621.4,
       "odds_receipt_utc": "2026-12-27T20:18:09.943254+00:00",
       "paired_game_markets": null,
       "paired_market_reference_current": false,
@@ -225,7 +225,7 @@
       "archived_quotes": 0,
       "certified_positive_ev": 0,
       "market_blocker": "NO_ARCHIVED_PROVIDER_QUOTES",
-      "model_age_minutes_at_publication": 1841.0,
+      "model_age_minutes_at_publication": 1856.6,
       "odds_age_minutes_at_publication": null,
       "odds_receipt_utc": null,
       "paired_game_markets": null,
@@ -239,7 +239,7 @@
       "archived_quotes": 0,
       "certified_positive_ev": 0,
       "market_blocker": "NO_ARCHIVED_PROVIDER_QUOTES",
-      "model_age_minutes_at_publication": 1841.0,
+      "model_age_minutes_at_publication": 1856.6,
       "odds_age_minutes_at_publication": null,
       "odds_receipt_utc": null,
       "paired_game_markets": null,
@@ -253,7 +253,7 @@
       "archived_quotes": 0,
       "certified_positive_ev": 0,
       "market_blocker": "NO_ARCHIVED_PROVIDER_QUOTES",
-      "model_age_minutes_at_publication": 1841.0,
+      "model_age_minutes_at_publication": 1856.6,
       "odds_age_minutes_at_publication": null,
       "odds_receipt_utc": null,
       "paired_game_markets": null,
@@ -267,7 +267,7 @@
       "archived_quotes": 0,
       "certified_positive_ev": 0,
       "market_blocker": "NO_ARCHIVED_PROVIDER_QUOTES",
-      "model_age_minutes_at_publication": 1841.0,
+      "model_age_minutes_at_publication": 1856.6,
       "odds_age_minutes_at_publication": null,
       "odds_receipt_utc": null,
       "paired_game_markets": null,
@@ -281,7 +281,7 @@
       "archived_quotes": 0,
       "certified_positive_ev": 0,
       "market_blocker": "NO_ARCHIVED_PROVIDER_QUOTES",
-      "model_age_minutes_at_publication": 1841.0,
+      "model_age_minutes_at_publication": 1856.6,
       "odds_age_minutes_at_publication": null,
       "odds_receipt_utc": null,
       "paired_game_markets": null,
@@ -305,7 +305,7 @@
       "game_count": 0,
       "games": [],
       "line_reference_count": 0,
-      "observed_at_utc": "2026-12-28T23:03:51.043382+00:00",
+      "observed_at_utc": "2026-12-28T23:19:27.623891+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "NO_GAMES_LISTED"
     },
@@ -313,7 +313,7 @@
       "game_count": 0,
       "games": [],
       "line_reference_count": 0,
-      "observed_at_utc": "2026-12-28T23:03:51.442113+00:00",
+      "observed_at_utc": "2026-12-28T23:19:27.878937+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "NO_GAMES_LISTED"
     },
@@ -347,7 +347,7 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-28T23:03:50.838777+00:00",
+            "source_observed_at_utc": "2026-12-28T23:19:27.559573+00:00",
             "spread_details": "TOR -4.5",
             "total": 222.5,
             "under_price": null
@@ -395,7 +395,7 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-28T23:03:50.838777+00:00",
+            "source_observed_at_utc": "2026-12-28T23:19:27.559573+00:00",
             "spread_details": "BOS -9.5",
             "total": 221.5,
             "under_price": null
@@ -456,7 +456,7 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-28T23:03:50.838777+00:00",
+            "source_observed_at_utc": "2026-12-28T23:19:27.559573+00:00",
             "spread_details": "PHX -9.5",
             "total": 219.5,
             "under_price": null
@@ -505,7 +505,7 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-28T23:03:50.838777+00:00",
+            "source_observed_at_utc": "2026-12-28T23:19:27.559573+00:00",
             "spread_details": "DEN -6.5",
             "total": 230.5,
             "under_price": null
@@ -540,7 +540,7 @@
         }
       ],
       "line_reference_count": 4,
-      "observed_at_utc": "2026-12-28T23:03:50.838777+00:00",
+      "observed_at_utc": "2026-12-28T23:19:27.559573+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "ESPN_PUBLIC_OBSERVED"
     },
@@ -572,12 +572,23 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-28T23:03:51.362509+00:00",
-            "spread_details": "UK -30.5",
+            "source_observed_at_utc": "2026-12-28T23:19:27.842890+00:00",
+            "spread_details": "UK -29.5",
             "total": 146.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_change": {
+            "current_line": "UK -29.5",
+            "current_observed_at_utc": "2026-12-28T23:19:27.842890+00:00",
+            "current_total": 146.5,
+            "previous_line": "UK -30.5",
+            "previous_observed_at_utc": "2026-12-28T20:42:26.969444+00:00",
+            "previous_total": 146.5,
+            "provider": "DraftKings",
+            "sharp_action_verified": false,
+            "source_retrieval_differences_only": true
+          },
           "reference_history": [
             {
               "checkout_verified": false,
@@ -587,6 +598,16 @@
               "provider": "DraftKings",
               "sharp_action_verified": false,
               "spread_details": "UK -30.5",
+              "total": 146.5
+            },
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-28T23:19:27.842890+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "UK -29.5",
               "total": 146.5
             }
           ],
@@ -620,7 +641,7 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-28T23:03:51.362509+00:00",
+            "source_observed_at_utc": "2026-12-28T23:19:27.842890+00:00",
             "spread_details": "MISS -33.5",
             "total": 139.5,
             "under_price": null
@@ -668,12 +689,23 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-28T23:03:51.362509+00:00",
-            "spread_details": "TTU -37.5",
+            "source_observed_at_utc": "2026-12-28T23:19:27.842890+00:00",
+            "spread_details": "TTU -36.5",
             "total": 133.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_change": {
+            "current_line": "TTU -36.5",
+            "current_observed_at_utc": "2026-12-28T23:19:27.842890+00:00",
+            "current_total": 133.5,
+            "previous_line": "TTU -37.5",
+            "previous_observed_at_utc": "2026-12-28T20:42:26.969444+00:00",
+            "previous_total": 133.5,
+            "provider": "DraftKings",
+            "sharp_action_verified": false,
+            "source_retrieval_differences_only": true
+          },
           "reference_history": [
             {
               "checkout_verified": false,
@@ -683,6 +715,16 @@
               "provider": "DraftKings",
               "sharp_action_verified": false,
               "spread_details": "TTU -37.5",
+              "total": 133.5
+            },
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-28T23:19:27.842890+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "TTU -36.5",
               "total": 133.5
             }
           ],
@@ -716,7 +758,7 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-28T23:03:51.362509+00:00",
+            "source_observed_at_utc": "2026-12-28T23:19:27.842890+00:00",
             "spread_details": "LSU -19.5",
             "total": 151.5,
             "under_price": null
@@ -764,7 +806,7 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-28T23:03:51.362509+00:00",
+            "source_observed_at_utc": "2026-12-28T23:19:27.842890+00:00",
             "spread_details": "ARIZ -36.5",
             "total": 153.5,
             "under_price": null
@@ -789,7 +831,7 @@
         }
       ],
       "line_reference_count": 5,
-      "observed_at_utc": "2026-12-28T23:03:51.362509+00:00",
+      "observed_at_utc": "2026-12-28T23:19:27.842890+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "ESPN_PUBLIC_OBSERVED"
     },
@@ -825,7 +867,7 @@
           "broadcasts": [
             "CW"
           ],
-          "clock": "8:08",
+          "clock": "4:03",
           "home": "Arizona Wildcats",
           "home_abbr": "ARIZ",
           "home_record": "9-3",
@@ -835,12 +877,12 @@
           "period": 2.0,
           "start_et": "2026-12-28T17:00:00-05:00",
           "status": "in",
-          "status_detail": "8:08 - 2nd",
+          "status_detail": "4:03 - 2nd",
           "venue": "Snapdragon Stadium"
         }
       ],
       "line_reference_count": 0,
-      "observed_at_utc": "2026-12-28T23:03:51.291138+00:00",
+      "observed_at_utc": "2026-12-28T23:19:27.733023+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "ESPN_PUBLIC_OBSERVED"
     },
@@ -873,7 +915,7 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-28T23:03:51.004510+00:00",
+            "source_observed_at_utc": "2026-12-28T23:19:27.592995+00:00",
             "spread_details": "DET -7",
             "total": 50.5,
             "under_price": null
@@ -898,7 +940,7 @@
         }
       ],
       "line_reference_count": 1,
-      "observed_at_utc": "2026-12-28T23:03:51.004510+00:00",
+      "observed_at_utc": "2026-12-28T23:19:27.592995+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "ESPN_PUBLIC_OBSERVED"
     },
@@ -955,7 +997,7 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-28T23:03:51.170732+00:00",
+            "source_observed_at_utc": "2026-12-28T23:19:27.680622+00:00",
             "spread_details": "BUF -125",
             "total": 6.5,
             "under_price": null
@@ -1014,7 +1056,7 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-28T23:03:51.170732+00:00",
+            "source_observed_at_utc": "2026-12-28T23:19:27.680622+00:00",
             "spread_details": "FLA -175",
             "total": 6.5,
             "under_price": null
@@ -1063,7 +1105,7 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-28T23:03:51.170732+00:00",
+            "source_observed_at_utc": "2026-12-28T23:19:27.680622+00:00",
             "spread_details": "WSH -170",
             "total": 6.5,
             "under_price": null
@@ -1113,12 +1155,23 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-28T23:03:51.170732+00:00",
+            "source_observed_at_utc": "2026-12-28T23:19:27.680622+00:00",
             "spread_details": "CAR -238",
-            "total": 5.5,
+            "total": 6.5,
             "under_price": null
           },
           "period": 0.0,
+          "reference_change": {
+            "current_line": "CAR -238",
+            "current_observed_at_utc": "2026-12-28T23:19:27.680622+00:00",
+            "current_total": 6.5,
+            "previous_line": "CAR -238",
+            "previous_observed_at_utc": "2026-12-28T20:42:26.573138+00:00",
+            "previous_total": 5.5,
+            "provider": "DraftKings",
+            "sharp_action_verified": false,
+            "source_retrieval_differences_only": true
+          },
           "reference_history": [
             {
               "checkout_verified": false,
@@ -1129,6 +1182,16 @@
               "sharp_action_verified": false,
               "spread_details": "CAR -238",
               "total": 5.5
+            },
+            {
+              "checkout_verified": false,
+              "moneyline_away": null,
+              "moneyline_home": null,
+              "observed_at_utc": "2026-12-28T23:19:27.680622+00:00",
+              "provider": "DraftKings",
+              "sharp_action_verified": false,
+              "spread_details": "CAR -238",
+              "total": 6.5
             }
           ],
           "start_et": "2026-12-28T19:00:00-05:00",
@@ -1162,7 +1225,7 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-28T23:03:51.170732+00:00",
+            "source_observed_at_utc": "2026-12-28T23:19:27.680622+00:00",
             "spread_details": "WPG -142",
             "total": 6.5,
             "under_price": null
@@ -1211,7 +1274,7 @@
             "moneyline_home": null,
             "over_price": null,
             "provider": "DraftKings",
-            "source_observed_at_utc": "2026-12-28T23:03:51.170732+00:00",
+            "source_observed_at_utc": "2026-12-28T23:19:27.680622+00:00",
             "spread_details": "LA -238",
             "total": 6.5,
             "under_price": null
@@ -1236,7 +1299,7 @@
         }
       ],
       "line_reference_count": 6,
-      "observed_at_utc": "2026-12-28T23:03:51.170732+00:00",
+      "observed_at_utc": "2026-12-28T23:19:27.680622+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "ESPN_PUBLIC_OBSERVED"
     },
@@ -1244,7 +1307,7 @@
       "game_count": 0,
       "games": [],
       "line_reference_count": 0,
-      "observed_at_utc": "2026-12-28T23:03:51.484438+00:00",
+      "observed_at_utc": "2026-12-28T23:19:27.942418+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "NO_GAMES_LISTED"
     }
