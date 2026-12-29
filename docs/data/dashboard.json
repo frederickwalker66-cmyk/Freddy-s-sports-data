@@ -136,10 +136,10 @@
       "status": "pre"
     }
   ],
-  "generated_at_utc": "2026-12-29T03:33:55.073454+00:00",
+  "generated_at_utc": "2026-12-29T04:47:10.094052+00:00",
   "leagues": {
     "mlb": {
-      "age_minutes": 2111.0,
+      "age_minutes": 2184.2,
       "as_of_utc": "2026-12-27T16:22:55.625575+00:00",
       "forecasts": 0,
       "player_last10": 0,
@@ -150,7 +150,7 @@
       "team_last5": 0
     },
     "mls": {
-      "age_minutes": 2111.0,
+      "age_minutes": 2184.2,
       "as_of_utc": "2026-12-27T16:22:55.625575+00:00",
       "forecasts": 0,
       "player_last10": 0,
@@ -161,18 +161,18 @@
       "team_last5": 0
     },
     "nba": {
-      "age_minutes": 1584.6,
-      "as_of_utc": "2026-12-28T01:09:21.915869+00:00",
-      "forecasts": 3,
-      "player_last10": 409,
-      "player_last5": 455,
-      "research_freshness": "STALE_RESEARCH",
+      "age_minutes": 63.1,
+      "as_of_utc": "2026-12-29T03:44:07.050017+00:00",
+      "forecasts": 0,
+      "player_last10": 415,
+      "player_last5": 456,
+      "research_freshness": "RECENT_RESEARCH",
       "status": "SUCCESS_RESEARCH_ONLY",
       "team_last10": 30,
       "team_last5": 30
     },
     "ncaab": {
-      "age_minutes": 2111.0,
+      "age_minutes": 2184.2,
       "as_of_utc": "2026-12-27T16:22:55.625575+00:00",
       "forecasts": 0,
       "player_last10": 0,
@@ -183,7 +183,7 @@
       "team_last5": 0
     },
     "ncaaf": {
-      "age_minutes": 2111.0,
+      "age_minutes": 2184.2,
       "as_of_utc": "2026-12-27T16:22:55.625575+00:00",
       "forecasts": 0,
       "player_last10": 0,
@@ -194,7 +194,7 @@
       "team_last5": 0
     },
     "nfl": {
-      "age_minutes": 2111.0,
+      "age_minutes": 2184.2,
       "as_of_utc": "2026-12-27T16:22:55.625575+00:00",
       "forecasts": 0,
       "player_last10": 0,
@@ -205,7 +205,7 @@
       "team_last5": 0
     },
     "nhl": {
-      "age_minutes": 2111.0,
+      "age_minutes": 2184.2,
       "as_of_utc": "2026-12-27T16:22:55.625575+00:00",
       "forecasts": 0,
       "player_last10": 0,
@@ -216,7 +216,7 @@
       "team_last5": 0
     },
     "uefa_champions_league": {
-      "age_minutes": 2111.0,
+      "age_minutes": 2184.2,
       "as_of_utc": "2026-12-27T16:22:55.625575+00:00",
       "forecasts": 0,
       "player_last10": 0,
@@ -227,22 +227,22 @@
       "team_last5": 0
     }
   },
-  "live_age_minutes_at_publication": 5.5,
+  "live_age_minutes_at_publication": 78.8,
   "live_observed_at_utc": "2026-12-29T03:28:24.762870+00:00",
   "live_scoreboard_not_continuous": true,
   "live_source_status": "SOURCE_OBSERVED",
   "market": {
-    "archived_quotes": 6948,
+    "archived_quotes": 6032,
     "certified_positive_ev": 0,
     "market_blocker": "NO_FRESH_EXACT_PAIRED_MARKETS",
-    "model_age_minutes_at_publication": 1584.6,
-    "odds_age_minutes_at_model_run": 291.2,
-    "odds_age_minutes_at_publication": 189.1,
+    "model_age_minutes_at_publication": 63.1,
+    "odds_age_minutes_at_model_run": 199.3,
+    "odds_age_minutes_at_publication": 262.4,
     "odds_receipt_utc": "2026-12-29T00:24:47.962114+00:00",
     "paired_game_markets": null,
     "paired_market_reference_current": false,
     "paired_prop_markets": null,
-    "price_evidence_state": "STALE_OR_MISSING_MODEL_REPORT",
+    "price_evidence_state": "STALE_OR_MISSING_PRICE_RECEIPT",
     "recent_raw_quotes": null,
     "verified_checkout_prices": 0,
     "verified_clv": null
@@ -252,7 +252,7 @@
       "archived_quotes": 0,
       "certified_positive_ev": 0,
       "market_blocker": "NO_ARCHIVED_PROVIDER_QUOTES",
-      "model_age_minutes_at_publication": 2111.0,
+      "model_age_minutes_at_publication": 2184.2,
       "odds_age_minutes_at_publication": null,
       "odds_receipt_utc": null,
       "paired_game_markets": null,
@@ -266,7 +266,7 @@
       "archived_quotes": 0,
       "certified_positive_ev": 0,
       "market_blocker": "NO_ARCHIVED_PROVIDER_QUOTES",
-      "model_age_minutes_at_publication": 2111.0,
+      "model_age_minutes_at_publication": 2184.2,
       "odds_age_minutes_at_publication": null,
       "odds_receipt_utc": null,
       "paired_game_markets": null,
@@ -277,16 +277,16 @@
       "verified_clv": null
     },
     "nba": {
-      "archived_quotes": 6948,
+      "archived_quotes": 6032,
       "certified_positive_ev": 0,
       "market_blocker": "NO_FRESH_EXACT_PAIRED_MARKETS",
-      "model_age_minutes_at_publication": 1584.6,
-      "odds_age_minutes_at_publication": 189.1,
+      "model_age_minutes_at_publication": 63.1,
+      "odds_age_minutes_at_publication": 262.4,
       "odds_receipt_utc": "2026-12-29T00:24:47.962114+00:00",
       "paired_game_markets": null,
       "paired_market_reference_current": false,
       "paired_prop_markets": null,
-      "price_evidence_state": "STALE_OR_MISSING_MODEL_REPORT",
+      "price_evidence_state": "STALE_OR_MISSING_PRICE_RECEIPT",
       "verified_checkout_prices": 0,
       "verified_clv": null
     },
@@ -294,7 +294,7 @@
       "archived_quotes": 0,
       "certified_positive_ev": 0,
       "market_blocker": "NO_ARCHIVED_PROVIDER_QUOTES",
-      "model_age_minutes_at_publication": 2111.0,
+      "model_age_minutes_at_publication": 2184.2,
       "odds_age_minutes_at_publication": null,
       "odds_receipt_utc": null,
       "paired_game_markets": null,
@@ -308,7 +308,7 @@
       "archived_quotes": 0,
       "certified_positive_ev": 0,
       "market_blocker": "NO_ARCHIVED_PROVIDER_QUOTES",
-      "model_age_minutes_at_publication": 2111.0,
+      "model_age_minutes_at_publication": 2184.2,
       "odds_age_minutes_at_publication": null,
       "odds_receipt_utc": null,
       "paired_game_markets": null,
@@ -322,7 +322,7 @@
       "archived_quotes": 0,
       "certified_positive_ev": 0,
       "market_blocker": "NO_ARCHIVED_PROVIDER_QUOTES",
-      "model_age_minutes_at_publication": 2111.0,
+      "model_age_minutes_at_publication": 2184.2,
       "odds_age_minutes_at_publication": null,
       "odds_receipt_utc": null,
       "paired_game_markets": null,
@@ -336,7 +336,7 @@
       "archived_quotes": 0,
       "certified_positive_ev": 0,
       "market_blocker": "NO_ARCHIVED_PROVIDER_QUOTES",
-      "model_age_minutes_at_publication": 2111.0,
+      "model_age_minutes_at_publication": 2184.2,
       "odds_age_minutes_at_publication": null,
       "odds_receipt_utc": null,
       "paired_game_markets": null,
@@ -350,7 +350,7 @@
       "archived_quotes": 0,
       "certified_positive_ev": 0,
       "market_blocker": "NO_ARCHIVED_PROVIDER_QUOTES",
-      "model_age_minutes_at_publication": 2111.0,
+      "model_age_minutes_at_publication": 2184.2,
       "odds_age_minutes_at_publication": null,
       "odds_receipt_utc": null,
       "paired_game_markets": null,
@@ -374,7 +374,7 @@
       "game_count": 0,
       "games": [],
       "line_reference_count": 0,
-      "observed_at_utc": "2026-12-29T03:33:47.720130+00:00",
+      "observed_at_utc": "2026-12-29T04:47:02.573788+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "NO_GAMES_LISTED"
     },
@@ -382,7 +382,7 @@
       "game_count": 0,
       "games": [],
       "line_reference_count": 0,
-      "observed_at_utc": "2026-12-29T03:33:48.427713+00:00",
+      "observed_at_utc": "2026-12-29T04:47:03.108807+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "NO_GAMES_LISTED"
     },
@@ -415,88 +415,73 @@
         {
           "away": "Cleveland Cavaliers",
           "away_abbr": "CLE",
-          "away_record": "15-17",
-          "away_score": 117,
+          "away_record": "15-18",
+          "away_score": 120,
           "broadcasts": [
             "NBC"
           ],
-          "clock": "3:16",
+          "clock": "",
           "home": "Boston Celtics",
           "home_abbr": "BOS",
-          "home_record": "23-8",
-          "home_score": 126,
+          "home_record": "24-8",
+          "home_score": 134,
           "id": "401910208",
           "market_reference": null,
           "period": 4.0,
           "start_et": "2026-12-28T20:00:00-05:00",
-          "status": "in",
-          "status_detail": "3:16 - 4th",
+          "status": "post",
+          "status_detail": "Final",
           "venue": "TD Garden"
         },
         {
           "away": "Golden State Warriors",
           "away_abbr": "GS",
-          "away_record": "16-16",
-          "away_score": 57,
+          "away_record": "16-17",
+          "away_score": 107,
           "broadcasts": [
             "NBA League Pass",
             "Arizona's Family CBS5",
             "Suns Live",
             "KPHE"
           ],
-          "clock": "7:09",
+          "clock": "",
           "home": "Phoenix Suns",
           "home_abbr": "PHX",
-          "home_record": "15-16",
-          "home_score": 76,
+          "home_record": "16-16",
+          "home_score": 110,
           "id": "401910209",
           "market_reference": null,
-          "period": 3.0,
+          "period": 4.0,
           "start_et": "2026-12-28T21:00:00-05:00",
-          "status": "in",
-          "status_detail": "7:09 - 3rd",
+          "status": "post",
+          "status_detail": "Final",
           "venue": "Mortgage Matchup Center"
         },
         {
           "away": "Minnesota Timberwolves",
           "away_abbr": "MIN",
           "away_record": "21-12",
-          "away_score": null,
+          "away_score": 68,
           "broadcasts": [
             "NBC",
             "DAZN MIN"
           ],
-          "clock": "",
+          "clock": "0.0",
           "home": "Denver Nuggets",
           "home_abbr": "DEN",
           "home_record": "18-12",
-          "home_score": null,
+          "home_score": 49,
           "id": "401910210",
-          "market_reference": {
-            "away_spread_price": null,
-            "bet_ready": false,
-            "bookmaker_quote_timestamp_utc": null,
-            "direct_checkout_verified": false,
-            "evidence_class": "PUBLIC_ESPN_BOOK_LABEL_ONLY",
-            "home_spread_price": null,
-            "moneyline_away": null,
-            "moneyline_home": null,
-            "over_price": null,
-            "provider": "Draft Kings",
-            "source_observed_at_utc": "2026-12-29T03:33:47.473099+00:00",
-            "spread_details": "DEN -6.5",
-            "total": 229.5,
-            "under_price": null
-          },
-          "period": 0.0,
+          "market_reference": null,
+          "period": 2.0,
           "start_et": "2026-12-28T22:30:00-05:00",
-          "status": "pre",
-          "status_detail": "12/28 - 10:30 PM EST",
+          "status": "in",
+          "status_detail": "Halftime",
           "venue": "Ball Arena"
         }
       ],
-      "line_reference_count": 1,
-      "observed_at_utc": "2026-12-29T03:33:47.473099+00:00",
+      "line_reference_count": 0,
+      "observed_at_utc": "2026-12-29T04:47:02.358454+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "ESPN_PUBLIC_OBSERVED"
     },
@@ -590,27 +575,27 @@
         {
           "away": "Incarnate Word Cardinals",
           "away_abbr": "UIW",
-          "away_record": "2-12",
-          "away_score": 39,
+          "away_record": "2-13",
+          "away_score": 61,
           "broadcasts": [
             "truTV"
           ],
-          "clock": "9:44",
+          "clock": "",
           "home": "Arizona Wildcats",
           "home_abbr": "ARIZ",
-          "home_record": "11-2",
-          "home_score": 76,
+          "home_record": "12-2",
+          "home_score": 91,
           "id": "401909749",
           "market_reference": null,
           "period": 2.0,
           "start_et": "2026-12-28T21:00:00-05:00",
-          "status": "in",
-          "status_detail": "9:44 - 2nd",
+          "status": "post",
+          "status_detail": "Final",
           "venue": "McKale Center at ALKEME Arena"
         }
       ],
       "line_reference_count": 0,
-      "observed_at_utc": "2026-12-29T03:33:48.287013+00:00",
+      "observed_at_utc": "2026-12-29T04:47:03.004372+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "ESPN_PUBLIC_OBSERVED"
     },
@@ -661,7 +646,7 @@
         }
       ],
       "line_reference_count": 0,
-      "observed_at_utc": "2026-12-29T03:33:48.058409+00:00",
+      "observed_at_utc": "2026-12-29T04:47:02.893024+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "ESPN_PUBLIC_OBSERVED"
     },
@@ -671,28 +656,28 @@
         {
           "away": "New York Giants",
           "away_abbr": "NYG",
-          "away_record": "8-5-1",
-          "away_score": 0,
+          "away_record": "8-6-1",
+          "away_score": 10,
           "broadcasts": [
             "ESPN",
             "ABC"
           ],
-          "clock": "15:00",
+          "clock": "",
           "home": "Detroit Lions",
           "home_abbr": "DET",
-          "home_record": "11-3",
-          "home_score": 14,
+          "home_record": "12-3",
+          "home_score": 17,
           "id": "401873155",
           "market_reference": null,
           "period": 4.0,
           "start_et": "2026-12-28T20:15:00-05:00",
-          "status": "in",
-          "status_detail": "15:00 - 4th",
+          "status": "post",
+          "status_detail": "Final",
           "venue": "Ford Field"
         }
       ],
       "line_reference_count": 0,
-      "observed_at_utc": "2026-12-29T03:33:47.603504+00:00",
+      "observed_at_utc": "2026-12-29T04:47:02.444901+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "ESPN_PUBLIC_OBSERVED"
     },
@@ -838,27 +823,27 @@
           "away": "Los Angeles Kings",
           "away_abbr": "LA",
           "away_record": "16-17-3",
-          "away_score": 1,
+          "away_score": 2,
           "broadcasts": [
             "ESPN+",
             "ABTV"
           ],
-          "clock": "0:00",
+          "clock": "13:01",
           "home": "Vancouver Canucks",
           "home_abbr": "VAN",
           "home_record": "8-30-2",
           "home_score": 2,
           "id": "401893018",
           "market_reference": null,
-          "period": 1.0,
+          "period": 3.0,
           "start_et": "2026-12-28T21:30:00-05:00",
           "status": "in",
-          "status_detail": "End of 1st",
+          "status_detail": "13:01 - 3rd",
           "venue": "Rogers Arena"
         }
       ],
       "line_reference_count": 0,
-      "observed_at_utc": "2026-12-29T03:33:47.890825+00:00",
+      "observed_at_utc": "2026-12-29T04:47:02.707085+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "ESPN_PUBLIC_OBSERVED"
     },
@@ -866,7 +851,7 @@
       "game_count": 0,
       "games": [],
       "line_reference_count": 0,
-      "observed_at_utc": "2026-12-29T03:33:48.560522+00:00",
+      "observed_at_utc": "2026-12-29T04:47:03.207308+00:00",
       "source": "ESPN public scoreboard; provider label only, no checkout",
       "status": "NO_GAMES_LISTED"
     }
@@ -875,67 +860,70 @@
   "schema": "freddys-picks-ai-public-v1",
   "slates": {
     "mlb": {
-      "as_of_utc": null,
-      "game_count": null,
+      "as_of_utc": "2026-12-29T04:46:11.067828+00:00",
+      "game_count": 0,
       "games": [],
-      "source": "ESPN scoreboard research",
-      "status": "NO_FRESH_SCHEDULE"
+      "next_games": [],
+      "source": "ESPN scoreboard research \u00b7 not official league confirmation",
+      "status": "NO_GAMES_LISTED"
     },
     "mls": {
-      "as_of_utc": null,
-      "game_count": null,
+      "as_of_utc": "2026-12-29T04:46:11.067828+00:00",
+      "game_count": 0,
       "games": [],
-      "source": "ESPN scoreboard research",
-      "status": "NO_FRESH_SCHEDULE"
+      "next_games": [],
+      "source": "ESPN scoreboard research \u00b7 not official league confirmation",
+      "status": "NO_GAMES_LISTED"
     },
     "nba": {
-      "as_of_utc": null,
+      "as_of_utc": "2026-12-29T04:46:11.067828+00:00",
       "game_count": null,
       "games": [],
       "source": "ESPN scoreboard research",
-      "status": "NO_FRESH_SCHEDULE"
+      "status": "MATCHUPS_UNVERIFIED"
     },
     "ncaab": {
-      "as_of_utc": null,
+      "as_of_utc": "2026-12-29T04:46:11.067828+00:00",
       "game_count": null,
       "games": [],
       "source": "ESPN scoreboard research",
-      "status": "NO_FRESH_SCHEDULE"
+      "status": "MATCHUPS_UNVERIFIED"
     },
     "ncaaf": {
-      "as_of_utc": null,
+      "as_of_utc": "2026-12-29T04:46:11.067828+00:00",
       "game_count": null,
       "games": [],
       "source": "ESPN scoreboard research",
-      "status": "NO_FRESH_SCHEDULE"
+      "status": "MATCHUPS_UNVERIFIED"
     },
     "nfl": {
-      "as_of_utc": null,
+      "as_of_utc": "2026-12-29T04:46:11.067828+00:00",
       "game_count": null,
       "games": [],
       "source": "ESPN scoreboard research",
-      "status": "NO_FRESH_SCHEDULE"
+      "status": "MATCHUPS_UNVERIFIED"
     },
     "nhl": {
-      "as_of_utc": null,
+      "as_of_utc": "2026-12-29T04:46:11.067828+00:00",
       "game_count": null,
       "games": [],
       "source": "ESPN scoreboard research",
-      "status": "NO_FRESH_SCHEDULE"
+      "status": "MATCHUPS_UNVERIFIED"
     },
     "uefa_champions_league": {
-      "as_of_utc": null,
-      "game_count": null,
+      "as_of_utc": "2026-12-29T04:46:11.067828+00:00",
+      "game_count": 0,
       "games": [],
-      "source": "ESPN scoreboard research",
-      "status": "NO_FRESH_SCHEDULE"
+      "next_games": [],
+      "source": "ESPN scoreboard research \u00b7 not official league confirmation",
+      "status": "NO_GAMES_LISTED"
     }
   },
   "sources": {
     "github": "https://github.com/frederickwalker66-cmyk/Freddy-s-sports-data",
     "live": "https://github.com/frederickwalker66-cmyk/Freddy-s-sports-data/actions/runs/52441092141",
     "run_all": "https://github.com/frederickwalker66-cmyk/Freddy-s-sports-data/actions/runs/52136912547",
-    "run_nba": "https://github.com/frederickwalker66-cmyk/Freddy-s-sports-data/actions/runs/52199931398",
-    "schedule": "https://github.com/frederickwalker66-cmyk/Freddy-s-sports-data/actions/runs/52417356515"
+    "run_nba": "https://github.com/frederickwalker66-cmyk/Freddy-s-sports-data/actions/runs/52443062062",
+    "schedule": "https://github.com/frederickwalker66-cmyk/Freddy-s-sports-data/actions/runs/52451170180"
   }
 }
