@@ -35,7 +35,7 @@ from challenger_nba_stats_v3_schedule_fallback import (
 )
 
 ET = ZoneInfo("America/New_York")
-MAX_GAMES = 4
+MAX_GAMES = 6
 MAX_INJURY_ROWS = 300
 MAX_SCHEDULE_BYTES = 18_000_000
 MAX_BOX_BYTES = 4_000_000
