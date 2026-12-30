@@ -390,6 +390,26 @@ def review_identity(injury_rows, candidates, problems, boxes, source_checks,
     return results,dict(sorted((k,v) for k,v in statuses.items() if v))
 
 
+def roster_source_diagnostic(exc):
+    """Classify observed failures without inferring player status or retrying."""
+    category = "source_response_or_transport_unverified"
+    code = None
+    if isinstance(exc, HTTPError) and type(exc.code) is int:
+        code = exc.code
+        if code in (401, 403):
+            category = "access_denied"
+        elif code == 404:
+            category = "resource_not_found_or_not_ready"
+        elif code == 429:
+            category = "rate_limited"
+        elif 500 <= code <= 599:
+            category = "upstream_unavailable"
+        else:
+            category = "other_http_failure"
+    return {"category": category, "http_status": code,
+            "exception_type": type(exc).__name__, "clearance": "hold"}
+
+
 def run(capture_dir, events=None, now=None, fetcher=None, clock=None,
         pdf_reader=None, max_games=MAX_GAMES):
     if type(max_games) is not int or not 1<=max_games<=MAX_GAMES:
@@ -475,7 +495,8 @@ def run(capture_dir, events=None, now=None, fetcher=None, clock=None,
             current=after
         except (OSError,ValueError,TypeError,TimeoutError,UnicodeError,OverflowError,KeyError) as exc:
             source_meta[key]={"status":"pregame_roster_source_blocked_"+type(exc).__name__,
-                              "sha256":None,"observed":None}
+                              "sha256":None,"observed":None,
+                              "diagnostic":roster_source_diagnostic(exc)}
     results,by_status=review_identity(rows,candidates,problems,boxes,source_meta,
                                       observed,events is None)
     report=base_report(receipt,len(rows))
@@ -493,6 +514,9 @@ def run(capture_dir, events=None, now=None, fetcher=None, clock=None,
         "official_game_requests_bounded":len(keys),
         "official_game_source_states":{candidates[k]["game_id"]:source_meta.get(k,{}).get("status")
                                        for k in keys},
+        "official_game_source_failure_diagnostics":{
+            candidates[k]["game_id"]:source_meta[k]["diagnostic"]
+            for k in keys if "diagnostic" in source_meta[k]},
         "player_identity_review_statuses":by_status,
         "nba_person_id_candidates_without_id_cross_source_authentication":
             sum(r["nba_person_id_candidate"] is not None for r in results),
@@ -515,6 +539,7 @@ def base_report(receipt, count):
         "official_nba_schedule_source_kind":None,
         "official_nba_schedule_source_errors":{},
         "official_game_requests_bounded":0,
+        "official_game_source_failure_diagnostics":{},
         "nba_person_id_candidates_without_id_cross_source_authentication":0,
         "matched_espn_game_crosswalk_candidates":0,
         "player_identity_review_statuses":{},
