@@ -31,7 +31,7 @@ from challenger_nba_player_two_source_review import canonical
 from challenger_prospective_outcome_validation import instant
 
 STATS_URL = "https://stats.nba.com/stats/boxscoresummaryv3?GameID={}"
-MAX_GAMES = 4
+MAX_GAMES = 6
 MAX_BYTES = 4_000_000
 MAX_SCHEDULE_BYTES = 18_000_000
 CAPTURE_WINDOW_MINUTES = 120
