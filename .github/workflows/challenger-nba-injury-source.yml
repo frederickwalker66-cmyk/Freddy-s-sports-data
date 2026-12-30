@@ -12,6 +12,8 @@ on:
     branches: [main]
     paths:
       - 'challenger_nba_pregame_injury_pdf.py'
+      - 'challenger_nba_injury_schedule_capture.py'
+      - 'tests/test_challenger_nba_injury_schedule_capture.py'
       - 'tests/test_challenger_nba_pregame_injury_pdf.py'
       - 'challenger_nba_injury_pdf_player_rows.py'
       - 'tests/test_challenger_nba_injury_pdf_player_rows.py'
@@ -33,6 +35,8 @@ on:
   pull_request:
     paths:
       - 'challenger_nba_pregame_injury_pdf.py'
+      - 'challenger_nba_injury_schedule_capture.py'
+      - 'tests/test_challenger_nba_injury_schedule_capture.py'
       - 'tests/test_challenger_nba_pregame_injury_pdf.py'
       - 'challenger_nba_injury_pdf_player_rows.py'
       - 'tests/test_challenger_nba_injury_pdf_player_rows.py'
@@ -66,6 +70,7 @@ jobs:
         run: python -m pip install -r requirements-injury-pdf.txt
       - name: Check original injury-source PDF validation fixtures
         run: |
+          python -m unittest discover -s tests -p 'test_challenger_nba_injury_schedule_capture.py' -v
           python -m unittest discover -s tests -p 'test_challenger_nba_pregame_injury_pdf.py' -v
           python -m unittest discover -s tests -p 'test_challenger_nba_injury_pdf_player_rows.py' -v
           python -m unittest discover -s tests -p 'test_challenger_nba_pregame_roster_identity.py' -v
@@ -87,10 +92,13 @@ jobs:
           python-version: '3.12'
       - name: Install strict original PDF layout reader
         run: python -m pip install -r requirements-injury-pdf.txt
+      - name: Capture same-run ESPN schedule for exact event linkage (free public source)
+        run: python challenger_nba_injury_schedule_capture.py --output-dir nba_injury_current_original/espn_schedule
       - name: Capture one as-observed NBA-owned injury index and original PDF if published
         run: |
           set -euo pipefail
           python challenger_nba_pregame_injury_pdf.py \
+            --events nba_injury_current_original/espn_schedule/events.jsonl \
             --output-dir nba_injury_current_original
           python - <<'PY'
           import json,hashlib
@@ -115,6 +123,7 @@ jobs:
         run: |
           set -euo pipefail
           python challenger_nba_injury_pdf_player_rows.py \
+            --events nba_injury_current_original/espn_schedule/events.jsonl \
             --capture-dir nba_injury_current_original \
             --output-dir nba_injury_current_original/player_rows_review
           python - <<'PY'
@@ -146,15 +155,16 @@ jobs:
         run: |
           set -euo pipefail
           python challenger_nba_pregame_roster_identity.py \
+            --events nba_injury_current_original/espn_schedule/events.jsonl \
             --capture-dir nba_injury_current_original \
             --output-dir nba_injury_current_original/pregame_roster_id_review \
-            --max-games 4
+            --max-games 6
           python - <<'PY'
           import hashlib,json
           from pathlib import Path
           root=Path('nba_injury_current_original/pregame_roster_id_review')
           report=json.loads((root/'nba_pregame_roster_identity_report.json').read_text())
-          assert report['official_game_requests_bounded']<=4
+          assert report['official_game_requests_bounded']<=6
           for key in ('independently_confirmed_active_players',
                       'verified_nba_to_espn_to_draftkings_player_id_crosswalks',
                       'qualified_player_prop_training_observations','trained_player_prop_models',
@@ -228,13 +238,13 @@ jobs:
           python challenger_nba_official_stats_v3_inactives.py \
             --roster-dir nba_injury_current_original/pregame_roster_id_review \
             --output-dir nba_injury_current_original/stats_v3_inactive_receipts \
-            --max-games 4
+            --max-games 6
           python - <<'PY'
           import hashlib,json
           from pathlib import Path
           root=Path('nba_injury_current_original/stats_v3_inactive_receipts')
           r=json.loads((root/'nba_stats_v3_inactive_report.json').read_text())
-          assert r['source_requests_attempted']<=4
+          assert r['source_requests_attempted']<=6
           for k in ('independently_confirmed_game_day_active_players',
                     'independently_confirmed_game_day_inactive_players',
                     'verified_nba_espn_draftkings_player_id_crosswalks',
@@ -264,6 +274,7 @@ jobs:
         run: |
           set -euo pipefail
           python challenger_nba_injury_revision_monitor.py \
+            --events nba_injury_current_original/espn_schedule/events.jsonl \
             --capture-dir nba_injury_current_original \
             --output-dir nba_injury_current_original/revision_monitor
           python - <<'PY'
