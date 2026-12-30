@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from urllib.error import HTTPError
 
 from challenger_nba_stats_v3_schedule_fallback import stats_url_for_observation
 from challenger_nba_pregame_roster_identity import (
@@ -161,6 +162,42 @@ class PreGameNBAIDTests(unittest.TestCase):
         self.assertEqual(report["original_source_sha256"]["nba_official_schedule.json"],
                          hashlib.sha256(official_schedule()).hexdigest())
         self.assertEqual(originals["nba_pregame_box_0022600001.json"],box())
+
+    def test_preflight_roster_http_failures_diagnose_without_clearing_or_retrying(self):
+        cases={401:"access_denied",403:"access_denied",
+               404:"resource_not_found_or_not_ready",429:"rate_limited",
+               503:"upstream_unavailable",400:"other_http_failure"}
+        for code,category in cases.items():
+            with self.subTest(code=code):
+                calls=[]
+                def fail(url,cap):
+                    calls.append(url)
+                    if url==NBA_SCHEDULE_URL:
+                        return official_schedule()
+                    raise HTTPError(url,code,"synthetic",None,None)
+                out,report,files=run("fixture",now=NOW,clock=lambda:NOW,
+                                     fetcher=fail,pdf_reader=reader())
+                self.assertEqual(calls,[NBA_SCHEDULE_URL,official_url("0022600001")])
+                self.assertEqual(report["official_game_source_failure_diagnostics"],{
+                    "0022600001":{"category":category,"http_status":code,
+                                  "exception_type":"HTTPError","clearance":"hold"}})
+                self.assertEqual(out[0]["crosscheck_status"],"pregame_roster_source_blocked_HTTPError")
+                self.assertIsNone(out[0]["nba_person_id_candidate"])
+                self.assertFalse(out[0]["current_game_active_inactive_verified"])
+                self.assertEqual(report["independently_confirmed_active_players"],0)
+                self.assertEqual(report["bet_ready_selections"],0)
+                self.assertNotIn("nba_pregame_box_0022600001.json",files)
+
+    def test_successful_roster_response_has_no_failure_diagnostics(self):
+        _,report,_=execute()
+        self.assertEqual(report["official_game_source_failure_diagnostics"],{})
+
+    def test_non_http_invalid_roster_keeps_hold_without_assuming_an_http_code(self):
+        _,report,_=execute(roster_bytes=b"invalid json")
+        diagnostic=report["official_game_source_failure_diagnostics"]["0022600001"]
+        self.assertIsNone(diagnostic["http_status"])
+        self.assertEqual(diagnostic["category"],"source_response_or_transport_unverified")
+        self.assertEqual(diagnostic["clearance"],"hold")
 
     def test_explicit_same_run_espn_start_identity_crosswalk(self):
         out,report,_=execute(events=[event()])
