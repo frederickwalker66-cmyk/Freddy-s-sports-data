@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from v8_parlay_risk_audit import audit_ticket, main
+from v8_parlay_risk_audit import audit_ticket, audit_portfolio, main
 
 
 START = "2026-11-12T19:00:00-05:00"
@@ -177,6 +177,40 @@ class ParlayRiskAuditTests(unittest.TestCase):
         self.assertNotIn("all_overs_directional_concentration",
                          missing["structural_risk_flags"])
         self.assertIsNone(missing["parlay_settlement"])
+
+    def test_live_receipt_preserved_without_certifying_missing_state(self):
+        ticket = placed([leg("nba:EXAMPLE", "total_points", "under", 222.5,
+                             market_timing="live")])
+        ticket["accepted_at"] = "2026-11-12T19:20:00-05:00"
+        report = audit_ticket(ticket)
+        self.assertEqual(report["live_leg_numbers"], [1])
+        self.assertEqual(report["live_missing_state_leg_numbers"], [1])
+        self.assertIsNone(report["parlay_settlement"])
+        self.assertEqual(report["certified_positive_ev_bets"], 0)
+        ticket["legs"][0]["live_state"] = {
+            "observed_at": "2026-11-12T19:19:40-05:00",
+            "home_score": 20, "away_score": 23, "period": 1,
+            "seconds_remaining": 120, "possessions": 36,
+            "foul_bonus_state": "not in bonus", "source": "example source"
+        }
+        report = audit_ticket(ticket)
+        self.assertEqual(report["live_state_supplied_unverified_leg_numbers"], [1])
+        self.assertEqual(report["live_missing_state_leg_numbers"], [])
+        ticket["legs"][0]["live_state"]["observed_at"] = "2026-11-12T19:21:00-05:00"
+        self.assertEqual(audit_ticket(ticket)["live_missing_state_leg_numbers"], [1])
+
+    def test_portfolio_detects_exact_and_different_line_exposure(self):
+        a = placed([leg("nba:A", "total_points", "under", 220.5),
+                    leg("nba:B"), leg("nba:C")])
+        b = placed([leg("nba:A", "total_points", "under", 216.5),
+                    leg("nba:B"), leg("nba:D")])
+        report = audit_portfolio([a, b])
+        self.assertEqual(len(report["shared_event_groups"]), 2)
+        self.assertEqual(len(report["exact_cross_ticket_leg_groups"]), 1)
+        self.assertEqual(len(report["shared_market_direction_groups"]), 2)
+        self.assertEqual(report["certified_positive_ev_bets"], 0)
+        self.assertFalse(report["champion_001_modified"])
+        self.assertEqual(audit_portfolio([a])["shared_event_groups"], [])
 
     def test_private_cli_creates_only_local_readonly_report(self):
         with tempfile.TemporaryDirectory() as temp:
