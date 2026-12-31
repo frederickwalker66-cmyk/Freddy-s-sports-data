@@ -90,3 +90,23 @@ $5 corresponds to $410.20 total return (not a probability forecast).
   mislabel user claims as externally verified facts.
 - The existing `run_nfl_props_edge`, `run_readiness`, and native forward
   calibration workflows remain research-only and unchanged.
+
+## Multiple local tickets and explicitly live legs
+
+The same command also accepts a JSON array of ticket objects. Each object is
+validated independently. The portfolio report groups shared events, exact
+repeated market/line selections, and related same-direction markets at different
+lines by ticket and leg index. Canonical event IDs and normalized selections
+must be supplied consistently; this is a structural diagnostic, not a
+correlation model or advice to place a ticket.
+
+A reported placed leg accepted after tip must explicitly use
+`market_timing: "live"`. The audit can retain it even when the optional
+`live_state` is incomplete, with a HOLD warning. A supplied live state needs
+`observed_at` (timezone-aware, at/before acceptance and at most 60 seconds old),
+nonnegative integer `home_score`, `away_score`, `period` (positive),
+`seconds_remaining`, `possessions`, and nonempty `source` and
+`foul_bonus_state` strings. This is a conservative research review threshold,
+not an independently authenticated market or a live projection. Even complete
+user-supplied states remain unverified. Pregame protections are unchanged.
+Never upload private ticket arrays or live screenshots to this repository.
