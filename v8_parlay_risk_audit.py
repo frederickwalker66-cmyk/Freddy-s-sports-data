@@ -115,6 +115,9 @@ def audit_ticket(ticket):
     reported_outcomes = Counter()
     directions = []
     prior_pass_or_hold_legs = []
+    live_legs = []
+    live_missing_state = []
+    live_state_unverified = []
     for idx, leg in enumerate(legs, 1):
         if not isinstance(leg, dict):
             raise ValueError("leg_must_be_object")
@@ -127,8 +130,34 @@ def audit_ticket(ticket):
         if not isinstance(selection, str) or not selection.strip():
             raise ValueError("selection_required")
         start = _time(leg.get("event_start"), "event_start")
-        if accepted is not None and accepted >= start:
+        timing = leg.get("market_timing", "pregame")
+        if timing not in ("pregame", "live"):
+            raise ValueError("invalid_market_timing")
+        if accepted is not None and accepted >= start and timing != "live":
             raise ValueError("accepted_after_event_start")
+        if timing == "live":
+            if accepted is None or accepted < start:
+                raise ValueError("live_leg_requires_placed_after_start")
+            live_legs.append(idx)
+            # Retain incomplete receipts, but never certify live evidence.
+            state = leg.get("live_state")
+            fields = ("observed_at", "home_score", "away_score", "period",
+                      "seconds_remaining", "source", "possessions", "foul_bonus_state")
+            valid = isinstance(state, dict) and all(k in state for k in fields)
+            if valid:
+                try:
+                    observed = _time(state["observed_at"], "live_observed_at")
+                    numbers = ("home_score", "away_score", "period",
+                               "seconds_remaining", "possessions")
+                    valid = (start <= observed <= accepted
+                             and (accepted - observed).total_seconds() <= 60
+                             and all(type(state[k]) is int and state[k] >= 0 for k in numbers)
+                             and state["period"] > 0
+                             and all(isinstance(state[k], str) and state[k].strip()
+                                     for k in ("source", "foul_bonus_state")))
+                except ValueError:
+                    valid = False
+            (live_state_unverified if valid else live_missing_state).append(idx)
         line = leg.get("line")
         if market in ("point_spread", "total_points", "player_prop"):
             if not _valid_line(line):
@@ -204,6 +233,10 @@ def audit_ticket(ticket):
         "moneyline_spread_joint_win_mathematically_impossible" in margin_diagnostic["margin_overlap_warning_codes"]
         or "nba_joint_prop_win_mathematically_impossible" in prop_diagnostic["warning_codes"]
     )
+    if live_missing_state:
+        warnings.append("live_state_missing_stale_or_invalid_no_live_projection")
+    if live_state_unverified:
+        warnings.append("user_supplied_live_state_not_independently_verified")
     if same_game:
         warnings.append("same_game_legs_are_correlated_do_not_multiply_independent_probabilities")
     if same_player:
@@ -223,6 +256,9 @@ def audit_ticket(ticket):
         "reported_placed_bets": 1 if kind == "placed" else 0,
         "research_ticket_count": 0 if kind == "placed" else 1,
         "leg_count": len(legs),
+        "live_leg_numbers": live_legs,
+        "live_missing_state_leg_numbers": live_missing_state,
+        "live_state_supplied_unverified_leg_numbers": live_state_unverified,
         "payout_price_math": payout,
         "same_event_groups": same_game,
         "same_player_groups": same_player,
@@ -274,6 +310,55 @@ def audit_ticket(ticket):
     }
 
 
+def audit_portfolio(tickets):
+    """Audit multiple local placed/research tickets without inferring an edge.
+
+    IDs must be canonical and supplied by the caller. Groups describe shared
+    game exposure, not statistical correlation coefficients. Outputs use
+    ticket/leg indexes, never private receipt numbers or claims of settlement.
+    """
+    if not isinstance(tickets, list) or not 1 <= len(tickets) <= 100:
+        raise ValueError("portfolio_requires_1_to_100_tickets")
+    reports = [audit_ticket(ticket) for ticket in tickets]
+    games, exact, market_groups = defaultdict(list), defaultdict(list), defaultdict(list)
+    for ti, ticket in enumerate(tickets, 1):
+        for li, leg in enumerate(ticket["legs"], 1):
+            key = (leg["league"], leg["event_id"])
+            ref = {"ticket_number": ti, "leg_number": li,
+                   "ticket_kind": ticket["ticket_kind"]}
+            games[key].append(ref)
+            # Same direction but different line (e.g. two unders) still shares
+            # an underlying outcome. Keep pregame and live legs comparable.
+            direction = (leg.get("direction") or leg["selection"]
+                         if leg["market"] in ("total_points", "player_prop")
+                         else leg["selection"])
+            market_key = key + (leg["market"], direction.strip().casefold(),
+                                (leg.get("player_name") or "").strip().casefold(),
+                                (leg.get("prop_stat") or "").strip().casefold(),
+                                leg.get("team_side"))
+            market_groups[market_key].append({**ref, "line": leg.get("line")})
+            exact[market_key + (leg.get("line"),)].append(ref)
+    def repeated(groups):
+        return [rows for rows in groups.values()
+                if len({row["ticket_number"] for row in rows}) > 1]
+    shared, repeats, related = repeated(games), repeated(exact), repeated(market_groups)
+    return {
+        "report_type": "FREDDYS_PRIVATE_PORTFOLIO_RISK_AUDIT",
+        "ticket_count": len(tickets),
+        "ticket_reports": reports,
+        "shared_event_groups": shared,
+        "exact_cross_ticket_leg_groups": repeats,
+        "shared_market_direction_groups": related,
+        "warning_codes": (["cross_ticket_shared_event_exposure"] if shared else [])
+                         + (["cross_ticket_exact_market_line_repeat"] if repeats else [])
+                         + (["cross_ticket_related_market_exposure"] if related else []),
+        "certified_positive_ev_bets": 0,
+        "champion_001_modified": False,
+        "automated_wagers": 0,
+        "decision": "HOLD_NO_INDEPENDENTLY_CERTIFIED_PROBABILITY_PRICE_AND_SETTLEMENT",
+    }
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--ticket-file", required=True,
@@ -289,10 +374,10 @@ def main(argv=None):
     if target.is_symlink():
         raise ValueError("audit_output_symlink_not_allowed")
     ticket = json.loads(source.read_text(encoding="utf-8"))
-    result = audit_ticket(ticket)
+    result = audit_portfolio(ticket) if isinstance(ticket, list) else audit_ticket(ticket)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(result, sort_keys=True, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({"decision": result["decision"], "legs": result["leg_count"],
+    print(json.dumps({"decision": result["decision"], "legs": result.get("leg_count", sum(r["leg_count"] for r in result.get("ticket_reports", []))),
                       "report": str(target), "certified_bets": 0}, sort_keys=True))
 
 
