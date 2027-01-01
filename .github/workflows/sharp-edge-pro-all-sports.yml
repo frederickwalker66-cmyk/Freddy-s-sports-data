@@ -4,10 +4,17 @@ on:
   push:
     paths:
       - '.github/workflows/sharp-edge-pro-all-sports.yml'
+      - 'sharp-edge-pro/generate_all_sports.py'
+      - 'sharp-edge-pro/run_sport.py'
+      - 'sharp-edge-pro/split_existing_sharpapi.py'
+      - 'sharp-edge-pro/archive_contract.py'
+      - 'sharp-edge-pro/import_collector_snapshots.py'
+      - 'sharp-edge-pro/tests/**'
   schedule:
     - cron: '12 * * * *'
 permissions:
   contents: read
+  actions: read
 jobs:
   all-sports-timelines:
     runs-on: ubuntu-latest
@@ -17,17 +24,36 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Generate sport-specific timelines from available archived snapshots
+      - name: Run all offline archive and evidence-gate regression tests
+        run: python -m unittest discover -s sharp-edge-pro/tests -p 'test_*.py' -v
+      - name: Stage existing collector artifacts without provider calls
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p sharp-edge-pro/output
-          for sport in nba nfl nhl mlb ncaaf ncaab mls uefa_champions_league; do
-            snapshot=$(find snapshots -maxdepth 1 -name '*.jsonl' -type f 2>/dev/null | sort | tail -n 1 || true)
-            if [ -n "$snapshot" ]; then
-              python sharp-edge-pro/run_sport.py --sport "$sport" --input "$snapshot"
-            else
-              echo "{\"sport\":\"$sport\",\"status\":\"HOLD\",\"certified_takes\":0,\"reason\":\"No archived odds snapshot available\",\"markets\":[]}" > "sharp-edge-pro/output/${sport}_timeline.json"
+          set -euo pipefail
+          root="$(mktemp -d)"
+          trap 'rm -rf "$root"' EXIT
+          # Existing completed runs only. Never invoke a collector or rerun a job.
+          if ! gh run list --workflow collect-sharpapi.yml --branch main --status success --limit 3 --json databaseId --jq '.[].databaseId' > "$root/runs"; then
+            echo "::warning::Collector run listing unavailable; timeline remains HOLD."
+            exit 0
+          fi
+          while IFS= read -r rid; do
+            [[ "$rid" =~ ^[0-9]+$ ]] || continue
+            mkdir -p "$root/$rid"
+            if ! gh run download "$rid" --name "sharpapi-pregame-$rid" --dir "$root/$rid"; then
+              echo "::warning::Existing collector artifact unavailable: $rid"
+              continue
             fi
-          done
+            while IFS= read -r -d '' source; do
+              # Archive contract checks actual recorded timestamps and explicit non-live flag.
+              if ! python sharp-edge-pro/import_collector_snapshots.py --input "$source" --output-dir snapshots; then
+                echo "::warning::Existing archive did not pass staging: $rid"
+              fi
+            done < <(find "$root/$rid" -type f -name 'sharpapi_dk_*.jsonl' -print0)
+          done < "$root/runs"
+      - name: Generate sport-specific research timelines and enforce evidence gates
+        run: python sharp-edge-pro/generate_all_sports.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

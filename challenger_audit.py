@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 import json
 import math
 from pathlib import Path
+from collector import NBA_FULL_GAME_PROPS
 from roster_validation import check_player_roster, load_rosters
 from availability_validation import check_availability, load_availability
 from scripts.player_prop_integrity_gate import validate as validate_prop_integrity
@@ -111,6 +112,10 @@ def validate(row, events, rosters=None, availability=None):
                 reasons.append("not_verified_pregame")
     except (TypeError, ValueError, OverflowError):
         reasons.append("invalid_timestamp")
+    if row.get("league") == "nba" and row.get("market_segment") not in (None, "full_game"):
+        reasons.append("unsupported_nba_game_period")
+    if row.get("is_active") is False:
+        reasons.append("inactive_sportsbook_market")
     family = market_family(row)
     if family in ("unknown", "other"):
         reasons.append("unsupported_market_family")
@@ -169,7 +174,14 @@ def audit(rows, events, rosters=None, availability=None):
     availability = availability if availability is not None else {}
     staged, quarantined = [], []
     causes, leagues, families, staged_families, quarantined_families = Counter(), Counter(), Counter(), Counter(), Counter()
+    provider_player_flags = 0
+    supported_nba_full_game_prop_rows = 0
     for row in rows:
+        if isinstance(row, dict) and row.get("is_player_prop") is True:
+            provider_player_flags += 1
+            if (row.get("league") == "nba" and row.get("market_type") in NBA_FULL_GAME_PROPS
+                    and row.get("market_segment") in (None, "full_game")):
+                supported_nba_full_game_prop_rows += 1
         reasons = validate(row, events, rosters, availability)
         leagues[row.get("league", "unknown") if isinstance(row, dict) else "unknown"] += 1
         causes.update(reasons)
@@ -200,6 +212,8 @@ def audit(rows, events, rosters=None, availability=None):
         "staged_research_market_families": dict(sorted(staged_families.items())),
         "quarantined_market_families": dict(sorted(quarantined_families.items())),
         "collected_player_prop_observations": families["player_prop"],
+        "provider_flagged_player_prop_observations": provider_player_flags,
+        "nba_supported_full_game_prop_name_observations": supported_nba_full_game_prop_rows,
         "collected_spread_and_run_line_observations": families["spread"],
         "independently_reverified_sportsbook_prices": 0,
         "certified_challenger_predictions": 0,
