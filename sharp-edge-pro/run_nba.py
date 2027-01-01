@@ -20,6 +20,9 @@ FAMILIES = {
 }
 def classify(row):
     market=str(row.get("market_type","")).lower()
+    # Do not let an explicit short-period quote enter a full-game dashboard bucket.
+    if row.get("market_segment") not in (None, "full_game"):
+        return "other_player_props" if row.get("is_player_prop") is True else "other_markets"
     for label,values in FAMILIES.items():
         if market in values:
             return label
@@ -46,7 +49,7 @@ def main():
             if not isinstance(row,dict) or row.get("league")!="nba" or row.get("record_type")!="pregame_odds_observation":
                 rejected+=1
                 continue
-            item={k:row.get(k) for k in ("event_id","home_team","away_team","market_type","selection","selection_type","player_name","player_id","line","odds_american","timestamp","recorded_at")}
+            item={k:row.get(k) for k in ("event_id","home_team","away_team","market_type","market_segment","selection","selection_type","player_name","player_id","line","odds_american","timestamp","price_updated_at","recorded_at","is_active")}
             item.update(status="HOLD",certified=False,model_probability=None,reason="Independent forecast, live roster/injury and executable odds not certified")
             if row.get("event_start_time"):
                 try:
