@@ -9,6 +9,8 @@ import json
 from pathlib import Path
 from urllib.parse import urlparse
 
+from nba_transaction_guard import check_transaction_review
+
 MAX_ROSTER_AGE_SECONDS = 86400
 OFFICIAL_DOMAINS = {"nba": "nba.com", "nfl": "nfl.com", "mlb": "mlb.com"}
 
@@ -97,4 +99,6 @@ def check_player_roster(row, rosters):
             reasons.append("roster_stale_or_future")
     except (ValueError, TypeError, OverflowError):
         reasons.append("roster_unverified_time")
-    return reasons
+    if league == "nba":
+        reasons.extend(check_transaction_review(row, roster))
+    return sorted(set(reasons))

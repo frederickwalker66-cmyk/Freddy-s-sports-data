@@ -39,7 +39,7 @@ def _blocked_report(reason, count):
     return {
         "stage": "challenger_nba_game_day_active_list_conflict_gate_review_only",
         "status": reason, "source_rows_reviewed": count,
-        "source_statuses": {}, "reported_out_vs_roster_active_conflicts": 0,
+        "source_statuses": {}, "transaction_conflict_holds": 0, "reported_out_vs_roster_active_conflicts": 0,
         "reported_available_vs_roster_inactive_conflicts": 0,
         "near_tipoff_manual_conflicts": 0,
         "independently_confirmed_game_day_active_players": 0,
@@ -178,7 +178,9 @@ def evaluate(root, at=None):
         return [], _blocked_report("no_injury_players_with_roster_evidence", 0)
     if r.get("official_schedule_source_available") is not True:
         result = _blocked_report("official_nba_schedule_or_roster_unavailable", len(rows))
-        return [_make_blocked_row(x, "no_verified_scheduled_roster_source") for x in rows], result
+        blocked=[_make_blocked_row(x, "no_verified_scheduled_roster_source") for x in rows]
+        result["transaction_conflict_holds"]=sum(x["transaction_conflict_hold"] for x in blocked)
+        return blocked, result
     original = _read_sources(root, hashes)
     records = []
     counts = Counter()
@@ -186,7 +188,7 @@ def evaluate(root, at=None):
     for entry in rows:
         game, pid = entry.get("nba_game_id_candidate"), entry.get("nba_person_id_candidate")
         out = _make_blocked_row(entry, "nba_person_id_or_game_not_matched")
-        if pid is None or game is None:
+        if entry.get("transaction_conflict_hold") is True or pid is None or game is None:
             records.append(out)
             counts[out["reconciliation_status"]] += 1
             continue
@@ -262,6 +264,7 @@ def evaluate(root, at=None):
                              len(rows))
     report.update({
         "source_statuses": dict(sorted(counts.items())),
+        "transaction_conflict_holds":sum(x["transaction_conflict_hold"] for x in records),
         "reported_out_vs_roster_active_conflicts":
             counts["reported_out_vs_preliminary_roster_active_conflict"],
         "reported_available_vs_roster_inactive_conflicts":
@@ -274,6 +277,9 @@ def evaluate(root, at=None):
 
 
 def _make_blocked_row(entry, status):
+    transaction_hold=entry.get("transaction_conflict_hold") is True
+    if transaction_hold:
+        status="nba_transaction_conflict_unresolved_hold"
     return {
         "record_type": OUTPUT_TYPE,
         "league": "nba",
@@ -283,6 +289,7 @@ def _make_blocked_row(entry, status):
         "nba_official_game_id_candidate": entry.get("nba_game_id_candidate"),
         "nba_person_id_candidate": None,
         "reconciliation_status": status,
+        "transaction_conflict_hold": transaction_hold,
         "roster_status_category_preliminary": "unknown",
         "potential_roster_injury_disagreement_for_manual_review": False,
         "official_complete_active_list_verified": False,

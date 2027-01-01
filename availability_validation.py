@@ -5,6 +5,7 @@ does not verify that the source was fetched or that a player is cleared.
 """
 from datetime import datetime, timezone
 from urllib.parse import urlparse
+from nba_transaction_guard import known_move_conflict, unresolved_departure_reason
 
 OFFICIAL_DOMAINS = {"nba": ("nba.com", "official.nba.com"),
                     "nfl": ("nfl.com",),
@@ -97,6 +98,13 @@ def check_availability(row, statuses):
     try:
         collected = _utc(row.get("recorded_at"))
         reviewed = _utc(item.get("verified_at_utc"))
+        if league == "nba":
+            conflict = known_move_conflict(item.get("player_name"), item.get("team"),
+                                           item.get("official_player_id"), collected)
+            if conflict:
+                reasons.append(conflict["status"])
+            if unresolved_departure_reason(item.get("source_reason"), item.get("injury_reason")):
+                reasons.append("unresolved_nba_departure_or_transaction_hold")
         age = (collected - reviewed).total_seconds()
         if age < 0 or age > MAX_STATUS_AGE_SECONDS:
             reasons.append("game_day_report_stale_or_future")
