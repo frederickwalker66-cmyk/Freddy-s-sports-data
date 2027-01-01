@@ -21,8 +21,15 @@ REPORT_RECOVERY = {
     "Challenger-001 daily isotonic research calibration": (
         ".github/workflows/challenger-isotonic-calibration.yml", "challenger-isotonic-research-{id}"),
 }
+# Inspect externally sourced evidence without ever rerunning a collector.
+# A green workflow with no artifact is not a recovered data feed.
+OBSERVE_ONLY = {
+    "Collect SharpAPI DraftKings pregame odds": ("collect-sharpapi.yml", "sharpapi-pregame-{id}"),
+    "Sharp Edge Pro — Bounded Live NBA Ingestion": ("sharp-edge-pro-live-ingestion.yml", "sharp-edge-pro-live-nba-research"),
+}
 TARGET_PATHS = {
     **RETRY_PATHS,
+    **{name: filename for name, (filename, _) in OBSERVE_ONLY.items()},
     **{name: path.rsplit("/", 1)[1] for name, (path, _) in REPORT_RECOVERY.items()},
 }
 API = "https://api.github.com"
@@ -89,7 +96,11 @@ def plan(runs, now):
         record = {"workflow": name, "run_id": run.get("id"), "action": "observe"}
         try:
             created = datetime.fromisoformat(run["created_at"].replace("Z", "+00:00"))
-            if (name in RETRY_PATHS and run.get("event") in SAFE_EVENTS
+            if name in OBSERVE_ONLY:
+                record.update(action="observe_external_capture", status=run.get("status"), conclusion=run.get("conclusion"), created_at=created.isoformat())
+                if run.get("status")=="completed" and run.get("conclusion")=="success" and type(run.get("id")) is int and run["id"]>0:
+                    record.update(action="inspect_external_capture_artifact",expected_artifact=OBSERVE_ONLY[name][1].format(id=run["id"]))
+            elif (name in RETRY_PATHS and run.get("event") in SAFE_EVENTS
                     and run.get("status") == "completed"
                     and run.get("conclusion") == "failure"
                     and type(run.get("run_attempt")) is int and run.get("run_attempt") == 1
@@ -186,10 +197,24 @@ def retry_failed_jobs(decisions, now, *, dry_run, send=request):
             item.update(action="hold_retry_error", error_type=type(exc).__name__)
 
 
+def observe_capture_artifacts(decisions, *, send=request):
+    """Receipt metadata only. Keep metered collectors outside all retry paths."""
+    base = "/repos/" + REPO + "/actions/runs/"
+    for item in decisions:
+        if item.get("action") != "inspect_external_capture_artifact":
+            continue
+        try:
+            state = expected_report_state(send(base+str(item["run_id"])+"/artifacts?per_page=100"), item["expected_artifact"])
+            item["action"] = "observe_external_artifact_present" if state=="present" else "hold_external_artifact_"+state
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            item.update(action="hold_external_artifact_lookup_error", error_type=type(exc).__name__)
+
+
 def main():
     now = datetime.now(timezone.utc)
     decisions = inspect_targets(now)
     dry_run = os.getenv("AUTO_RECOVERY_DRY_RUN", "false").lower() == "true"
+    observe_capture_artifacts(decisions)
     recover_reports(decisions, now, dry_run=dry_run)
     retry_failed_jobs(decisions, now, dry_run=dry_run)
     output = {"generated_utc": now.isoformat(), "mode": "safe_auto_recovery",

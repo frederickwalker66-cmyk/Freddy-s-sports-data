@@ -2,8 +2,10 @@
 Research only; all selections HOLD until independently certified.
 """
 import argparse,json
+from datetime import datetime
 from pathlib import Path
 from pregame_timeline import timeline
+from archive_contract import validate
 SPORTS={"nba","nfl","nhl","mlb","ncaaf","ncaab","mls","uefa_champions_league"}
 def main():
     p=argparse.ArgumentParser()
@@ -16,9 +18,12 @@ def main():
     rows=[];rejected=0
     for raw in source.read_text(encoding="utf8").splitlines():
         if not raw.strip():continue
-        row=json.loads(raw)
-        if not isinstance(row,dict) or row.get("league")!=args.sport or row.get("record_type")!="pregame_odds_observation":
-            rejected+=1;continue
+        try:
+            row=json.loads(raw)
+            validate(row,args.sport)
+        except (KeyError,ValueError,TypeError,AttributeError,OverflowError):
+            rejected+=1
+            continue
         start=row.get("event_start_time")
         try:tl=timeline(start) if start else {"status":"HOLD","reason":"Missing start time"}
         except (ValueError,TypeError,AttributeError):tl={"status":"HOLD","reason":"Invalid start time"}

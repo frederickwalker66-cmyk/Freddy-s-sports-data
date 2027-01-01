@@ -5,6 +5,7 @@ Reference: https://docs.sharpapi.io/en/api-reference/odds/
 import argparse
 from datetime import datetime, timezone
 import json
+import math
 import os
 from pathlib import Path
 import sys
@@ -25,6 +26,41 @@ PROVIDER_LEAGUE_IDS = {
 }
 PROVIDER_TO_MODEL = {v: k for k, v in PROVIDER_LEAGUE_IDS.items()}
 MARKETS = ("main", "props")
+# Opt-in only. Existing workflow request behavior and quota remain unchanged.
+# Provider documents comma-separated market types, period, date_range and
+# is_main_line filters: https://docs.sharpapi.io/en/api-reference/odds/
+NBA_FULL_GAME_MAIN = ("moneyline", "point_spread", "total_points", "total_game_points")
+NBA_FULL_GAME_PROPS = (
+    "player_points", "player_rebounds", "player_assists", "player_threes",
+    "player_three_pointers", "player_points_rebounds_assists",
+    "player_points_rebounds", "player_points_assists", "player_rebounds_assists",
+)
+NBA_FULL_GAME_FILTERS = {"main": NBA_FULL_GAME_MAIN, "props": NBA_FULL_GAME_PROPS}
+
+
+def nba_scope_params(market):
+    return {"market": ",".join(NBA_FULL_GAME_FILTERS[market]),
+            "period": "full_game", "date_range": "today", "is_main_line": "true"}
+
+
+def nba_scope_reason(quote, market):
+    # A request filter is not independent evidence of a returned row's scope.
+    if quote.get("market_segment") not in (None, "full_game"):
+        return "non_full_game_segment"
+    if quote.get("market_type") not in NBA_FULL_GAME_FILTERS[market]:
+        return "market_not_in_requested_scope"
+    if quote.get("is_main_line") is not True or quote.get("is_alternate_line") is not False:
+        return "not_confirmed_main_line"
+    if quote.get("is_player_prop") is not (market == "props"):
+        return "market_flag_mismatch"
+    if quote.get("is_active") is False:
+        return "inactive_market"
+    if market == "props":
+        line = quote.get("line")
+        if (quote.get("selection_type") not in ("over", "under") or
+                isinstance(line, bool) or not isinstance(line, (float, int)) or not math.isfinite(line)):
+            return "not_numeric_over_under"
+    return None
 
 
 def now_utc():
@@ -65,8 +101,15 @@ def normalize_quote(row, received_at, max_age_seconds=900):
     fields = ("id", "sportsbook", "sport", "league", "event_id", "home_team",
               "away_team", "market_type", "selection", "selection_type", "player_name",
               "player_id", "line", "odds_american", "odds_decimal", "is_main_line",
-              "is_alternate_line", "is_player_prop", "event_start_time", "timestamp")
+              "is_alternate_line", "is_player_prop", "event_start_time", "timestamp", "is_live")
     quote = {field: row.get(field) for field in fields}
+    # Preserve source market period and price-state evidence without inventing
+    # a value when the provider did not return it. Price refresh is NOT price change.
+    if row.get("market_segment") is not None and not isinstance(row["market_segment"], str):
+        return None
+    for optional in ("market_segment", "price_updated_at", "is_active", "grouping_key"):
+        if optional in row:
+            quote[optional] = row[optional]
     raw_league = row.get("league")
     if not isinstance(raw_league, str) or not raw_league.strip():
         return None
@@ -79,7 +122,7 @@ def normalize_quote(row, received_at, max_age_seconds=900):
     return quote
 
 
-def get_page(key, league, market, cursor=None, max_429_retries=1):
+def get_page(key, league, market, cursor=None, max_429_retries=1, *, nba_full_game_only=False):
     """Fetch provider data with a bounded 429 backoff; never reuse failed quotes.
 
     Push commits do not trigger paid calls; scheduled/manual jobs are serialized
@@ -88,6 +131,10 @@ def get_page(key, league, market, cursor=None, max_429_retries=1):
     """
     params = {"sportsbook": "draftkings", "league": league, "market": market,
               "is_live": "false", "limit": "200"}
+    if nba_full_game_only:
+        if league != "nba" or market not in NBA_FULL_GAME_FILTERS:
+            raise ValueError("full-game scope is NBA only")
+        params.update(nba_scope_params(market))
     if cursor:
         params["cursor"] = cursor
     req = Request(ENDPOINT + "?" + urlencode(params),
@@ -118,7 +165,9 @@ def get_page(key, league, market, cursor=None, max_429_retries=1):
     return content
 
 
-def collect(key, leagues=LEAGUES, max_pages=4, pause_seconds=5.5):
+def collect(key, leagues=LEAGUES, max_pages=4, pause_seconds=5.5, *, nba_full_game_only=False):
+    if nba_full_game_only and (tuple(leagues) != ("nba",) or max_pages != 1):
+        raise ValueError("NBA full-game scope requires NBA alone and one page per market")
     quotes = []
     seen = set()
     summary = []
@@ -130,11 +179,18 @@ def collect(key, leagues=LEAGUES, max_pages=4, pause_seconds=5.5):
             count = 0
             pages = 0
             truncated = False
+            scope_rejected = {}
             while pages < max_pages:
                 if requests:
                     time.sleep(pause_seconds)  # 12 req/min free-tier ceiling.
-                content = get_page(
-                    key, PROVIDER_LEAGUE_IDS.get(league, league), market, cursor)
+                if nba_full_game_only:
+                    # At most two requests total, even on HTTP 429. This is not
+                    # a claim about provider plan entitlement or actual price.
+                    content = get_page(key, league, market, cursor,
+                                       max_429_retries=0, nba_full_game_only=True)
+                else:
+                    content = get_page(
+                        key, PROVIDER_LEAGUE_IDS.get(league, league), market, cursor)
                 received_at = now_utc()
                 requests += 1
                 pages += 1
@@ -148,11 +204,18 @@ def collect(key, leagues=LEAGUES, max_pages=4, pause_seconds=5.5):
                         continue
                     if quote["league"] != league:
                         raise RuntimeError(f"SharpAPI unexpected league in {league}/{market}")
+                    if nba_full_game_only:
+                        reason = nba_scope_reason(quote, market)
+                        if reason:
+                            scope_rejected[reason] = scope_rejected.get(reason, 0) + 1
+                            continue
+                        quote["requested_market_filter"] = nba_scope_params(market)["market"]
+                        quote["requested_market_period"] = "full_game"
                     # Provider price IDs may repeat across different selections.
                     # Never remove an over, under, draw or player by ID alone.
                     signature = (
                         quote["league"], quote["event_id"], quote["sportsbook"],
-                        quote["market_type"], quote["selection_type"],
+                        quote["market_type"], quote.get("market_segment"), quote["selection_type"],
                         quote["selection"], quote["player_id"],
                         quote["player_name"], quote["line"], quote["timestamp"],
                         quote["odds_american"], quote["id"],
@@ -171,8 +234,13 @@ def collect(key, leagues=LEAGUES, max_pages=4, pause_seconds=5.5):
                     raise RuntimeError(f"Invalid pagination cursor for {league}/{market}")
                 previous_cursors.add(new_cursor)
                 cursor = new_cursor
-            summary.append({"league": league, "market": market, "pages": pages,
-                            "quotes_recorded": count, "truncated": truncated})
+            page_summary = {"league": league, "market": market, "pages": pages,
+                            "quotes_recorded": count, "truncated": truncated}
+            if nba_full_game_only:
+                page_summary.update(request_filters=nba_scope_params(market),
+                                    scope_rejections=scope_rejected,
+                                    page_complete_under_provider_pagination=not truncated and not scope_rejected)
+            summary.append(page_summary)
     return quotes, summary, requests
 
 
@@ -182,6 +250,8 @@ def main():
     parser.add_argument("--leagues", default="nba,nfl,mlb")
     parser.add_argument("--max-pages", type=int, default=4)
     parser.add_argument("--pause-seconds", type=float, default=5.5)
+    parser.add_argument("--nba-full-game-only", action="store_true",
+                        help="Opt-in NBA exact full-game main-line groups, one page each; no retries")
     parser.add_argument("--dry-run", action="store_true",
                         help="Validate league/market/request budget without any network calls")
     args = parser.parse_args()
@@ -194,6 +264,8 @@ def main():
         parser.error("--max-pages must be from 1 to 40")
     if args.pause_seconds < 5.5:
         parser.error("--pause-seconds must be >= 5.5 to respect the free-tier rate limit")
+    if args.nba_full_game_only and (leagues != ("nba",) or args.max_pages != 1):
+        parser.error("--nba-full-game-only requires --leagues nba --max-pages 1")
     estimated_max_calls = len(leagues) * len(MARKETS) * args.max_pages
     if args.dry_run:
         print(json.dumps({
@@ -205,6 +277,8 @@ def main():
             "provider_league_filters": {
                 x: PROVIDER_LEAGUE_IDS.get(x, x) for x in leagues
             },
+            "nba_full_game_only": args.nba_full_game_only,
+            "request_filters": {m: nba_scope_params(m) for m in MARKETS} if args.nba_full_game_only else {},
             "certified_bets": 0, "stake_usd": 0,
             "warning": "Request budget is an upper bound; paid/plan quota not verified."
         }, indent=2))
@@ -215,7 +289,8 @@ def main():
         return 2
     start = now_utc()
     try:
-        odds, pages, api_calls = collect(key, leagues, args.max_pages, args.pause_seconds)
+        odds, pages, api_calls = collect(key, leagues, args.max_pages, args.pause_seconds,
+                                         nba_full_game_only=args.nba_full_game_only)
     except RuntimeError as exc:
         print(str(exc), file=sys.stderr)
         return 1

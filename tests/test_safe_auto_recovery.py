@@ -1,6 +1,6 @@
 import unittest
 from datetime import datetime, timedelta, timezone
-from research.safe_auto_recovery import TARGET_PATHS, inspect_targets, plan, recover_reports, retry_failed_jobs
+from research.safe_auto_recovery import TARGET_PATHS, OBSERVE_ONLY, inspect_targets, plan, recover_reports, retry_failed_jobs, observe_capture_artifacts
 
 NOW = datetime(2026, 11, 30, 18, tzinfo=timezone.utc)
 NAME = "Freddy's Picks AI — Prediction Mode (native evidence only)"
@@ -148,6 +148,28 @@ class TargetedRecoveryTests(unittest.TestCase):
                 self.assertEqual(decisions[0]["action"], expected)
                 self.assertEqual(calls, methods)
 
+
+class ExternalCollectorObserveTests(unittest.TestCase):
+    def test_never_retry_external_collectors_even_on_failure(self):
+        for name,(filename,_) in OBSERVE_ONLY.items():
+            d=plan([row(name=name,path=".github/workflows/"+filename)],NOW)
+            self.assertEqual(d[0]["action"],"observe_external_capture")
+            def unexpected(*args,**kwargs): raise AssertionError("unexpected recovery request")
+            recover_reports(d,NOW,dry_run=False,send=unexpected)
+            retry_failed_jobs(d,NOW,dry_run=False,send=unexpected)
+    def test_success_without_artifact_remains_hold_no_retry(self):
+        for name,(filename,artifact) in OBSERVE_ONLY.items():
+            for present in (True,False):
+                d=plan([row(name=name,path=".github/workflows/"+filename,conclusion="success")],NOW)
+                calls=[]
+                def get(path,method="GET"):
+                    calls.append(method)
+                    return {"total_count":1,"artifacts":[{"name":artifact.format(id=123),"expired":False,"size_in_bytes":42}]} if present else {"total_count":0,"artifacts":[]}
+                observe_capture_artifacts(d,send=get)
+                recover_reports(d,NOW,dry_run=False,send=get)
+                retry_failed_jobs(d,NOW,dry_run=False,send=get)
+                self.assertEqual(calls,["GET"])
+                self.assertEqual(d[0]["action"],"observe_external_artifact_present" if present else "hold_external_artifact_missing")
 
 if __name__ == "__main__":
     unittest.main()
