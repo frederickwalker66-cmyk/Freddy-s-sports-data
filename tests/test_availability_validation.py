@@ -43,6 +43,20 @@ class GameDayTests(unittest.TestCase):
     def test_game_day_availability_can_pass_with_verified_roster(self):
         rosters = {("nba", "dk-7"): {
             "player_name": "Example Player", "team": "Away", "status": "active",
+            "official_player_id": "123456",
+            "transaction_review": {
+                "status": "reviewed_no_unresolved_transactions",
+                "source_scope": "league_and_team_transactions",
+                "official_player_id": "123456", "current_team": "Away",
+                "league_transaction_source_url": "https://www.nba.com/players/transactions",
+                "team_transaction_source_url": "https://www.nba.com/team/example/news",
+                "current_roster_source_url": "https://www.nba.com/team/example/roster",
+                "league_transaction_sha256": "a"*64, "team_transaction_sha256": "b"*64,
+                "current_roster_sha256": "c"*64,
+                "league_transaction_observed_at_utc": "2026-10-28T19:30:00Z",
+                "team_transaction_observed_at_utc": "2026-10-28T19:30:00Z",
+                "current_roster_observed_at_utc": "2026-10-28T19:30:00Z",
+                "reviewed_at_utc": "2026-10-28T19:45:00Z"},
             "verified_at_utc": "2026-10-28T19:40:00Z",
             "source_url": "https://www.nba.com"}}
         self.assertEqual(validate(quote(), EVENTS, rosters, validated()), [])

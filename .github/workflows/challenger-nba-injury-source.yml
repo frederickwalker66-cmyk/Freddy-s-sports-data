@@ -17,6 +17,10 @@ on:
       - 'tests/test_challenger_nba_pregame_injury_pdf.py'
       - 'challenger_nba_injury_pdf_player_rows.py'
       - 'tests/test_challenger_nba_injury_pdf_player_rows.py'
+      - 'nba_transaction_guard.py'
+      - 'tests/test_nba_transaction_guard.py'
+      - 'roster_validation.py'
+      - 'availability_validation.py'
       - 'challenger_nba_pregame_roster_identity.py'
       - 'tests/test_challenger_nba_pregame_roster_identity.py'
       - 'challenger_nba_active_list_conflict_gate.py'
@@ -40,6 +44,10 @@ on:
       - 'tests/test_challenger_nba_pregame_injury_pdf.py'
       - 'challenger_nba_injury_pdf_player_rows.py'
       - 'tests/test_challenger_nba_injury_pdf_player_rows.py'
+      - 'nba_transaction_guard.py'
+      - 'tests/test_nba_transaction_guard.py'
+      - 'roster_validation.py'
+      - 'availability_validation.py'
       - 'challenger_nba_pregame_roster_identity.py'
       - 'tests/test_challenger_nba_pregame_roster_identity.py'
       - 'challenger_nba_active_list_conflict_gate.py'
@@ -74,6 +82,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_challenger_nba_pregame_injury_pdf.py' -v
           python -m unittest discover -s tests -p 'test_challenger_nba_injury_pdf_player_rows.py' -v
           python -m unittest discover -s tests -p 'test_challenger_nba_pregame_roster_identity.py' -v
+          python -m unittest discover -s tests -p 'test_nba_transaction_guard.py' -v
           python -m unittest discover -s tests -p 'test_challenger_nba_active_list_conflict_gate.py' -v
           python -m unittest discover -s tests -p 'test_challenger_nba_official_stats_v3_inactives.py' -v
           python -m unittest discover -s tests -p 'test_challenger_nba_daily_scoreboard_fallback.py' -v

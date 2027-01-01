@@ -19,6 +19,8 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 from zoneinfo import ZoneInfo
 
+from nba_transaction_guard import known_move_conflict, unresolved_departure_reason
+
 from challenger_nba_injury_pdf_player_rows import (
     TEAM_CODES, TEAMS, STATUSES, run as read_original_injury_rows,
     MAX_EVENTS as MAX_EVENT_INPUT,
@@ -325,7 +327,8 @@ def parse_pregame_nba_box(raw, planned, read_at):
 
 
 def review_identity(injury_rows, candidates, problems, boxes, source_checks,
-                    injury_time, no_espn_events=False):
+                    injury_time, no_espn_events=False, reviewed_at=None):
+    as_of=max(injury_time, reviewed_at) if reviewed_at is not None else injury_time
     results, statuses=[],Counter()
     for item in injury_rows:
         key=(item["game_date_et"],item["matchup"])
@@ -335,6 +338,9 @@ def review_identity(injury_rows, candidates, problems, boxes, source_checks,
             "nba_report_team":item["team_name"],
             "nba_report_name":item["source_player_name_display"],
             "nba_report_designation":item["source_injury_designation"],
+            "nba_report_reason":item.get("source_reason"),
+            "transaction_conflict_hold":False,
+            "transaction_conflict_source_urls":[],
             "nba_report_original_observed_at_utc":injury_time.isoformat(),
             "nba_game_id_candidate":candidates[key]["game_id"] if key in candidates else None,
             "espn_event_id_candidate":candidates[key]["espn_id"] if key in candidates else None,
@@ -352,7 +358,19 @@ def review_identity(injury_rows, candidates, problems, boxes, source_checks,
             "certified_prediction":False,"bet_ready":False,
             "champion_001_modified":False,
         }
-        if key in problems:
+        # A fresh PDF can retain a former club after a completed trade.
+        # Explicit departure language is not an ordinary injury; never
+        # issue an ID candidate or infer the new team from the PDF.
+        conflict=known_move_conflict(item["source_player_name_display"], item["team_name"],
+                                     None, as_of)
+        if conflict:
+            status=conflict["status"]
+            record["transaction_conflict_hold"]=True
+            record["transaction_conflict_source_urls"]=conflict["source_urls"]
+        elif unresolved_departure_reason(item.get("source_reason")):
+            status="unresolved_nba_departure_or_transaction_hold"
+            record["transaction_conflict_hold"]=True
+        elif key in problems:
             status=problems[key]
         elif key not in boxes:
             status=source_checks.get(key,{}).get("status","nba_scheduled_roster_source_missing")
@@ -363,6 +381,11 @@ def review_identity(injury_rows, candidates, problems, boxes, source_checks,
             match=boxes[key][side].get(canonical(item["source_player_name_display"]))
             if match is None:
                 status="player_not_found_with_exact_same_team_name_in_official_pregame_roster"
+            elif (known_move_conflict(item["source_player_name_display"], item["team_name"],
+                                      match["person_id"], as_of)
+                  or unresolved_departure_reason(match["raw_not_playing_reason"])):
+                status="unresolved_nba_roster_transaction_hold"
+                record["transaction_conflict_hold"]=True
             else:
                 record["nba_person_id_candidate"]=match["person_id"]
                 record["official_nba_team_id_candidate"]=match["team_id"]
@@ -467,9 +490,12 @@ def run(capture_dir, events=None, now=None, fetcher=None, clock=None,
     if schedule is None:
         report=empty_report(receipt,len(rows),"official_nba_all_three_operated_schedules_unavailable")
         report["official_nba_schedule_source_errors"]=errors
-        return review_identity(rows,{},{
+        results,statuses=review_identity(rows,{}, {
             (r["game_date_et"],r["matchup"]):"official_nba_future_schedule_unavailable"
-            for r in rows}, {}, {}, observed,events is None)[0],report,{}
+            for r in rows}, {}, {}, observed,events is None, reviewed_at=now)
+        report["player_identity_review_statuses"]=statuses
+        report["transaction_conflict_holds"]=sum(r["transaction_conflict_hold"] for r in results)
+        return results,report,{}
     schedule_observed=current
     candidates,problems=match_official_schedule(rows,schedule,observed,current,events)
     keys=sorted(candidates,key=lambda k:(candidates[k]["start"],candidates[k]["game_id"]))
@@ -498,7 +524,7 @@ def run(capture_dir, events=None, now=None, fetcher=None, clock=None,
                               "sha256":None,"observed":None,
                               "diagnostic":roster_source_diagnostic(exc)}
     results,by_status=review_identity(rows,candidates,problems,boxes,source_meta,
-                                      observed,events is None)
+                                      observed,events is None, reviewed_at=current)
     report=base_report(receipt,len(rows))
     report.update({
         "official_schedule_source_available":True,
@@ -518,6 +544,7 @@ def run(capture_dir, events=None, now=None, fetcher=None, clock=None,
             candidates[k]["game_id"]:source_meta[k]["diagnostic"]
             for k in keys if "diagnostic" in source_meta[k]},
         "player_identity_review_statuses":by_status,
+        "transaction_conflict_holds":sum(r["transaction_conflict_hold"] for r in results),
         "nba_person_id_candidates_without_id_cross_source_authentication":
             sum(r["nba_person_id_candidate"] is not None for r in results),
         "matched_espn_game_crosswalk_candidates":
@@ -543,6 +570,7 @@ def base_report(receipt, count):
         "nba_person_id_candidates_without_id_cross_source_authentication":0,
         "matched_espn_game_crosswalk_candidates":0,
         "player_identity_review_statuses":{},
+        "transaction_conflict_holds":0,
         "original_source_sha256":{},
         "independently_confirmed_active_players":0,
         "verified_nba_to_espn_to_draftkings_player_id_crosswalks":0,
