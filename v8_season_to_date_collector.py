@@ -83,6 +83,34 @@ def _validated_previous(path, league, anchor, asof):
     return found, set(dates)
 
 
+
+def previous_cache_compatibility(path, league, asof):
+    """Classify a verified same-league cache without weakening the collector.
+
+    Old seasons are intentionally retained in their original artifact, never
+    imported into the new season; unexpected future/wrong-league/bad bytes
+    still fail closed. Call exclusively before choosing the previous cache.
+    """
+    asof = _asof(lambda: asof)
+    anchor, _ = season_anchor(league, asof)
+    root = Path(path)
+    cfg = json.loads((root / "SEASON_COVERAGE.json").read_text(encoding="utf-8"))
+    if cfg.get("league") != league:
+        raise ValueError("previous_season_artifact_wrong_league_or_anchor")
+    prior_asof = parse_time(cfg["as_of_utc"])
+    prior_anchor, _ = season_anchor(league, prior_asof)
+    if prior_asof > asof or cfg.get("conservative_collection_anchor_et") != prior_anchor.isoformat():
+        raise ValueError("previous_season_artifact_wrong_league_or_anchor")
+    # Validate the full old artifact as of its original receipt rather than
+    # silently accepting a stale, malformed or mislabeled cache.
+    _validated_previous(root, league, prior_anchor, prior_asof)
+    if prior_anchor == anchor:
+        return "REUSE_CURRENT_SEASON"
+    if prior_anchor < anchor:
+        return "PRIOR_SEASON_ARCHIVE_SKIP"
+    raise ValueError("previous_season_artifact_wrong_league_or_anchor")
+
+
 def _segments(days):
     """Group *consecutive missing days* in chronological max-35-day batches."""
     if not days:

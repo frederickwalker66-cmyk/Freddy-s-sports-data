@@ -126,7 +126,7 @@ jobs:
           report={"stage":"hourly_persistent_archive_reconciliation","research_only":True,
                   "qualified_training_records":0,"champion_001_modified":False,
                   "sports":stats}
-          Path("external_multisport_research/archive_reconciliation_report.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\\n")
+          Path("external_multisport_research/archive_reconciliation_report.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
           print(json.dumps(report,sort_keys=True))
           PY
       - name: Upload archive reconciliation report

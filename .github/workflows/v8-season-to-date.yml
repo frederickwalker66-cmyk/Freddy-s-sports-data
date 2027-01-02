@@ -52,8 +52,17 @@ jobs:
           for rid in "${ids[@]}"; do
             [[ "$rid" =~ ^[0-9]+$ ]] || continue
             if gh run download "$rid" --repo "$GITHUB_REPOSITORY"               --name "season-to-date-$LEAGUE-$rid" --dir previous_season; then
-              echo "Reusing original source-dated $LEAGUE season archive run $rid"
-              break
+              decision="$(python -c 'from datetime import datetime, timezone; import os; from v8_season_to_date_collector import previous_cache_compatibility; print(previous_cache_compatibility("previous_season", os.environ["LEAGUE"], datetime.now(timezone.utc)))')"
+              case "$decision" in
+                REUSE_CURRENT_SEASON)
+                  echo "Reusing original source-dated $LEAGUE season archive run $rid"
+                  break
+                  ;;
+                PRIOR_SEASON_ARCHIVE_SKIP)
+                  echo "Leaving previous season archive intact; not importing scoreboard or player-box cache from run $rid"
+                  ;;
+                *) echo "Unexpected cache compatibility result"; exit 1 ;;
+              esac
             fi
             rm -rf previous_season && mkdir -p previous_season
           done
